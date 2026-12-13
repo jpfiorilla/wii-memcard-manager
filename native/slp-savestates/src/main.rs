@@ -55,10 +55,37 @@ fn stage_short(stage: Stage) -> &'static str {
     }
 }
 
-fn char_name(c: Option<CharacterColour>) -> String {
-    match c {
-        Some(c) => format!("{:?}", c.character()),
-        None => "Unknown".into(),
+/// The opponent's name the way John writes it in his own savestate names (lowercase shorthand).
+fn opponent_name(c: Option<CharacterColour>) -> &'static str {
+    use Character::*;
+    match c.map(|c| c.character()) {
+        Some(Fox) => "fox",
+        Some(Falco) => "falco",
+        Some(CaptainFalcon) => "falcon",
+        Some(Sheik) => "sheik",
+        Some(Zelda) => "zelda",
+        Some(Peach) => "peach",
+        Some(Jigglypuff) => "puff",
+        Some(Marth) => "marth",
+        Some(Roy) => "roy",
+        Some(Samus) => "samus",
+        Some(Luigi) => "luigi",
+        Some(Mario) => "mario",
+        Some(DrMario) => "doc",
+        Some(DonkeyKong) => "dk",
+        Some(Ganondorf) => "ganon",
+        Some(Popo) | Some(Nana) => "ics",
+        Some(Yoshi) => "yoshi",
+        Some(Mewtwo) => "mewtwo",
+        Some(Link) => "link",
+        Some(YoungLink) => "ylink",
+        Some(Pikachu) => "pika",
+        Some(Pichu) => "pichu",
+        Some(MrGameAndWatch) => "gnw",
+        Some(Bowser) => "bowser",
+        Some(Kirby) => "kirby",
+        Some(Ness) => "ness",
+        None => "unknown",
     }
 }
 
@@ -97,8 +124,7 @@ fn run() -> Result<(), String> {
     std::fs::create_dir_all(&out).map_err(|e| format!("could not create {}: {e}", out.display()))?;
 
     let base = Path::new(&slp).file_stem().and_then(|s| s.to_str()).unwrap_or("game").to_string();
-    let mine = char_name(game.info.starting_character_colours[me]);
-    let theirs = char_name(game.info.starting_character_colours[opp]);
+    let theirs = opponent_name(game.info.starting_character_colours[opp]);
     let stage = stage_short(game.info.stage);
 
     for (n, &press) in presses.iter().enumerate() {
@@ -107,7 +133,9 @@ fn run() -> Result<(), String> {
         // Shown in TM-CE's savestate list: max 31 ASCII characters.
         let secs = press.saturating_sub(123) / 60;
         // TM-CE only allows letters, digits, spaces and - , . ! % ^ ( ) in names, so no colon.
-        let mut name = format!("{mine} v {theirs} {stage} {}.{:02}", secs / 60, secs % 60);
+        // Opponent first, like John's own names; then only facts from the replay (stage, game clock),
+        // never a description of the situation.
+        let mut name = format!("{theirs} {stage} {}.{:02}", secs / 60, secs % 60);
         name.retain(valid_filename_char);
         name.truncate(31);
         match construct_tm_replay_from_slp(&game, human, start, duration, &name, 0) {

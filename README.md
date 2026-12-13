@@ -29,7 +29,7 @@ run the settings are carried over from `~/code/slp-autoclip/config.json` if it e
 
 **Savestates on D-pad Down:** press D-pad down during a game and, when it ends, the app writes a
 TM-CE savestate of the 6 seconds before each press into your GCI folder (you as the human, your
-opponent as the CPU replaying their inputs), named like `Marth v Falco FoD 2.22`. The folder watch
+opponent as the CPU replaying their inputs), named like `falco FoD 2.22` (opponent first, then stage and game clock). The folder watch
 puts it on the card, so the next TM Sync has it. Built on Aitch's
 [tm_replay](https://github.com/AlexanderHarrison/tm_replay), the library Melee Improover uses
 (`native/slp-savestates`). Turn it off in the menu bar; `savestates` in `clipper.json` sets the

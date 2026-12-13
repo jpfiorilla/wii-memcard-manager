@@ -10,6 +10,7 @@ import { installConsoleLogging, log, logFilePath } from './log'
 import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActivePlaylist, trayPlaylists } from './memcard'
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
+import { clipperMenuItems, onClipperChanged, startClipper } from './clipper'
 
 const require = createRequire(import.meta.url)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -146,13 +147,14 @@ app.whenReady().then(async () => {
   if (startHidden) app.dock?.hide()
   createWindow(startHidden)
   await resumeMemcardSession()
+  startClipper()
   if (process.platform === 'darwin') {
     const img = createTrayMenuBarImage(process.env.APP_ROOT, process.env.VITE_PUBLIC)
     if (img.isEmpty()) {
       console.error('[tray] Icon image is empty; menu bar tray may not appear')
     }
     tray = new Tray(img)
-    tray.setToolTip('Wii Memcard Manager — building and serving GTME.raw to the Wii')
+    tray.setToolTip('Wii Memcard Manager — mirroring the Wii, clipping games, and serving GTME.raw')
     const showMainWindow = () => {
       app.dock?.show()
       if (win) {
@@ -190,6 +192,7 @@ app.whenReady().then(async () => {
       return Menu.buildFromTemplate([
         { label: 'Show', click: () => showMainWindow() },
         { type: 'separator' },
+        ...clipperMenuItems(),
         ...playlistItems,
         { label: 'Open Log', click: () => void shell.openPath(logFilePath()) },
         {
@@ -213,6 +216,7 @@ app.whenReady().then(async () => {
     tray.setContextMenu(await buildTrayMenu(false))
     void refreshTray()
     onPlaylistsChanged(() => void refreshTray())
+    onClipperChanged(() => void refreshTray())
   }
 })
 

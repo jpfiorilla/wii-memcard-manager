@@ -6,6 +6,11 @@ import react from '@vitejs/plugin-react'
 import electron from 'vite-plugin-electron/simple'
 import pkg from './package.json'
 
+// Dependencies stay in node_modules instead of being bundled, including subpath imports
+// like `@slippi/slippi-js/node`.
+const deps = Object.keys('dependencies' in pkg ? pkg.dependencies : {})
+const isDependency = (id: string) => deps.some((d) => id === d || id.startsWith(`${d}/`))
+
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
   rmSync('dist-electron', { recursive: true, force: true })
@@ -40,7 +45,7 @@ export default defineConfig(({ command }) => {
               minify: isBuild,
               outDir: 'dist-electron/main',
               rollupOptions: {
-                external: Object.keys('dependencies' in pkg ? pkg.dependencies : {}),
+                external: isDependency,
               },
             },
           },
@@ -55,7 +60,7 @@ export default defineConfig(({ command }) => {
               minify: isBuild,
               outDir: 'dist-electron/preload',
               rollupOptions: {
-                external: Object.keys('dependencies' in pkg ? pkg.dependencies : {}),
+                external: isDependency,
               },
             },
           },

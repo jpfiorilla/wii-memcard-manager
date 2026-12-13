@@ -14,6 +14,19 @@ Two programs, released together with one version number:
 
 ![How a recording gets to the Wii](docs/data-flow.svg)
 
+## Wii mirror and clips
+
+The app also mirrors SlippWii games from the Wii to `~/Slippi/Spectate` (in place of Slippi
+Launcher's Console Mirror), keeps the Mac awake while the Wii is on, and clips your kill combos from
+each game when it ends into `~/Slippi/Clips/<day>/` (`queue.json` for Slippi Dolphin playback,
+`clips.json` with details). This used to be the separate slp-autoclip tool.
+
+Menu bar: mirror status, an on/off switch, **Play Latest Clips** / **Play All Clips** (Slippi's
+playback Dolphin, found from Slippi Launcher's install), **Open Clips Folder**, and **Edit Clip
+Settings…**, which opens `clipper.json` in the app's data folder (Wii address, which player is you,
+clip rules, padding). Saving the file applies it, waiting for any game in progress to end. On first
+run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
+
 ## Set up
 
 1. Download `Wii Memcard Manager_<version>.zip` from the

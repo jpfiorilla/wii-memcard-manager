@@ -1,0 +1,166 @@
+/**
+ * Wii mirror + automatic clipping, formerly the standalone slp-autoclip tool. Mirrors the Wii's
+ * SlippWii games to .slp files (instead of Slippi Launcher's Console Mirror), keeps the Mac awake
+ * while the Wii is on, and clips kill combos from each game when it ends. Settings live in
+ * clipper.json in the app's data folder; editing it restarts the clipper (never mid-game).
+ */
+import { EventEmitter } from 'node:events'
+import fs from 'node:fs'
+import path from 'node:path'
+import { app, shell, type MenuItemConstructorOptions } from 'electron'
+import { loadConfig, setConfigValue, type Config } from './config'
+import { isRecording, startMirror, type MirrorStatus } from './mirror'
+import { watch } from './watcher'
+import { play } from './play'
+import type { Clip } from './detect'
+import { showMemcardNotification } from '../notifications'
+
+export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
+
+const events = new EventEmitter()
+let status: ClipperStatus = 'off'
+let config: Config | null = null
+let stopFns: Array<() => void> = []
+let configWatcher: fs.FSWatcher | null = null
+let pendingRestart: NodeJS.Timeout | null = null
+
+export const clipperConfigPath = () => path.join(app.getPath('userData'), 'clipper.json')
+
+export function onClipperChanged(fn: () => void) {
+  events.on('changed', fn)
+}
+
+function setStatus(s: ClipperStatus) {
+  if (s === status) return
+  status = s
+  events.emit('changed')
+}
+
+function stop() {
+  for (const fn of stopFns.splice(0)) fn()
+}
+
+function start() {
+  stop()
+  try {
+    config = loadConfig(clipperConfigPath())
+  } catch (e) {
+    console.error(`[clipper] could not read ${clipperConfigPath()}`, e)
+    config = null
+    setStatus('not set up')
+    return
+  }
+  if (!config.enabled) {
+    setStatus('off')
+    return
+  }
+  stopFns.push(watch(config, (result) => {
+    if (result.clips.length) events.emit('changed')
+  }))
+  if (config.mirror?.ip) {
+    setStatus('waiting')
+    stopFns.push(startMirror(config, (s) => setStatus(s)))
+  } else {
+    // Clipping still runs if something else (e.g. Slippi Launcher) writes the replays.
+    console.log('[clipper] no mirror.ip in clipper.json - clipping only, not mirroring')
+    setStatus('not set up')
+  }
+}
+
+/** Restart with the edited settings, waiting for any game in progress to finish first. */
+function restartWhenIdle() {
+  if (pendingRestart) return
+  const tryRestart = () => {
+    if (isRecording()) {
+      pendingRestart = setTimeout(tryRestart, 2000)
+      return
+    }
+    pendingRestart = null
+    console.log('[clipper] settings changed - restarting')
+    start()
+    events.emit('changed')
+  }
+  pendingRestart = setTimeout(tryRestart, 500)
+}
+
+export function startClipper() {
+  start()
+  try {
+    configWatcher = fs.watch(path.dirname(clipperConfigPath()), (_e, name) => {
+      if (name === path.basename(clipperConfigPath())) restartWhenIdle()
+    })
+  } catch (e) {
+    console.warn('[clipper] could not watch clipper.json for changes', e)
+  }
+  app.on('before-quit', () => {
+    configWatcher?.close()
+    stop()
+  })
+}
+
+export function setClipperEnabled(enabled: boolean) {
+  // Writing the file triggers the watcher, which restarts the clipper with the new value.
+  setConfigValue(clipperConfigPath(), 'enabled', enabled)
+}
+
+const STATUS_LABEL: Record<ClipperStatus, string> = {
+  off: 'Wii mirror: off',
+  waiting: 'Wii mirror: waiting for the Wii',
+  connected: 'Wii mirror: connected',
+  recording: 'Wii mirror: recording a game',
+  'not set up': 'Wii mirror: set mirror.ip in clip settings',
+}
+
+/** Clips from the most recent day you played. */
+function latestDayClips(outputDir: string): { day: string; clips: Clip[] } | null {
+  if (!fs.existsSync(outputDir)) return null
+  const days = fs.readdirSync(outputDir).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()
+  for (const day of days.reverse()) {
+    try {
+      const clips = JSON.parse(fs.readFileSync(path.join(outputDir, day, 'clips.json'), 'utf8')) as Clip[]
+      if (clips.length) return { day, clips }
+    } catch {
+      /* no clips that day */
+    }
+  }
+  return null
+}
+
+function playClips(args: string[]) {
+  if (!config) return
+  try {
+    console.log(`[clipper] ${play(config, args)}`)
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error(`[clipper] ${msg}`)
+    void showMemcardNotification('Could not play clips', msg)
+  }
+}
+
+/** Menu bar items for the mirror and clips, rebuilt whenever onClipperChanged fires. */
+export function clipperMenuItems(): MenuItemConstructorOptions[] {
+  const latest = config ? latestDayClips(config.outputDir) : null
+  const enabled = Boolean(config?.enabled)
+  return [
+    { label: STATUS_LABEL[status], enabled: false },
+    {
+      label: 'Mirror the Wii and Clip Games',
+      type: 'checkbox',
+      checked: enabled,
+      click: (item) => setClipperEnabled(item.checked),
+    },
+    {
+      label: latest ? `Play Latest Clips (${latest.clips.length}, ${latest.day})` : 'Play Latest Clips',
+      enabled: Boolean(latest),
+      click: () => playClips([]),
+    },
+    { label: 'Play All Clips', enabled: Boolean(latest), click: () => playClips(['--all']) },
+    {
+      label: 'Open Clips Folder',
+      enabled: Boolean(config && fs.existsSync(config.outputDir)),
+      click: () => config && void shell.openPath(config.outputDir),
+    },
+    { label: 'Edit Clip Settings…', click: () => void shell.openPath(clipperConfigPath()) },
+    { type: 'separator' },
+  ]
+}

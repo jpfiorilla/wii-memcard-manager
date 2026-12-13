@@ -4,6 +4,7 @@ import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 import { useSnackbar } from "notistack";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { usePlaylists } from "@/hooks/usePlaylists";
+import { useClipper } from "@/hooks/useClipper";
 import { useMemcardIpcListeners } from "@/hooks/memcard/useMemcardIpcListeners";
 import { PipelineSettingsDialog } from "@/components/memcard/PipelineSettingsDialog";
 import { AppHeader } from "@/components/playlists/AppHeader";
@@ -17,6 +18,7 @@ export default function App() {
   useMemcardIpcListeners(enqueueSnackbar);
   const settings = useAppSettings();
   const playlists = usePlaylists();
+  const clipper = useClipper();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null }>({ open: false, editing: null });
 
@@ -33,7 +35,12 @@ export default function App() {
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default", p: { xs: 2, sm: 3 }, display: "flex", flexDirection: "column", gap: 2.5 }}>
-      <AppHeader activeName={view?.folder ? view.activeName : null} onOpenSettings={() => setSettingsOpen(true)} />
+      <AppHeader
+        activeName={view?.folder ? view.activeName : null}
+        savestates={clipper.state ? clipper.state.savestates : null}
+        onSavestatesChange={(on) => void clipper.setSavestates(on)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
 
       {settings.pipeline && (
         <PipelineSettingsDialog

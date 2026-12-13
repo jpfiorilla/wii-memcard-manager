@@ -47,6 +47,18 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
   // ...
 })
 
+type ClipperState = { savestates: boolean; mirror: string }
+
+contextBridge.exposeInMainWorld('clipper', {
+  getState: (): Promise<ClipperState> => ipcRenderer.invoke('clipper:getState'),
+  setSavestates: (enabled: boolean): Promise<ClipperState> => ipcRenderer.invoke('clipper:setSavestates', enabled),
+  onChanged: (callback: (state: ClipperState) => void) => {
+    const listener = (_e: unknown, state: ClipperState) => callback(state)
+    ipcRenderer.on('clipper:changed', listener)
+    return () => ipcRenderer.removeListener('clipper:changed', listener)
+  },
+})
+
 contextBridge.exposeInMainWorld('memcard', {
   getUserSettings: () => ipcRenderer.invoke('memcard:getUserSettings'),
   resolveTargetCard: () => ipcRenderer.invoke('memcard:resolveTargetCard'),

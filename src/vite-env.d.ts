@@ -168,9 +168,18 @@ export type MemcardApi = {
   onWiiSyncDelivered: (callback: (data: WiiSyncDelivery) => void) => () => void
 }
 
+/** Wii mirror, clips and D-pad-down savestates (main process: electron/main/clipper). */
+export type ClipperState = { savestates: boolean; mirror: 'off' | 'waiting' | 'connected' | 'recording' | 'not set up' }
+export type ClipperApi = {
+  getState: () => Promise<ClipperState>
+  setSavestates: (enabled: boolean) => Promise<ClipperState>
+  onChanged: (callback: (state: ClipperState) => void) => () => void
+}
+
 declare global {
   interface Window {
     ipcRenderer: import('electron').IpcRenderer
     memcard: MemcardApi
+    clipper: ClipperApi
   }
 }

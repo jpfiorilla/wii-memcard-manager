@@ -1,8 +1,56 @@
-import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { Box, IconButton, Switch, Tooltip, Typography } from "@mui/material";
 import SettingsIcon from "@mui/icons-material/Settings";
 
-/** Title, which playlist the Wii gets, and the settings button. */
-export function AppHeader({ activeName, onOpenSettings }: { activeName: string | null; onOpenSettings: () => void }) {
+/** Big on/off pill for D-pad-down savestates: the switch that matters most, so it lives in the header. */
+function SavestatesToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <Box
+      component="label"
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
+        pl: 2.25,
+        pr: 1,
+        py: 0.5,
+        borderRadius: 999,
+        border: "1px solid",
+        borderColor: on ? "rgba(255, 20, 147, 0.7)" : "divider",
+        bgcolor: on ? "rgba(255, 20, 147, 0.12)" : "rgba(177, 156, 217, 0.06)",
+        boxShadow: on ? "0 0 18px rgba(255, 20, 147, 0.35)" : "none",
+        cursor: "pointer",
+        userSelect: "none",
+        transition: "all 150ms ease",
+      }}
+    >
+      <Typography variant="body1" sx={{ fontWeight: 600, color: on ? "text.primary" : "text.secondary" }}>
+        Savestates on D-pad Down
+      </Typography>
+      <Switch
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        inputProps={{ "aria-label": "Savestates on D-pad Down" }}
+        sx={{
+          "& .MuiSwitch-switchBase.Mui-checked": { color: "#ff1493" },
+          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#ff1493", opacity: 0.6 },
+        }}
+      />
+    </Box>
+  );
+}
+
+/** Title, the savestates switch, which playlist the Wii gets, and the settings button. */
+export function AppHeader({
+  activeName,
+  savestates,
+  onSavestatesChange,
+  onOpenSettings,
+}: {
+  activeName: string | null;
+  savestates: boolean | null;
+  onSavestatesChange: (on: boolean) => void;
+  onOpenSettings: () => void;
+}) {
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
       <Typography
@@ -21,6 +69,7 @@ export function AppHeader({ activeName, onOpenSettings }: { activeName: string |
       >
         Wii Memcard Manager
       </Typography>
+      {savestates !== null && <SavestatesToggle on={savestates} onChange={onSavestatesChange} />}
       {activeName && (
         <Box
           sx={{

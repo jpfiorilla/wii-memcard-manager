@@ -10,7 +10,7 @@ import { installConsoleLogging, log, logFilePath } from './log'
 import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActivePlaylist, trayPlaylists } from './memcard'
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
-import { clipperMenuItems, onClipperChanged, startClipper } from './clipper'
+import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 
 const require = createRequire(import.meta.url)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -115,6 +115,7 @@ async function createWindow(startHidden = false) {
 installConsoleLogging()
 log.info(`--- Wii Memcard Manager ${app.getVersion()} starting (packaged=${app.isPackaged}) ---`)
 registerMemcardIpc()
+registerClipperIpc()
 
 /**
  * Packaged macOS builds run as a background menu-bar app: registered as a login item the first

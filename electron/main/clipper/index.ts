@@ -7,7 +7,7 @@
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
-import { app, shell, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, type MenuItemConstructorOptions } from 'electron'
 import { loadConfig, setConfigValue, type Config } from './config'
 import { isRecording, startMirror, type MirrorStatus } from './mirror'
 import { watch } from './watcher'
@@ -97,6 +97,41 @@ async function savestatesFor(replay: string) {
   }
 }
 
+/** What the window shows: the savestates switch and the mirror's status. */
+export function clipperState() {
+  return { savestates: Boolean(config?.savestates.enabled), mirror: status }
+}
+
+export function registerClipperIpc() {
+  ipcMain.handle('clipper:getState', () => clipperState())
+  ipcMain.handle('clipper:setSavestates', (_e, enabled: boolean) => {
+    if (config) setConfigValue(clipperConfigPath(), 'savestates', { ...config.savestates, enabled: Boolean(enabled) })
+    return clipperState()
+  })
+  events.on('changed', () => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('clipper:changed', clipperState())
+  })
+}
+
+/** Settings that only change savestates apply at once; anything else restarts the mirror. */
+function applySettingsChange() {
+  if (config) {
+    try {
+      const next = loadConfig(clipperConfigPath())
+      const rest = (c: Config) => JSON.stringify({ ...c, savestates: undefined })
+      if (rest(next) === rest(config)) {
+        config = next
+        console.log(`[clipper] savestates ${config.savestates.enabled ? 'on' : 'off'}`)
+        events.emit('changed')
+        return
+      }
+    } catch {
+      /* unreadable mid-write; the full restart below reports it */
+    }
+  }
+  restartWhenIdle()
+}
+
 /** Restart with the edited settings, waiting for any game in progress to finish first. */
 function restartWhenIdle() {
   if (pendingRestart) return
@@ -117,7 +152,7 @@ export function startClipper() {
   start()
   try {
     configWatcher = fs.watch(path.dirname(clipperConfigPath()), (_e, name) => {
-      if (name === path.basename(clipperConfigPath())) restartWhenIdle()
+      if (name === path.basename(clipperConfigPath())) applySettingsChange()
     })
   } catch (e) {
     console.warn('[clipper] could not watch clipper.json for changes', e)

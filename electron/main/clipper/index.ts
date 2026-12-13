@@ -14,6 +14,8 @@ import { watch } from './watcher'
 import { play } from './play'
 import type { Clip } from './detect'
 import { showMemcardNotification } from '../notifications'
+import { readUserSettings } from '../userSettings'
+import { makeSavestates } from './savestates'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
 
@@ -56,6 +58,7 @@ function start() {
   }
   stopFns.push(watch(config, (result) => {
     if (result.clips.length) events.emit('changed')
+    void savestatesFor(result.path)
   }))
   if (config.mirror?.ip) {
     setStatus('waiting')
@@ -64,6 +67,33 @@ function start() {
     // Clipping still runs if something else (e.g. Slippi Launcher) writes the replays.
     console.log('[clipper] no mirror.ip in clipper.json - clipping only, not mirroring')
     setStatus('not set up')
+  }
+}
+
+/** D-pad-down presses in a finished game become savestates in the GCI folder (the folder watch puts them on the card). */
+async function savestatesFor(replay: string) {
+  if (!config?.savestates.enabled) return
+  const name = path.basename(replay)
+  try {
+    const { gciFolder } = await readUserSettings()
+    if (!gciFolder) {
+      console.warn(`[clipper] savestates: no GCI folder chosen in the app, skipping ${name}`)
+      return
+    }
+    const results = await makeSavestates(replay, gciFolder, config)
+    const made = results.filter((r) => r.file)
+    for (const r of results) {
+      if (r.file) console.log(`[clipper] savestate: ${path.basename(r.file)} (frame ${r.frame - 123})`)
+      else console.warn(`[clipper] savestate at frame ${r.frame - 123} of ${name} skipped: ${r.error}`)
+    }
+    if (made.length) {
+      void showMemcardNotification(
+        `${made.length} savestate${made.length === 1 ? '' : 's'} saved`,
+        made.map((r) => r.name).join(', '),
+      )
+    }
+  } catch (e) {
+    console.error(`[clipper] savestates for ${name} failed: ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 
@@ -148,6 +178,13 @@ export function clipperMenuItems(): MenuItemConstructorOptions[] {
       type: 'checkbox',
       checked: enabled,
       click: (item) => setClipperEnabled(item.checked),
+    },
+    {
+      label: 'Savestates on D-pad Down',
+      type: 'checkbox',
+      checked: Boolean(config?.savestates.enabled),
+      enabled: Boolean(config),
+      click: (item) => config && setConfigValue(clipperConfigPath(), 'savestates', { ...config.savestates, enabled: item.checked }),
     },
     {
       label: latest ? `Play Latest Clips (${latest.clips.length}, ${latest.day})` : 'Play Latest Clips',

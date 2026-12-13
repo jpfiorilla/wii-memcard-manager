@@ -14,7 +14,16 @@
     {
       "from": "build/tm-sync-bundle",
       "to": "tm-sync",
-      "filter": ["**/*"]
+      "filter": [
+        "**/*"
+      ]
+    },
+    {
+      "from": "build/slp-savestates",
+      "to": "slp-savestates",
+      "filter": [
+        "**/*"
+      ]
     }
   ],
   "mac": {

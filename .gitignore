@@ -30,3 +30,7 @@ release
 
 # TM Sync copied in by scripts/prepare-tm-sync.mjs
 /build/tm-sync-bundle/
+
+# slp-savestates build output
+native/slp-savestates/target
+/build/slp-savestates/

@@ -95,6 +95,8 @@ export function startMirror(config: Config, onStatus: (s: MirrorStatus) => void)
   let connected = false;
   let failuresInARow = 0;
   let lastActivityAt = 0;
+  /** Gives up on an attempt that never connects or fails (slippi-js can sit in "connecting" forever). */
+  let attemptTimer: NodeJS.Timeout | null = null;
   let awakeTimer: NodeJS.Timeout | null = null;
   // By default the Mac stays awake for as long as the Wii is connected. Setting awakeMinutes
   // lets it sleep after that long with no games, even with the Wii still on.
@@ -135,7 +137,9 @@ export function startMirror(config: Config, onStatus: (s: MirrorStatus) => void)
     }
     setStatus("waiting");
     failuresInARow++;
-    if (failuresInARow === 1) log(`Wii not reachable (${reason}) - will keep trying quietly`);
+    if (failuresInARow === 1) log(`Wii not reachable (${reason}) - will keep trying`);
+    // A reminder every ~10 minutes, so a mirror that can't find the Wii shows up in the log.
+    else if (failuresInARow % 20 === 0) log(`still looking for the Wii at ${m.ip}:${port} (${failuresInARow} attempts, last: ${reason})`);
     if (retryTimer) return;
     retryTimer = setTimeout(() => {
       retryTimer = null;
@@ -149,6 +153,17 @@ export function startMirror(config: Config, onStatus: (s: MirrorStatus) => void)
     const gen = ++generation;
     const conn = new ConsoleConnection();
     current = conn;
+    // slippi-js reconnects on its own after a drop (so a blip mid-game resumes the same file),
+    // but after a failed reconnect it can sit in "connecting" forever without reporting a
+    // disconnect, which left the old tool silent for days. Whenever this connection isn't live,
+    // give it a deadline; if it hasn't come back by then, start over with a fresh one.
+    const armWatchdog = (ms: number, reason: string) => {
+      if (attemptTimer) clearTimeout(attemptTimer);
+      attemptTimer = setTimeout(() => {
+        if (gen === generation && conn.getStatus() !== ConnectionStatus.CONNECTED) fail(gen, reason);
+      }, ms);
+    };
+    armWatchdog(30_000, "no answer");
 
     unsubscribe.push(conn.on(ConnectionEvent.HANDSHAKE, (details: ConnectionDetails) => {
       if (gen !== generation) return;
@@ -171,6 +186,9 @@ export function startMirror(config: Config, onStatus: (s: MirrorStatus) => void)
     }));
     unsubscribe.push(conn.on(ConnectionEvent.STATUS_CHANGE, (s: ConnectionStatus) => {
       if (s === ConnectionStatus.DISCONNECTED) fail(gen, "disconnected");
+      else if (s === ConnectionStatus.CONNECTED) {
+        if (attemptTimer) clearTimeout(attemptTimer);
+      } else if (connected) armWatchdog(60_000, "reconnect stalled");
     }));
     unsubscribe.push(conn.on(ConnectionEvent.ERROR, (err: unknown) => {
       const msg = err instanceof Error ? err.message : String(err);
@@ -193,6 +211,7 @@ export function startMirror(config: Config, onStatus: (s: MirrorStatus) => void)
     stopped = true;
     generation++;
     if (retryTimer) clearTimeout(retryTimer);
+    if (attemptTimer) clearTimeout(attemptTimer);
     if (awakeTimer) clearInterval(awakeTimer);
     if (current) teardown(current);
     current = null;

@@ -4,7 +4,7 @@
 //! Improover, built on Aitch's tm_replay library.
 //!
 //! Usage: slp-savestates --slp <replay.slp> --out <folder> --code <CONNECT#123>
-//!                       [--frames 360] [--button dpad-down|dpad-left|dpad-right]
+//!                       [--frames 360] [--slots 2] [--button dpad-down|dpad-left|dpad-right]
 //! Prints one JSON object per press: {"frame":..,"file":..,"name":..} or {"frame":..,"error":..}.
 
 use slp_parser::*;
@@ -95,6 +95,8 @@ fn run() -> Result<(), String> {
     let slp = opt("--slp").ok_or("missing --slp")?;
     let out = PathBuf::from(opt("--out").ok_or("missing --out")?);
     let code = opt("--code").ok_or("missing --code")?.to_uppercase();
+    // TM-CE has 6 recording slots each for HMN and CPU; the recording goes into the first N.
+    let slots: usize = opt("--slots").map(|s| s.parse().map_err(|_| "bad --slots")).transpose()?.unwrap_or(2);
     let window: usize = opt("--frames").map(|s| s.parse().map_err(|_| "bad --frames")).transpose()?.unwrap_or(360);
     let button = match opt("--button").as_deref().unwrap_or("dpad-down") {
         "dpad-down" => buttons_mask::D_PAD_DOWN,
@@ -138,7 +140,7 @@ fn run() -> Result<(), String> {
         let mut name = format!("{theirs} {stage} {}.{:02}", secs / 60, secs % 60);
         name.retain(valid_filename_char);
         name.truncate(31);
-        match construct_tm_replay_from_slp(&game, human, start, duration, &name, 0) {
+        match construct_tm_replay_from_slp_slots(&game, human, start, duration, &name, 0, slots) {
             Ok(bytes) => {
                 // Readable in the GCI folder; the game file name keeps it unique.
                 let file = out.join(format!("{name} - {base}-{}.gci", n + 1));

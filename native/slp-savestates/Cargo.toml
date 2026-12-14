@@ -7,7 +7,7 @@ description = "Writes a TM-CE savestate (.gci) for every time you pressed the cl
 
 [dependencies]
 # Aitch's (Alexander Harrison) libraries, MIT; tm_replay is what writes TM-CE savestate GCIs.
-tm_replay = { git = "https://github.com/AlexanderHarrison/tm_replay", rev = "fe4063cad99bb4b1432ff54c3553cc76a72dc59d" }
+tm_replay = { path = "vendor/tm_replay" } # patched copy, see vendor/tm_replay/VENDORED.md
 slp_parser = { git = "https://github.com/AlexanderHarrison/slp_parser.git" } # pinned by Cargo.lock
 
 [profile.release]

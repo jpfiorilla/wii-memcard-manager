@@ -127,6 +127,8 @@ export type MemcardApi = {
     p: Omit<CustomPlaylist, 'id'> & { id?: string },
   ) => Promise<{ ok: true; playlist: CustomPlaylist } | { ok: false; error: string }>
   deletePlaylist: (id: string) => Promise<void>
+  /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. */
+  trashRecording: (filePath: string) => Promise<{ ok: true } | { ok: false; error: string }>
   onPlaylistsChanged: (callback: () => void) => () => void
   /** Saved .raw if it exists, else the auto-built staged GTME.raw. */
   resolveTargetCard: () => Promise<{ path: string; auto: boolean }>

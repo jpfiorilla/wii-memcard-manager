@@ -62,10 +62,24 @@ export function usePlaylists() {
     await window.memcard.deletePlaylist(id);
   }, []);
 
+  /** Deletes a recording (to the Trash); it drops off the card right away and the next one moves up. */
+  const trash = useCallback(
+    async (filePath: string, name: string) => {
+      setView((v) => (v ? { ...v, card: v.card.filter((r) => r.path !== filePath) } : v));
+      const r = await window.memcard.trashRecording(filePath);
+      if (r.ok) enqueueSnackbar(`Deleted ${name} (it's in the Trash)`, { variant: "default" });
+      else {
+        enqueueSnackbar(`Could not delete ${name}: ${r.error}`, { variant: "error" });
+        void refresh();
+      }
+    },
+    [enqueueSnackbar, refresh],
+  );
+
   const setIncludeArchive = useCallback(async (includeArchive: boolean) => {
     setView((v) => (v ? { ...v, includeArchive } : v));
     await window.memcard.mergeUserSettings({ includeArchive });
   }, []);
 
-  return { view, loading, refresh, select, save, remove, setIncludeArchive };
+  return { view, loading, refresh, select, save, remove, trash, setIncludeArchive };
 }

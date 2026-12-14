@@ -45,9 +45,10 @@ export type Config = {
   rules: Rule[];
   /**
    * D-pad-down savestates: each press of `button` by you becomes a TM-CE savestate of the
-   * `frames` before it, written to the app's GCI folder when the game ends.
+   * `frames` before it, written to the app's GCI folder when the game ends. The recording goes
+   * into the first `slots` of TM-CE's 6 HMN and 6 CPU recording slots.
    */
-  savestates: { enabled: boolean; button: "dpad-down" | "dpad-left" | "dpad-right"; frames: number };
+  savestates: { enabled: boolean; button: "dpad-down" | "dpad-left" | "dpad-right"; frames: number; slots: number };
   padding: { before: number; after: number };
   /** File must stop growing for this long (and have a game end) before it's processed. */
   settleSeconds: number;
@@ -62,7 +63,7 @@ export const DEFAULT_CONFIG: Config = {
   outputDir: "~/Slippi/Clips",
   me: { characters: [], nametags: [], connectCodes: [], ports: [] },
   rules: [{ name: "kill combo", minHits: 2, requireKill: true, strict: true }],
-  savestates: { enabled: true, button: "dpad-down", frames: 360 },
+  savestates: { enabled: true, button: "dpad-down", frames: 360, slots: 2 },
   padding: { before: 120, after: 90 },
   settleSeconds: 5,
   stalledSeconds: 120,

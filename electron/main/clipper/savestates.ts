@@ -31,7 +31,7 @@ export function makeSavestates(replay: string, gciFolder: string, config: Config
   if (!code) return Promise.reject(new Error('set me.connectCodes in clip settings so the app knows which player is you'))
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) return Promise.reject(new Error(`savestate helper missing at ${helper}`))
-  const args = ['--slp', replay, '--out', gciFolder, '--code', code, '--frames', String(s.frames), '--button', s.button]
+  const args = ['--slp', replay, '--out', gciFolder, '--code', code, '--frames', String(s.frames), '--slots', String(s.slots), '--button', s.button]
   return new Promise((resolve, reject) => {
     execFile(helper, args, { timeout: 60_000 }, (err, stdout, stderr) => {
       if (err) {

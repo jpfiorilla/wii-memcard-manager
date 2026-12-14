@@ -92,7 +92,7 @@ export default function App() {
             onChangeFolder={() => void pickFolder()}
           />
           <Box sx={{ position: { md: "sticky" }, top: { md: 24 }, display: "flex", maxHeight: { md: "calc(100vh - 48px)" }, minHeight: 0 }}>
-            <OnTheCard view={view} />
+            <OnTheCard view={view} onDelete={(p, name) => void playlists.trash(p, name)} />
           </Box>
         </Box>
       )}

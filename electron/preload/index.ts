@@ -88,6 +88,7 @@ contextBridge.exposeInMainWorld('memcard', {
   setActivePlaylist: (id: string) => ipcRenderer.invoke('memcard:setActivePlaylist', id),
   savePlaylist: (p: unknown) => ipcRenderer.invoke('memcard:savePlaylist', p),
   deletePlaylist: (id: string) => ipcRenderer.invoke('memcard:deletePlaylist', id),
+  trashRecording: (filePath: string) => ipcRenderer.invoke('memcard:trashRecording', filePath),
   onPlaylistsChanged: (callback: () => void) => {
     const listener = () => callback()
     ipcRenderer.on('memcard:playlists-changed', listener)

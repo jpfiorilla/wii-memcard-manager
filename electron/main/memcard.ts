@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { log } from './log'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -551,7 +551,29 @@ function registerReshuffleOnSync() {
   })
 }
 
+/**
+ * Moves a recording (.gci in the GCI folder) to the Trash, so it can still be put back from there,
+ * then rebuilds the card without it. Only files inside the GCI folder are accepted.
+ */
+async function trashRecording(filePath: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const { gciFolder } = await readUserSettings()
+    const resolved = path.resolve(filePath)
+    if (!gciFolder || !isPathInsideRoot(gciFolder, resolved) || path.extname(resolved).toLowerCase() !== '.gci') {
+      return { ok: false, error: 'Only recordings in the GCI folder can be deleted here' }
+    }
+    await shell.trashItem(resolved)
+    log.info(`[recordings] moved to Trash: ${resolved}`)
+    playlistsChanged()
+    scheduleAutoBatch(gciFolder)
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 export function registerMemcardIpc() {
+  ipcMain.handle('memcard:trashRecording', async (_e, filePath: string) => trashRecording(filePath))
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))
   ipcMain.handle('memcard:savePlaylist', async (_e, p: Partial<CustomPlaylist>) => savePlaylist(p))

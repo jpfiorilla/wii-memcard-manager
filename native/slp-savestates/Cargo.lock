@@ -160,7 +160,6 @@ dependencies = [
 [[package]]
 name = "tm_replay"
 version = "0.1.0"
-source = "git+https://github.com/AlexanderHarrison/tm_replay?rev=fe4063cad99bb4b1432ff54c3553cc76a72dc59d#fe4063cad99bb4b1432ff54c3553cc76a72dc59d"
 dependencies = [
  "slp_parser",
 ]

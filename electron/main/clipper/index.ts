@@ -16,6 +16,7 @@ import type { Clip } from './detect'
 import { showMemcardNotification } from '../notifications'
 import { readUserSettings } from '../userSettings'
 import { makeSavestates } from './savestates'
+import { track } from '../usage'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
 
@@ -34,6 +35,7 @@ export function onClipperChanged(fn: () => void) {
 
 function setStatus(s: ClipperStatus) {
   if (s === status) return
+  if (s === 'recording') track('flow', 'Game mirrored from the Wii')
   status = s
   events.emit('changed')
 }
@@ -57,7 +59,11 @@ function start() {
     return
   }
   stopFns.push(watch(config, (result) => {
-    if (result.clips.length) events.emit('changed')
+    track('flow', 'Game analyzed for clips', `${result.clips.length} clips`)
+    if (result.clips.length) {
+      track('flow', 'Kill combo clipped', `${result.clips.length}`)
+      events.emit('changed')
+    }
     void savestatesFor(result.path)
   }))
   if (config.mirror?.ip) {
@@ -86,6 +92,7 @@ async function savestatesFor(replay: string) {
       if (r.file) console.log(`[clipper] savestate: ${path.basename(r.file)} (frame ${r.frame - 123})`)
       else console.warn(`[clipper] savestate at frame ${r.frame - 123} of ${name} skipped: ${r.error}`)
     }
+    if (results.length) track('flow', 'D-pad down savestates generated', `${made.length} of ${results.length}`)
     if (made.length) {
       void showMemcardNotification(
         `${made.length} savestate${made.length === 1 ? '' : 's'} saved`,
@@ -222,6 +229,7 @@ export function clipperMenuItems(): MenuItemConstructorOptions[] {
       click: (item) => config && setConfigValue(clipperConfigPath(), 'savestates', { ...config.savestates, enabled: item.checked }),
     },
     {
+      id: 'Play Latest Clips',
       label: latest ? `Play Latest Clips (${latest.clips.length}, ${latest.day})` : 'Play Latest Clips',
       enabled: Boolean(latest),
       click: () => playClips([]),

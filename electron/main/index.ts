@@ -11,6 +11,7 @@ import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActive
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
+import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
 const require = createRequire(import.meta.url)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -114,6 +115,8 @@ async function createWindow(startHidden = false) {
 
 installConsoleLogging()
 log.info(`--- Wii Memcard Manager ${app.getVersion()} starting (packaged=${app.isPackaged}) ---`)
+// Usage metrics wrap ipcMain.handle, so this must come before any handler is registered.
+instrumentIpc()
 registerMemcardIpc()
 registerClipperIpc()
 
@@ -143,6 +146,7 @@ function launchedAtLogin(): boolean {
 
 app.whenReady().then(async () => {
   ensureLoginItemOnFirstRun()
+  track('flow', launchedAtLogin() ? 'App launched at login' : 'App opened')
   const startHidden = launchedAtLogin()
   log.info(`ready; startHidden=${startHidden}; log file ${logFilePath()}`)
   if (startHidden) app.dock?.hide()
@@ -157,6 +161,7 @@ app.whenReady().then(async () => {
     tray = new Tray(img)
     tray.setToolTip('Wii Memcard Manager — mirroring the Wii, clipping games, and serving GTME.raw')
     const showMainWindow = () => {
+      track('view', 'Main window')
       app.dock?.show()
       if (win) {
         win.show()
@@ -180,6 +185,7 @@ app.whenReady().then(async () => {
             ...playlists.map(
               (p): MenuItemConstructorOptions => ({
                 label: p.name,
+                id: 'Put on the card: playlist',
                 type: 'radio',
                 checked: p.checked,
                 icon: characterMenuIcon(p.opponent),
@@ -190,12 +196,19 @@ app.whenReady().then(async () => {
             { type: 'separator' },
           ]
         : []
-      return Menu.buildFromTemplate([
+      return Menu.buildFromTemplate(instrumentMenu([
         { label: 'Show', click: () => showMainWindow() },
         { type: 'separator' },
         ...clipperMenuItems(),
         ...playlistItems,
         { label: 'Open Log', click: () => void shell.openPath(logFilePath()) },
+        {
+          label: 'Open Usage Report',
+          click: () => {
+            flushUsage()
+            void shell.openPath(usageReportPath())
+          },
+        },
         {
           label: 'Open at Login',
           type: 'checkbox',
@@ -208,7 +221,7 @@ app.whenReady().then(async () => {
         },
         { type: 'separator' },
         { label: 'Quit', click: () => app.quit() },
-      ])
+      ]))
     }
     const refreshTray = async () => {
       const menu = await buildTrayMenu(true)

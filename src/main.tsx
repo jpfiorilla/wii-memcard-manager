@@ -6,6 +6,9 @@ import App from './App'
 import { ssbmTheme } from './theme/ssbmTheme'
 
 import './index.css'
+import { installUsageTracking } from './usage'
+
+installUsageTracking()
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

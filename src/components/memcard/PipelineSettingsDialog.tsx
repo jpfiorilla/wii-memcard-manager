@@ -67,7 +67,7 @@ export function PipelineSettingsDialog({
             onChange={(e) => void updatePipeline({ mainCharacter: Number(e.target.value) })}
           >
             {CHARACTER_IDS.map((id) => (
-              <MenuItem key={id} value={id}>
+              <MenuItem key={id} value={id} data-track="Settings > You play: pick character" data-track-detail={characterLabel(id) ?? String(id)}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   <CharacterIcon ckind={id} size={18} />
                   {characterLabel(id)}

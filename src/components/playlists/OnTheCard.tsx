@@ -80,6 +80,8 @@ export function OnTheCard({ view, onDelete }: { view: PlaylistView; onDelete: (p
                 className="delete"
                 size="small"
                 aria-label={`Delete ${r.name}`}
+                data-track="Delete recording"
+                data-track-detail={r.name}
                 onClick={() => onDelete(r.path, r.name)}
                 sx={{ color: "text.secondary", "&:hover": { color: "#ff1493" } }}
               >

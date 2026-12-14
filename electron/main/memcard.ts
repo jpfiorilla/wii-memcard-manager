@@ -16,6 +16,7 @@ import { captureHeadersFromSavesDir, patchCardFile } from './cardHeaders'
 import { pointTmSyncAtThisMac } from './tmSyncConfig'
 import { syncTmSyncOnCard } from './tmSyncInstall'
 import { mergeUserSettings, readUserSettings, type MemcardUserSettings } from './userSettings'
+import { track } from './usage'
 import { peekPendingSdAll, removePendingByLocalPath } from './pendingSdQueue'
 import { showMemcardNotification } from './notifications'
 import { copyLocalRawToSdSaves, isPathInsideRoot } from './sdTransfer'
@@ -63,6 +64,7 @@ function broadcast(channel: string, payload: unknown) {
   if (LOGGED_CHANNELS.test(channel) && !quiet) {
     const isError = /error/.test(channel)
     ;(isError ? log.warn : log.info)(`[${channel.replace('memcard:', '')}]`, payload)
+    track('flow', channel.replace('memcard:', ''))
   }
   for (const win of BrowserWindow.getAllWindows()) {
     win.webContents.send(channel, payload)
@@ -122,6 +124,7 @@ async function runBatchAndNotify(rootDir: string) {
     const r = await runGciBatchBuild(s)
     if (r.ok && r.organized?.length) {
       log.info(`[organize] moved ${r.organized.length} older recordings:`)
+      track('flow', 'auto-organize recordings', `${r.organized.length} moved`)
       for (const m of r.organized) log.info(`  ${path.basename(m.from)} -> ${m.opponent}/`)
     }
     if (!r.ok) {
@@ -545,6 +548,7 @@ function registerReshuffleOnSync() {
       if (!playlistShuffles(s.activePlaylist, s.customPlaylists)) return
       await mergeUserSettings({ shuffleSeed: s.shuffleSeed + 1 })
       log.info('[playlist] Wii synced a shuffled card; building a new mix for next time')
+      track('flow', 'reshuffle after Wii sync')
       playlistsChanged()
       await rebuildNow()
     })()

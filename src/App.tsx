@@ -61,6 +61,7 @@ export default function App() {
       ) : !view.folder ? (
         <Paper
           elevation={0}
+          data-track-view="Setup: choose recordings folder"
           sx={{ p: 4, border: "1px solid", borderColor: "divider", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, maxWidth: 560 }}
         >
           <Typography variant="h6" component="h2">
@@ -76,6 +77,8 @@ export default function App() {
         </Paper>
       ) : (
         <Box
+          data-track-view="Playlists"
+          data-track-area="Playlists"
           sx={{
             display: "grid",
             gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 420px" },
@@ -91,7 +94,7 @@ export default function App() {
             onIncludeArchive={(v) => void playlists.setIncludeArchive(v)}
             onChangeFolder={() => void pickFolder()}
           />
-          <Box sx={{ position: { md: "sticky" }, top: { md: 24 }, display: "flex", maxHeight: { md: "calc(100vh - 48px)" }, minHeight: 0 }}>
+          <Box data-track-area="On the card" sx={{ position: { md: "sticky" }, top: { md: 24 }, display: "flex", maxHeight: { md: "calc(100vh - 48px)" }, minHeight: 0 }}>
             <OnTheCard view={view} onDelete={(p, name) => void playlists.trash(p, name)} />
           </Box>
         </Box>

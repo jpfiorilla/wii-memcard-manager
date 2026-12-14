@@ -100,6 +100,8 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
                   icon={<CharacterIcon ckind={ckind} size={18} />}
                   label={characterLabel(ckind) ?? ckind}
                   onClick={() => toggle(ckind)}
+                  data-track="Toggle matchup"
+                  data-track-detail={characterLabel(ckind) ?? String(ckind)}
                   color={on ? "primary" : "default"}
                   variant={on ? "filled" : "outlined"}
                   aria-pressed={on}

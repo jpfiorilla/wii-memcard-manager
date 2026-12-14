@@ -16,6 +16,8 @@ export function PlaylistTile({ playlist: p, selected, onSelect, onEdit }: Playli
   return (
     <Box sx={{ position: "relative", minWidth: 0 }}>
       <ButtonBase
+        data-track={`Select playlist: ${p.group}`}
+        data-track-detail={p.name}
         onClick={onSelect}
         aria-pressed={selected}
         sx={(t) => ({
@@ -55,6 +57,8 @@ export function PlaylistTile({ playlist: p, selected, onSelect, onEdit }: Playli
         <IconButton
           size="small"
           aria-label={`Edit ${p.name}`}
+          data-track="Edit playlist"
+          data-track-detail={p.name}
           onClick={onEdit}
           sx={{ position: "absolute", top: 6, right: 6, color: "text.secondary" }}
         >

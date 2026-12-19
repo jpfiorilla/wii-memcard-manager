@@ -11,6 +11,9 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { Config } from './config'
 import type { Ledger } from './replayBatch'
+import { characters } from '@slippi/slippi-js'
+import { SlippiGame } from '@slippi/slippi-js/node'
+import { identifyMe, type ReplayPlayer } from './identify'
 
 export type SavestateResult = { frame: number; file?: string; name?: string; error?: string }
 
@@ -54,42 +57,77 @@ function runHelper(args: string[]): Promise<{ ok: true; stdout: string } | { ok:
   })
 }
 
+const BUTTON_BITS: Record<Config['savestates']['button'], number> = {
+  'dpad-left': 0x0001,
+  'dpad-right': 0x0002,
+  'dpad-down': 0x0004,
+}
+
+/** The two players in a replay, with how often each pressed the clip button. */
+function readPlayers(replay: string, button: Config['savestates']['button']): ReplayPlayer[] {
+  const game = new SlippiGame(replay)
+  const players = game.getSettings()?.players ?? []
+  const frames = game.getFrames()
+  const last = game.getLatestFrame()?.frame ?? -123
+  const bit = BUTTON_BITS[button]
+  return players.map((p) => {
+    let presses = 0
+    let wasDown = false
+    for (let i = -123; i <= last; i++) {
+      const isDown = ((frames[i]?.players?.[p.playerIndex]?.pre?.physicalButtons ?? 0) & bit) !== 0
+      if (isDown && !wasDown) presses++
+      wasDown = isDown
+    }
+    return {
+      playerIndex: p.playerIndex,
+      character: p.characterId == null ? '' : characters.getCharacterName(p.characterId),
+      nametag: p.nametag ?? '',
+      connectCode: p.connectCode ?? '',
+      presses,
+    }
+  })
+}
+
+/** The day a savestate was made, for its file name. TM-CE and file names both rule out "/". */
+const stampFor = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+
+export type SavestateOutcome = {
+  results: SavestateResult[]
+  /** Why the game had nothing to save for you (not your game, no presses); undefined when it did. */
+  skipped?: string
+}
+
 /**
- * Writes a savestate for each clip-button press by you in `replay` into `gciFolder`. Resolves to
- * one entry per press (with an error for presses tm_replay couldn't export, e.g. mid special move).
- * Each of your connect codes is tried in turn. The new files get the game's time as their
- * modified time, so savestates from old replays sort by when the game was played, not when they
- * were made (the Latest playlist and the folder organizer go by it).
+ * Writes a savestate for each clip-button press by you in `replay` into `gciFolder`: one result
+ * per press, with an error for presses tm_replay couldn't export (e.g. mid special move). Which
+ * player is you comes from identify.ts, so offline games without connect codes work too. Files
+ * are named after the savestate and the day they were made ("falco FoD 2.22 - 2026.12.18.gci").
  */
-export async function makeSavestates(replay: string, gciFolder: string, config: Config): Promise<SavestateResult[]> {
+export async function makeSavestates(replay: string, gciFolder: string, config: Config): Promise<SavestateOutcome> {
   const s = config.savestates
-  const codes = config.me.connectCodes.filter((c) => c.length > 0)
-  if (!codes.length) throw new Error('set me.connectCodes in clip settings so the app knows which player is you')
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`savestate helper missing at ${helper}`)
-  for (const code of codes) {
-    const args = ['--slp', replay, '--out', gciFolder, '--code', code, '--frames', String(s.frames), '--slots', String(s.slots), '--button', s.button]
-    const r = await runHelper(args)
-    if (!r.ok) {
-      // A game you're not in (e.g. a friend on your Wii) has nothing to save.
-      if (/is not in this game/.test(r.msg)) continue
-      if (/not a 1v1 game/.test(r.msg)) break
-      throw new Error(r.msg)
-    }
-    const results: SavestateResult[] = []
-    for (const line of r.stdout.split('\n')) {
-      if (!line.trim()) continue
-      try {
-        results.push(JSON.parse(line) as SavestateResult)
-      } catch {
-        /* ignore stray output */
-      }
-    }
-    const playedAt = fs.statSync(replay).mtime
-    await Promise.all(results.map((res) => (res.file ? fs.promises.utimes(res.file, new Date(), playedAt).catch(() => {}) : null)))
-    recordInLedger(replay, results.filter((x) => x.file).length)
-    return results
+  const me = identifyMe(readPlayers(replay, s.button), config.me)
+  if ('error' in me) {
+    recordInLedger(replay, 0)
+    return { results: [], skipped: me.error }
   }
-  recordInLedger(replay, 0)
-  return []
+  const args = [
+    '--slp', replay, '--out', gciFolder, '--port', String(me.playerIndex),
+    '--frames', String(s.frames), '--slots', String(s.slots), '--button', s.button, '--stamp', stampFor(new Date()),
+  ]
+  const r = await runHelper(args)
+  if (!r.ok) throw new Error(r.msg)
+  const results: SavestateResult[] = []
+  for (const line of r.stdout.split('\n')) {
+    if (!line.trim()) continue
+    try {
+      results.push(JSON.parse(line) as SavestateResult)
+    } catch {
+      /* ignore stray output */
+    }
+  }
+  recordInLedger(replay, results.filter((x) => x.file).length)
+  return { results, skipped: results.length ? undefined : 'no clip button presses' }
 }

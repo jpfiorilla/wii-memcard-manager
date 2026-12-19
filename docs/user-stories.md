@@ -1,0 +1,94 @@
+# User stories
+
+Real situations someone is in when they reach for this app. Each one says what happened, what
+they want, and what "it worked" looks like. `docs/design-pass.md` walks each story through the app
+and records what changed because of it.
+
+Add a story whenever a real session turns up something new. Keep them about life, not features:
+"I got back from a tournament", not "I clicked From replays".
+
+---
+
+### 1. Back from a tournament with new replays
+**What happened:** They played a weekend tournament. The TO's setups saved Slippi replays, and they
+copied their sets onto the Mac, one folder per tournament with a folder per set inside.
+**They want:** Practice the spots they marked or lost, on the Wii, this week.
+**Worked when:** They pick the tournament folder, the app makes savestates from those games, and
+the next TM Sync puts them on the card without any other step.
+**Watch out for:** Offline setups have no connect codes. The opponent may be the same character.
+They may not have pressed D-pad down mid-set.
+
+### 2. One set they want to drill
+**What happened:** They lost a close set to a particular player and want only those games.
+**They want:** Savestates from that one set, not the whole bracket.
+**Worked when:** They pick the set's folder with subfolders off, and only those games are used.
+
+### 3. A normal night of SlippWii
+**What happened:** They played online on the Wii and pressed D-pad down at moments they want to
+practice.
+**They want:** Those moments waiting in TM:CE next time they boot TM Sync.
+**Worked when:** Nothing to do on the Mac. Auto-Improover is on, the savestates appear, the card
+updates.
+
+### 4. Forgot Auto-Improover was off
+**What happened:** They played a session with the switch off, then noticed.
+**They want:** The savestates from that session anyway.
+**Worked when:** From replays on the Wii mirror folder shows only that session's games as new, and
+running it makes them.
+
+### 5. A friend played on their Wii
+**What happened:** Friends came over and played on the setup while they weren't playing.
+**They want:** Nothing from those games.
+**Worked when:** Games they aren't in produce nothing, and the result says so plainly instead of
+looking like nothing worked.
+
+### 6. Coach sent replays
+**What happened:** A coach reviewed their games and sent back replays, or the files are in a shared
+Drive folder, not in the mirror folder.
+**They want:** Savestates from the moments in those files.
+**Worked when:** They point the base folder somewhere else once, pick the folder, run it.
+
+### 7. Prepping for one matchup
+**What happened:** Their next bracket is full of Falcos.
+**They want:** The card full of Falco situations.
+**Worked when:** One click on the Falco tile puts the newest Falco recordings on the card.
+
+### 8. Half the savestates are junk
+**What happened:** They pressed D-pad down too eagerly, or tm_replay caught a bad moment, and many
+savestates are useless.
+**They want:** Clear them out quickly, including ones not on the card right now, without them
+coming back.
+**Worked when:** Delete from the list, and re-running From replays doesn't bring them back.
+
+### 9. The window is too short
+**What happened:** Six seconds before the press doesn't include how the situation started.
+**They want:** Longer savestates from now on, and the recent ones redone.
+**Worked when:** They change the length in Settings (not a JSON file) and redo the games they care
+about.
+
+### 10. Fresh setup on a new Mac
+**What happened:** New machine, or first time using the app.
+**They want:** Get to "the Wii gets my recordings" with as little reading as possible.
+**Worked when:** Choose the recordings folder, put the SD card in once, done. Anything else it needs
+it asks for in the place they would look.
+
+### 11. No Wi-Fi where the Wii is
+**What happened:** Playing at a friend's or a venue where the Wii can't reach the Mac.
+**They want:** The card on the SD card before they leave.
+**Worked when:** Putting the SD card in the Mac copies the current card onto it.
+
+### 12. Watching last night's kill combos
+**What happened:** They want to see the highlights from a session, or find something to post.
+**They want:** Play them back without hunting for files.
+**Worked when:** Menu bar, Play Latest Clips.
+
+### 13. Did it actually work?
+**What happened:** They pressed D-pad down a few times and aren't sure anything happened.
+**They want:** A quick yes or no without opening logs.
+**Worked when:** A notification after the game names what was made, and the app shows it on the card.
+
+### 14. Coming back after a break
+**What happened:** They haven't played in a month and the folder has hundreds of recordings.
+**They want:** A card that reflects what they're working on now.
+**Worked when:** Latest still means what they made most recently, older ones are filed away, and
+nothing was deleted.

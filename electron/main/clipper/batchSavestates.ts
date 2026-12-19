@@ -46,6 +46,8 @@ export type BatchProgress = {
   /** Presses that couldn't become savestates (e.g. mid special move), and games that failed. */
   skipped: { game: string; frame?: number; error: string }[]
   gamesWithPresses: number
+  /** Games with no savestates because they weren't yours, or it couldn't tell which player was you. */
+  notYours: { game: string; reason: string }[]
   cancelled: boolean
 }
 
@@ -143,8 +145,6 @@ function gciNames(gciFolder: string): string[] {
 
 function blockerFor(config: Config | null, gciFolder: string | null): string | null {
   if (!config) return 'Clip settings could not be read (menu bar → Edit Clip Settings…).'
-  if (!config.me.connectCodes.some((c) => c.length > 0))
-    return 'Add your connect code to me.connectCodes in clip settings (menu bar → Edit Clip Settings…).'
   if (!gciFolder) return 'Choose your recordings folder first.'
   return null
 }
@@ -185,6 +185,7 @@ async function run({ folder, gciFolder, todo, config, redo }: RunParams) {
     made: [],
     skipped: [],
     gamesWithPresses: 0,
+    notYours: [],
     cancelled: false,
   }
   progress = state
@@ -200,7 +201,8 @@ async function run({ folder, gciFolder, todo, config, redo }: RunParams) {
     state.current = game
     emit()
     try {
-      const results = await makeSavestates(replay, gciFolder, config)
+      const { results, skipped } = await makeSavestates(replay, gciFolder, config)
+      if (skipped === 'you are not in this game' || skipped === "couldn't tell which player is you") state.notYours.push({ game, reason: skipped })
       if (results.length) state.gamesWithPresses++
       for (const r of results) {
         if (r.file && r.name) state.made.push({ name: r.name, game })

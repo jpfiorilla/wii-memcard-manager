@@ -47,11 +47,12 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
   // ...
 })
 
-type ClipperState = { savestates: boolean; mirror: string }
+type ClipperState = { savestates: boolean; seconds: number; mirror: string }
 
 contextBridge.exposeInMainWorld('clipper', {
   getState: (): Promise<ClipperState> => ipcRenderer.invoke('clipper:getState'),
   setSavestates: (enabled: boolean): Promise<ClipperState> => ipcRenderer.invoke('clipper:setSavestates', enabled),
+  setSavestateSeconds: (seconds: number): Promise<ClipperState> => ipcRenderer.invoke('clipper:setSavestateSeconds', seconds),
   onChanged: (callback: (state: ClipperState) => void) => {
     const listener = (_e: unknown, state: ClipperState) => callback(state)
     ipcRenderer.on('clipper:changed', listener)

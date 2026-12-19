@@ -7,7 +7,7 @@ type AutoImprooverToggleProps = { on: boolean; onChange: (on: boolean) => void }
 /** Big on/off pill for Auto-Improover (D-pad-down savestates): the switch that matters most, so it lives in the header. */
 function AutoImprooverToggle({ on, onChange }: AutoImprooverToggleProps) {
   return (
-    <Tooltip title="Press D-pad down during a game on the Wii. When the game ends, a TM:CE savestate of the 6 seconds before each press goes into your recordings and onto the card.">
+    <Tooltip title="Press D-pad down during a game on the Wii. When the game ends, a TM:CE savestate of the moments before each press goes into your recordings and onto the card. Set how far back in Settings.">
     <Box
       component="label"
       sx={{

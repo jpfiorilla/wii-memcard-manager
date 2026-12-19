@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain, shell, type MenuItemConstructorOptions } from 'electron'
-import { loadConfig, setConfigValue, type Config } from './config'
+import { DEFAULT_CONFIG, loadConfig, setConfigValue, type Config } from './config'
 import { isRecording, startMirror, type MirrorStatus } from './mirror'
 import { watch } from './watcher'
 import { play } from './play'
@@ -87,7 +87,8 @@ async function savestatesFor(replay: string) {
       console.warn(`[clipper] savestates: no GCI folder chosen in the app, skipping ${name}`)
       return
     }
-    const results = await makeSavestates(replay, gciFolder, config)
+    const { results, skipped } = await makeSavestates(replay, gciFolder, config)
+    if (skipped) console.log(`[clipper] savestates: nothing from ${name} (${skipped})`)
     const made = results.filter((r) => r.file)
     for (const r of results) {
       if (r.file) console.log(`[clipper] savestate: ${path.basename(r.file)} (frame ${r.frame - 123})`)
@@ -107,7 +108,11 @@ async function savestatesFor(replay: string) {
 
 /** What the window shows: the savestates switch and the mirror's status. */
 export function clipperState() {
-  return { savestates: Boolean(config?.savestates.enabled), mirror: status }
+  return {
+    savestates: Boolean(config?.savestates.enabled),
+    seconds: Math.round((config?.savestates.frames ?? DEFAULT_CONFIG.savestates.frames) / 60),
+    mirror: status,
+  }
 }
 
 export function registerClipperIpc() {
@@ -115,6 +120,14 @@ export function registerClipperIpc() {
   ipcMain.handle('clipper:getState', () => clipperState())
   ipcMain.handle('clipper:setSavestates', (_e, enabled: boolean) => {
     if (config) setConfigValue(clipperConfigPath(), 'savestates', { ...config.savestates, enabled: Boolean(enabled) })
+    return clipperState()
+  })
+  ipcMain.handle('clipper:setSavestateSeconds', (_e, seconds: number) => {
+    const frames = Math.round(Math.min(20, Math.max(2, Number(seconds))) * 60)
+    if (config && Number.isFinite(frames)) {
+      config = { ...config, savestates: { ...config.savestates, frames } }
+      setConfigValue(clipperConfigPath(), 'savestates', config.savestates)
+    }
     return clipperState()
   })
   events.on('changed', () => {

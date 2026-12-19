@@ -37,6 +37,8 @@ const TIPS = {
   base: "Your base replays folder: the one your tournaments and sets live under. The app remembers it. Pick a folder inside it below.",
   includeSubfolders: "Also go through every folder inside the one you picked, e.g. every set in a tournament.",
   redo: "Go through games that were already turned into savestates too. Brings back savestates you deleted.",
+  notYours:
+    "Online games go by your connect code. Offline games go by your nametag, port or character from clip settings, then by who pressed D-pad down.",
   done: "Already made into savestates, or a savestate from that game is in your recordings. Deleting a savestate doesn't make its game new again.",
 };
 
@@ -250,7 +252,9 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
                 ? `${plural(run.made.length, "savestate")} made from ${plural(run.gamesWithPresses, "game")}`
                 : run.running
                   ? "No savestates yet"
-                  : "No D-pad down presses in these games"}
+                  : run.notYours.length === run.processed
+                    ? "None of these games were yours"
+                    : "No D-pad down presses in these games"}
             </Typography>
             {run.made.length > 0 && (
               <Box component="ul" sx={{ m: 0, pl: 2.5, maxHeight: 180, overflowY: "auto", color: "text.secondary" }}>
@@ -259,6 +263,24 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
                     {m.name}
                   </Typography>
                 ))}
+              </Box>
+            )}
+            {run.notYours.length > 0 && (
+              <Box component="details" sx={{ color: "text.secondary" }}>
+                <Box component="summary" sx={{ cursor: "pointer" }}>
+                  <Tooltip title={TIPS.notYours}>
+                    <Typography component="span" variant="body2">
+                      {plural(run.notYours.length, "game wasn't yours", "games weren't yours")}
+                    </Typography>
+                  </Tooltip>
+                </Box>
+                <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.5, maxHeight: 160, overflowY: "auto" }}>
+                  {run.notYours.map((s, i) => (
+                    <Typography component="li" variant="body2" key={i}>
+                      {s.game}: {s.reason}
+                    </Typography>
+                  ))}
+                </Box>
               </Box>
             )}
             {run.skipped.length > 0 && (

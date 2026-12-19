@@ -29,11 +29,15 @@ run the settings are carried over from `~/code/slp-autoclip/config.json` if it e
 
 **Auto-Improover (savestates on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
 TM-CE savestate of the 6 seconds before each press into your GCI folder (you as the human, your
-opponent as the CPU replaying their inputs), named like `falco FoD 2.22` (opponent first, then stage and game clock). The folder watch
+opponent as the CPU replaying their inputs), named like `falco FoD 2.22` (opponent first, then stage and game clock), in a file ending in the day it was made (`falco FoD 2.22 - 2026.12.18.gci`). The folder watch
 puts it on the card, so the next TM Sync has it. Built on Aitch's
 [tm_replay](https://github.com/AlexanderHarrison/tm_replay), the library Melee Improover uses
-(`native/slp-savestates`). Turn it off in the menu bar; `savestates` in `clipper.json` sets the
-button and length.
+(`native/slp-savestates`). Turn it off in the header or menu bar; Settings sets how many seconds
+before each press it starts. **From replays…** does the same for replays you already have: pick a
+tournament or set under your base replays folder. Offline games without connect codes find you by
+nametag, port or character from clip settings, then by who pressed D-pad down.
+
+Real-world scenarios the app is designed around are in [`docs/user-stories.md`](docs/user-stories.md).
 
 ## Set up
 

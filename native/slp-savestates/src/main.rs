@@ -3,8 +3,11 @@
 //! you as the human and your opponent as the CPU replaying their inputs. Same approach as Melee
 //! Improover, built on Aitch's tm_replay library.
 //!
-//! Usage: slp-savestates --slp <replay.slp> --out <folder> --code <CONNECT#123>
+//! Usage: slp-savestates --slp <replay.slp> --out <folder> (--port <0-3> | --code <CONNECT#123>)
 //!                       [--frames 360] [--slots 2] [--button dpad-down|dpad-left|dpad-right]
+//!                       [--stamp 2026.12.18]
+//! --port picks you by port (the app works it out for offline games with no connect codes).
+//! --stamp ends each file name, e.g. "falco FoD 2.22 - 2026.12.18.gci".
 //! Prints one JSON object per press: {"frame":..,"file":..,"name":..} or {"frame":..,"error":..}.
 
 use slp_parser::*;
@@ -94,7 +97,12 @@ fn run() -> Result<(), String> {
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
     let slp = opt("--slp").ok_or("missing --slp")?;
     let out = PathBuf::from(opt("--out").ok_or("missing --out")?);
-    let code = opt("--code").ok_or("missing --code")?.to_uppercase();
+    let port: Option<usize> = opt("--port").map(|s| s.parse().map_err(|_| "bad --port")).transpose()?;
+    let code = opt("--code").map(|c| c.to_uppercase());
+    if port.is_none() && code.is_none() {
+        return Err("missing --port or --code".into());
+    }
+    let stamp = opt("--stamp");
     // TM-CE has 6 recording slots each for HMN and CPU; the recording goes into the first N.
     let slots: usize = opt("--slots").map(|s| s.parse().map_err(|_| "bad --slots")).transpose()?.unwrap_or(2);
     let window: usize = opt("--frames").map(|s| s.parse().map_err(|_| "bad --frames")).transpose()?.unwrap_or(360);
@@ -108,12 +116,18 @@ fn run() -> Result<(), String> {
     let game = read_game(Path::new(&slp)).map_err(|e| format!("could not read replay: {e:?}"))?;
     let (lo, hi) = game.info.low_high_ports().ok_or("not a 1v1 game")?;
     let code_of = |p: usize| connect_code(&game.info.connect_codes[p]).to_uppercase();
-    let (me, opp, human) = if code_of(lo) == code {
+    let is_me = |p: usize| match (port, &code) {
+        (Some(want), _) => p == want,
+        (None, Some(c)) => &code_of(p) == c,
+        (None, None) => false,
+    };
+    let (me, opp, human) = if is_me(lo) {
         (lo, hi, HumanPort::HumanLowPort)
-    } else if code_of(hi) == code {
+    } else if is_me(hi) {
         (hi, lo, HumanPort::HumanHighPort)
     } else {
-        return Err(format!("{code} is not in this game ({} vs {})", code_of(lo), code_of(hi)));
+        let who = code.clone().unwrap_or_else(|| format!("port {}", port.unwrap_or(0) + 1));
+        return Err(format!("{who} is not in this game ({} vs {})", code_of(lo), code_of(hi)));
     };
 
     let frames = game.frames[me].as_ref().ok_or("no frames for your port")?;
@@ -142,8 +156,18 @@ fn run() -> Result<(), String> {
         name.truncate(31);
         match construct_tm_replay_from_slp_slots(&game, human, start, duration, &name, 0, slots) {
             Ok(bytes) => {
-                // Readable in the GCI folder; the game file name keeps it unique.
-                let file = out.join(format!("{name} - {base}-{}.gci", n + 1));
+                // Readable in the GCI folder: the savestate's name and the day it was made, or the
+                // replay's name when no stamp is given. " (2)" etc. keeps it unique.
+                let stem = match &stamp {
+                    Some(st) => format!("{name} - {st}"),
+                    None => format!("{name} - {base}-{}", n + 1),
+                };
+                let mut file = out.join(format!("{stem}.gci"));
+                let mut copy = 2;
+                while file.exists() {
+                    file = out.join(format!("{stem} ({copy}).gci"));
+                    copy += 1;
+                }
                 std::fs::write(&file, &bytes).map_err(|e| format!("could not write {}: {e}", file.display()))?;
                 println!(
                     "{{\"frame\":{press},\"file\":{},\"name\":{}}}",

@@ -11,11 +11,13 @@ import {
   Stack,
   Switch,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import type { PipelineSettingsState } from "@/types/memcard";
 import { CharacterIcon, characterLabel } from "./CharacterIcon";
 import { WiiSyncSection } from "./WiiSyncSection";
+import { AutoImprooverSettings } from "./AutoImprooverSettings";
 
 type PipelineSettingsDialogProps = {
   open: boolean;
@@ -48,16 +50,17 @@ export function PipelineSettingsDialog({
       <DialogTitle id="settings-title">Settings</DialogTitle>
       <DialogContent dividers>
         <Stack useFlexGap sx={{ gap: 2.5 }}>
-          <TextField
-            label="Recordings on the card"
-            type="number"
-            size="small"
-            value={capDraft}
-            onChange={(e) => setCapDraft(e.target.value)}
-            onBlur={commitCap}
-            helperText="The most a playlist puts on the card."
-            inputProps={{ min: 1, max: 60 }}
-          />
+          <Tooltip title="The most a playlist puts on the card." placement="right">
+            <TextField
+              label="Recordings on the card"
+              type="number"
+              size="small"
+              value={capDraft}
+              onChange={(e) => setCapDraft(e.target.value)}
+              onBlur={commitCap}
+              inputProps={{ min: 1, max: 60 }}
+            />
+          </Tooltip>
 
           <TextField
             select
@@ -76,23 +79,21 @@ export function PipelineSettingsDialog({
             ))}
           </TextField>
 
-          <Box
-            component="label"
-            sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, cursor: "pointer" }}
+          <Tooltip
+            title="Recordings that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."
+            placement="right"
           >
-            <Switch
-              checked={pipeline.autoOrganizeGcis}
-              onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })}
-              size="small"
-            />
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+            <Box component="label" sx={{ display: "flex", alignItems: "center", gap: 1.5, cursor: "pointer" }}>
+              <Switch
+                checked={pipeline.autoOrganizeGcis}
+                onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })}
+                size="small"
+              />
               <Typography variant="body1">File older recordings by opponent</Typography>
-              <Typography variant="caption" color="text.secondary">
-                Recordings that aren't on the card move into a folder like <code>Falco/</code>. Playlists
-                still find them there. Nothing is deleted.
-              </Typography>
             </Box>
-          </Box>
+          </Tooltip>
+          <Divider />
+          <AutoImprooverSettings />
           <Divider />
           <WiiSyncSection />
         </Stack>

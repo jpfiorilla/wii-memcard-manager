@@ -1,21 +1,34 @@
 /**
- * "Make savestates from replays": run the D-pad-down savestate step over a folder of old .slp
- * replays, the same as if each game had just finished on the Wii. New .gci files go into the GCI
- * folder, where the folder watch puts them on the card. Replays already done are skipped (see
- * replayBatch.ts), so pointing it at ~/Slippi/Spectate again only picks up what's new.
+ * "Savestates from replays": run the Auto-Improover savestate step over replays you already have,
+ * the same as if each game had just finished on the Wii. The app remembers a base replays folder;
+ * you pick a subfolder under it (a tournament, a set) and whether to include its subfolders.
+ * New .gci files go into the GCI folder, where the folder watch puts them on the card. Replays
+ * already done are skipped (see replayBatch.ts).
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
-import { listReplays } from './watcher'
 import { makeSavestates, readLedger } from './savestates'
 import { planBatch } from './replayBatch'
 import type { Config } from './config'
 
+export type BatchSetup = { base: string; sub: string; includeSubfolders: boolean }
+
+export type FolderNode = {
+  /** Path relative to the base folder; '' is the base itself. */
+  rel: string
+  name: string
+  depth: number
+  /** Replays directly in this folder, and in it plus every subfolder. */
+  direct: number
+  total: number
+}
+
+export type BatchRequest = BatchSetup & { redo: boolean }
+
 export type BatchScan = {
-  folder: string
   total: number
   done: number
   todo: number
@@ -36,23 +49,83 @@ export type BatchProgress = {
   cancelled: boolean
 }
 
+const MAX_TREE_DEPTH = 4
 const stateFile = () => path.join(app.getPath('userData'), 'savestate-batch.json')
+const isSkippedDir = (name: string) => name.startsWith('.')
+const isReplay = (name: string) => name.toLowerCase().endsWith('.slp') && !name.startsWith('.')
 
-function lastFolder(config: Config | null): string {
+function subdirs(dir: string): string[] {
   try {
-    const f = (JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as { folder?: string }).folder
-    if (f && fs.existsSync(f)) return f
+    return fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !isSkippedDir(e.name))
+      .map((e) => e.name)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  } catch {
+    return []
+  }
+}
+
+/** The mirror folder, or its one console-nickname folder when that's all it holds. */
+function defaultBase(config: Config | null): string {
+  const watchDir = config?.watchDir ?? path.join(app.getPath('home'), 'Slippi', 'Spectate')
+  const inside = subdirs(watchDir)
+  return inside.length === 1 ? path.join(watchDir, inside[0]) : watchDir
+}
+
+function readSetup(config: Config | null): BatchSetup {
+  try {
+    const saved = JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as Partial<BatchSetup>
+    if (saved.base && fs.existsSync(saved.base)) {
+      const sub = saved.sub && fs.existsSync(path.join(saved.base, saved.sub)) ? saved.sub : ''
+      return { base: saved.base, sub, includeSubfolders: saved.includeSubfolders ?? true }
+    }
   } catch {
     /* first run */
   }
-  return config?.watchDir ?? path.join(app.getPath('home'), 'Slippi')
+  return { base: defaultBase(config), sub: '', includeSubfolders: true }
 }
 
-function rememberFolder(folder: string) {
+function writeSetup(setup: BatchSetup) {
   try {
-    fs.writeFileSync(stateFile(), JSON.stringify({ folder }))
+    fs.writeFileSync(stateFile(), JSON.stringify(setup))
+  } catch (e) {
+    console.warn('[savestates] could not save savestate-batch.json', e)
+  }
+}
+
+function countReplays(dir: string): number {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && isReplay(e.name)).length
   } catch {
-    /* only a convenience */
+    return 0
+  }
+}
+
+/** The base folder and its subfolders, depth first, each with how many replays it holds. */
+function folderTree(base: string): FolderNode[] {
+  const out: FolderNode[] = []
+  const walk = (dir: string, rel: string, depth: number): number => {
+    const direct = countReplays(dir)
+    const node: FolderNode = { rel, name: rel ? path.basename(rel) : path.basename(base), depth, direct, total: direct }
+    out.push(node)
+    if (depth < MAX_TREE_DEPTH) {
+      for (const name of subdirs(dir)) node.total += walk(path.join(dir, name), path.join(rel, name), depth + 1)
+    }
+    return node.total
+  }
+  walk(base, '', 0)
+  return out
+}
+
+function listReplays(dir: string, includeSubfolders: boolean): string[] {
+  try {
+    return fs
+      .readdirSync(dir, { recursive: includeSubfolders, withFileTypes: true })
+      .filter((e) => e.isFile() && isReplay(e.name))
+      .map((e) => path.join(e.parentPath, e.name))
+  } catch {
+    return []
   }
 }
 
@@ -68,16 +141,19 @@ function gciNames(gciFolder: string): string[] {
   }
 }
 
-async function plan(folder: string, redo: boolean, config: Config | null) {
+function blockerFor(config: Config | null, gciFolder: string | null): string | null {
+  if (!config) return 'Clip settings could not be read (menu bar → Edit Clip Settings…).'
+  if (!config.me.connectCodes.some((c) => c.length > 0))
+    return 'Add your connect code to me.connectCodes in clip settings (menu bar → Edit Clip Settings…).'
+  if (!gciFolder) return 'Choose your recordings folder first.'
+  return null
+}
+
+async function plan(req: BatchRequest, config: Config | null) {
   const { gciFolder } = await readUserSettings()
-  let blocker: string | null = null
-  if (!config) blocker = 'Clip settings could not be read (menu bar → Edit Clip Settings…).'
-  else if (!config.me.connectCodes.filter(Boolean).length)
-    blocker = 'Add your connect code to me.connectCodes in clip settings (menu bar → Edit Clip Settings…) so the app knows which player is you.'
-  else if (!gciFolder) blocker = 'Choose your recordings folder first.'
-  // A game still being written (or just finished) is the live pipeline's to handle.
+  const folder = path.join(req.base, req.sub)
   const settledBefore = Date.now() - (config?.stalledSeconds ?? 120) * 1000
-  const replays = listReplays(folder).flatMap((p) => {
+  const replays = listReplays(folder, req.includeSubfolders).flatMap((p) => {
     try {
       const st = fs.statSync(p)
       return st.mtimeMs < settledBefore ? [{ path: p, size: st.size }] : []
@@ -85,23 +161,25 @@ async function plan(folder: string, redo: boolean, config: Config | null) {
       return []
     }
   })
-  return { gciFolder, blocker, ...planBatch(replays, readLedger(), gciFolder ? gciNames(gciFolder) : [], redo) }
+  const batch = planBatch(replays, readLedger(), gciFolder ? gciNames(gciFolder) : [], req.redo)
+  return { folder, gciFolder, blocker: blockerFor(config, gciFolder), ...batch }
 }
 
 let progress: BatchProgress | null = null
-let cancelRequested = false
+let isCancelRequested = false
 
 function emit() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('savestates:progress', progress)
 }
 
-async function run(folder: string, redo: boolean, config: Config, p: { gciFolder: string; todo: string[] }) {
-  rememberFolder(folder)
-  cancelRequested = false
-  progress = {
+type RunParams = { folder: string; gciFolder: string; todo: string[]; config: Config; redo: boolean }
+
+async function run({ folder, gciFolder, todo, config, redo }: RunParams) {
+  isCancelRequested = false
+  const state: BatchProgress = {
     running: true,
     folder,
-    games: p.todo.length,
+    games: todo.length,
     processed: 0,
     current: null,
     made: [],
@@ -109,53 +187,59 @@ async function run(folder: string, redo: boolean, config: Config, p: { gciFolder
     gamesWithPresses: 0,
     cancelled: false,
   }
+  progress = state
   emit()
-  track('flow', 'Savestates from replays: run', `${p.todo.length} games${redo ? ', redo' : ''}`)
-  console.log(`[savestates] making savestates for ${p.todo.length} replay(s) in ${folder}`)
-  for (const replay of p.todo) {
-    if (cancelRequested) {
-      progress.cancelled = true
+  track('flow', 'Savestates from replays: run', `${todo.length} games${redo ? ', redo' : ''}`)
+  console.log(`[savestates] making savestates for ${todo.length} replay(s) in ${folder}`)
+  for (const replay of todo) {
+    if (isCancelRequested) {
+      state.cancelled = true
       break
     }
     const game = path.basename(replay, '.slp')
-    progress.current = game
+    state.current = game
     emit()
     try {
-      const results = await makeSavestates(replay, p.gciFolder, config)
-      if (results.length) progress.gamesWithPresses++
+      const results = await makeSavestates(replay, gciFolder, config)
+      if (results.length) state.gamesWithPresses++
       for (const r of results) {
-        if (r.file && r.name) progress.made.push({ name: r.name, game })
-        else progress.skipped.push({ game, frame: r.frame - 123, error: r.error ?? 'unknown error' })
+        if (r.file && r.name) state.made.push({ name: r.name, game })
+        else state.skipped.push({ game, frame: r.frame - 123, error: r.error ?? 'unknown error' })
       }
     } catch (e) {
-      progress.skipped.push({ game, error: e instanceof Error ? e.message : String(e) })
+      state.skipped.push({ game, error: e instanceof Error ? e.message : String(e) })
     }
-    progress.processed++
+    state.processed++
     emit()
   }
-  progress.running = false
-  progress.current = null
+  state.running = false
+  state.current = null
   emit()
-  track('flow', 'Savestates from replays: made', `${progress.made.length} from ${progress.gamesWithPresses} games`)
-  console.log(`[savestates] done: ${progress.made.length} made, ${progress.skipped.length} skipped`)
+  track('flow', 'Savestates from replays: made', `${state.made.length} from ${state.gamesWithPresses} games`)
+  console.log(`[savestates] done: ${state.made.length} made, ${state.skipped.length} skipped`)
 }
 
 export function registerBatchSavestatesIpc(getConfig: () => Config | null) {
-  ipcMain.handle('savestates:defaultFolder', () => lastFolder(getConfig()))
-  ipcMain.handle('savestates:scan', async (_e, folder: string, redo: boolean): Promise<BatchScan> => {
-    const p = await plan(folder, Boolean(redo), getConfig())
-    return { folder, total: p.total, done: p.done, todo: p.todo.length, blocker: p.blocker }
+  ipcMain.handle('savestates:getSetup', () => readSetup(getConfig()))
+  ipcMain.handle('savestates:setBase', (_e, base: string): BatchSetup => {
+    const setup = { ...readSetup(getConfig()), base, sub: '' }
+    writeSetup(setup)
+    return setup
   })
-  ipcMain.handle('savestates:run', async (_e, folder: string, redo: boolean) => {
+  ipcMain.handle('savestates:tree', (_e, base: string) => folderTree(base))
+  ipcMain.handle('savestates:scan', async (_e, req: BatchRequest): Promise<BatchScan> => {
+    const p = await plan(req, getConfig())
+    return { total: p.total, done: p.done, todo: p.todo.length, blocker: p.blocker }
+  })
+  ipcMain.handle('savestates:run', async (_e, req: BatchRequest) => {
     if (progress?.running) return { ok: false, error: 'Already making savestates.' }
     const config = getConfig()
-    const p = await plan(folder, Boolean(redo), config)
+    const p = await plan(req, config)
     if (p.blocker || !config || !p.gciFolder) return { ok: false, error: p.blocker ?? 'Choose your recordings folder first.' }
     if (!p.todo.length) return { ok: false, error: 'No new replays in that folder.' }
-    // Runs in the background; the window follows along through savestates:progress.
-    run(folder, Boolean(redo), config, { gciFolder: p.gciFolder, todo: p.todo }).catch((e) => {
-      const error = e instanceof Error ? e.message : String(e)
-      console.error(`[savestates] batch failed: ${error}`)
+    writeSetup({ base: req.base, sub: req.sub, includeSubfolders: req.includeSubfolders })
+    run({ folder: p.folder, gciFolder: p.gciFolder, todo: p.todo, config, redo: req.redo }).catch((e) => {
+      console.error(`[savestates] batch failed: ${e instanceof Error ? e.message : String(e)}`)
       if (progress) {
         progress.running = false
         emit()
@@ -164,7 +248,7 @@ export function registerBatchSavestatesIpc(getConfig: () => Config | null) {
     return { ok: true }
   })
   ipcMain.handle('savestates:cancel', () => {
-    cancelRequested = true
+    isCancelRequested = true
   })
   ipcMain.handle('savestates:getProgress', () => progress)
 }

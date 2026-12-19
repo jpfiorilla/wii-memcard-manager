@@ -9,7 +9,7 @@ export function useSavestateBatch() {
   const wasRunning = useRef(false);
   useEffect(() => {
     let alive = true;
-    void window.savestates.getProgress().then((p) => alive && setProgress(p));
+    window.savestates.getProgress().then((p) => alive && setProgress(p));
     const off = window.savestates.onProgress((p) => {
       setProgress(p);
       if (wasRunning.current && !p.running) {

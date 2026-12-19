@@ -27,7 +27,7 @@ Settings…**, which opens `clipper.json` in the app's data folder (Wii address,
 clip rules, padding). Saving the file applies it, waiting for any game in progress to end. On first
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
-**Savestates on D-pad Down:** press D-pad down during a game and, when it ends, the app writes a
+**Auto-Improover (savestates on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
 TM-CE savestate of the 6 seconds before each press into your GCI folder (you as the human, your
 opponent as the CPU replaying their inputs), named like `falco FoD 2.22` (opponent first, then stage and game clock). The folder watch
 puts it on the card, so the next TM Sync has it. Built on Aitch's

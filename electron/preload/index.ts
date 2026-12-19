@@ -60,9 +60,11 @@ contextBridge.exposeInMainWorld('clipper', {
 })
 
 contextBridge.exposeInMainWorld('savestates', {
-  defaultFolder: (): Promise<string> => ipcRenderer.invoke('savestates:defaultFolder'),
-  scan: (folder: string, redo: boolean) => ipcRenderer.invoke('savestates:scan', folder, redo),
-  run: (folder: string, redo: boolean) => ipcRenderer.invoke('savestates:run', folder, redo),
+  getSetup: () => ipcRenderer.invoke('savestates:getSetup'),
+  setBase: (base: string) => ipcRenderer.invoke('savestates:setBase', base),
+  tree: (base: string) => ipcRenderer.invoke('savestates:tree', base),
+  scan: (req: unknown) => ipcRenderer.invoke('savestates:scan', req),
+  run: (req: unknown) => ipcRenderer.invoke('savestates:run', req),
   cancel: () => ipcRenderer.invoke('savestates:cancel'),
   getProgress: () => ipcRenderer.invoke('savestates:getProgress'),
   onProgress: (callback: (progress: unknown) => void) => {

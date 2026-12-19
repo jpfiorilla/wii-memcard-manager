@@ -179,7 +179,10 @@ export type ClipperApi = {
 }
 
 /** Make savestates from a folder of old replays (main process: electron/main/clipper/batchSavestates.ts). */
-export type SavestateBatchScan = { folder: string; total: number; done: number; todo: number; blocker: string | null }
+export type SavestateBatchSetup = { base: string; sub: string; includeSubfolders: boolean }
+export type SavestateBatchRequest = SavestateBatchSetup & { redo: boolean }
+export type SavestateFolderNode = { rel: string; name: string; depth: number; direct: number; total: number }
+export type SavestateBatchScan = { total: number; done: number; todo: number; blocker: string | null }
 export type SavestateBatchProgress = {
   running: boolean
   folder: string
@@ -192,9 +195,11 @@ export type SavestateBatchProgress = {
   cancelled: boolean
 }
 export type SavestatesApi = {
-  defaultFolder: () => Promise<string>
-  scan: (folder: string, redo: boolean) => Promise<SavestateBatchScan>
-  run: (folder: string, redo: boolean) => Promise<{ ok: true } | { ok: false; error: string }>
+  getSetup: () => Promise<SavestateBatchSetup>
+  setBase: (base: string) => Promise<SavestateBatchSetup>
+  tree: (base: string) => Promise<SavestateFolderNode[]>
+  scan: (req: SavestateBatchRequest) => Promise<SavestateBatchScan>
+  run: (req: SavestateBatchRequest) => Promise<{ ok: true } | { ok: false; error: string }>
   cancel: () => Promise<void>
   getProgress: () => Promise<SavestateBatchProgress | null>
   onProgress: (callback: (progress: SavestateBatchProgress) => void) => () => void

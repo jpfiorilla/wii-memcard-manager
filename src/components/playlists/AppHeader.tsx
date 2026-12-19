@@ -2,9 +2,12 @@ import { Box, Button, IconButton, Switch, Tooltip, Typography } from "@mui/mater
 import SettingsIcon from "@mui/icons-material/Settings";
 import VideoLibraryOutlinedIcon from "@mui/icons-material/VideoLibraryOutlined";
 
-/** Big on/off pill for D-pad-down savestates: the switch that matters most, so it lives in the header. */
-function SavestatesToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+type AutoImprooverToggleProps = { on: boolean; onChange: (on: boolean) => void };
+
+/** Big on/off pill for Auto-Improover (D-pad-down savestates): the switch that matters most, so it lives in the header. */
+function AutoImprooverToggle({ on, onChange }: AutoImprooverToggleProps) {
   return (
+    <Tooltip title="Press D-pad down during a game on the Wii. When the game ends, a TM:CE savestate of the 6 seconds before each press goes into your recordings and onto the card.">
     <Box
       component="label"
       sx={{
@@ -25,18 +28,19 @@ function SavestatesToggle({ on, onChange }: { on: boolean; onChange: (on: boolea
       }}
     >
       <Typography variant="body1" sx={{ fontWeight: 600, color: on ? "text.primary" : "text.secondary" }}>
-        Savestates on D-pad Down
+        Auto-Improover
       </Typography>
       <Switch
         checked={on}
         onChange={(e) => onChange(e.target.checked)}
-        inputProps={{ "aria-label": "Savestates on D-pad Down" }}
+        inputProps={{ "aria-label": "Auto-Improover" }}
         sx={{
           "& .MuiSwitch-switchBase.Mui-checked": { color: "#ff1493" },
           "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#ff1493", opacity: 0.6 },
         }}
       />
     </Box>
+    </Tooltip>
   );
 }
 
@@ -76,7 +80,7 @@ export function AppHeader({
       >
         Wii Memcard Manager
       </Typography>
-      {savestates !== null && <SavestatesToggle on={savestates} onChange={onSavestatesChange} />}
+      {savestates !== null && <AutoImprooverToggle on={savestates} onChange={onSavestatesChange} />}
       {savestates !== null && (
         <Tooltip title="Make savestates from a folder of replays you already have">
           <Button

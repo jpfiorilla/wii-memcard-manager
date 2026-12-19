@@ -224,7 +224,7 @@ export function clipperMenuItems(): MenuItemConstructorOptions[] {
       click: (item) => setClipperEnabled(item.checked),
     },
     {
-      label: 'Savestates on D-pad Down',
+      label: 'Auto-Improover',
       type: 'checkbox',
       checked: Boolean(config?.savestates.enabled),
       enabled: Boolean(config),

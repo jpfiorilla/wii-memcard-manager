@@ -63,7 +63,7 @@ function runHelper(args: string[]): Promise<{ ok: true; stdout: string } | { ok:
  */
 export async function makeSavestates(replay: string, gciFolder: string, config: Config): Promise<SavestateResult[]> {
   const s = config.savestates
-  const codes = config.me.connectCodes.filter(Boolean)
+  const codes = config.me.connectCodes.filter((c) => c.length > 0)
   if (!codes.length) throw new Error('set me.connectCodes in clip settings so the app knows which player is you')
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`savestate helper missing at ${helper}`)

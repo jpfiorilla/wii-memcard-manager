@@ -11,6 +11,9 @@ and multi-card mode off so the synced card is the one that loads.
 - **Only downloads when it changed.** The Mac tags each built card with an ETag (CRC32 + size).
   The Wii stores the tag it last pulled in `sd:/apps/tm-sync/GTME.etag` and sends it back;
   an unchanged card gets `304 Not Modified` and nothing is written to the SD card.
+- **Reports deletions.** Before asking for a card, it uploads the directory (first 5 blocks) of the
+  card it has to `/tmsync/v1/card-dir/<game>/<last etag>`, so recordings deleted in TM:CE come out
+  of the Mac's recordings folder before the next card is built.
 - **Fails quietly.** Anything other than a good, checksum-verified new card (no Wi-Fi, Mac asleep,
   app closed, 304, 404, timeout) boots exactly as normal with the save already on the SD card.
 - **Safe writes.** The new card is written to `GTME.raw.tmp` and renamed into place; the

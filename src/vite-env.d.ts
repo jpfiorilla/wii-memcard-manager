@@ -171,10 +171,11 @@ export type MemcardApi = {
 }
 
 /** Wii mirror, clips and D-pad-down savestates (main process: electron/main/clipper). */
-export type ClipperState = { savestates: boolean; mirror: 'off' | 'waiting' | 'connected' | 'recording' | 'not set up' }
+export type ClipperState = { savestates: boolean; seconds: number; mirror: 'off' | 'waiting' | 'connected' | 'recording' | 'not set up' }
 export type ClipperApi = {
   getState: () => Promise<ClipperState>
   setSavestates: (enabled: boolean) => Promise<ClipperState>
+  setSavestateSeconds: (seconds: number) => Promise<ClipperState>
   onChanged: (callback: (state: ClipperState) => void) => () => void
 }
 
@@ -192,6 +193,7 @@ export type SavestateBatchProgress = {
   made: { name: string; game: string }[]
   skipped: { game: string; frame?: number; error: string }[]
   gamesWithPresses: number
+  notYours: { game: string; reason: string }[]
   cancelled: boolean
 }
 export type SavestatesApi = {

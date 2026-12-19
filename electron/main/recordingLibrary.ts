@@ -33,7 +33,9 @@ export type Library = {
 
 const MAX_DEPTH = 3
 const isArchiveDir = (name: string) => name.toLowerCase() === 'archive'
-const isSkippedDir = (name: string) => name.startsWith('.') || name.toLowerCase() === 'backups'
+export const DELETED_ON_WII_DIR = 'Deleted on Wii'
+const isSkippedDir = (name: string) =>
+  name.startsWith('.') || name.toLowerCase() === 'backups' || name.toLowerCase() === DELETED_ON_WII_DIR.toLowerCase()
 
 let index: Map<string, Indexed> | null = null
 let indexDirty = false
@@ -149,4 +151,13 @@ export async function scanLibrary(
   if (read > 0) console.log(`[library] read ${read} new or changed file(s) under ${root}`)
   await saveIndex()
   return { recordings, gameSaves: [...saves.values()], archiveCount }
+}
+
+/** What the last scan learned about each .gci under `root`: its path and its save's identity. */
+export async function indexedSaves(root: string): Promise<{ path: string; gameCode: string; saveName: string }[]> {
+  const idx = await loadIndex()
+  const prefix = root.endsWith(path.sep) ? root : root + path.sep
+  return [...idx.entries()].flatMap(([p, info]) =>
+    p.startsWith(prefix) && info.gameCode ? [{ path: p, gameCode: info.gameCode, saveName: info.saveName }] : [],
+  )
 }

@@ -5,8 +5,8 @@
  * A replay counts as done when either
  *   - the savestate ledger has it at its current size (written by the live pipeline and by batch
  *     runs, including games that had no presses), or
- *   - a .gci made from it is anywhere in the GCI folder (file names end in "- <replay name>-<n>.gci"),
- *     which covers games turned into savestates before the ledger existed.
+ *   - a .gci made from it is anywhere in the GCI folder under the old naming
+ *     ("- <replay name>-<n>.gci"), which covers games turned into savestates before the ledger existed.
  * Deleting a savestate does not make its game "new" again, so a re-run never brings back ones
  * you trashed unless you ask it to redo everything.
  */

@@ -288,6 +288,30 @@ static sync_outcome do_sync_inner(const tmsync_config *cfg, const char *app_dir)
 	}
 	say("  Mac is %s:%d", ipbuf, mac_port);
 
+	/* Tell the Mac which recordings are still on the card, so ones deleted in TM:CE can be taken out
+	 * of the recordings folder before it builds the next card. Only the directory (first 5 blocks)
+	 * goes; the Mac compares it with the card it sent under last_etag. Failure is harmless. */
+	if (have_local && last_etag[0]) {
+		const uint32_t dir_len = 5 * 8192;
+		uint8_t *card = memalign(32, dir_len);
+		FILE *f = card ? fopen(save_path, "rb") : NULL;
+		bool have_dir = f && fread(card, 1, dir_len, f) == dir_len;
+		if (f) fclose(f);
+		if (have_dir) {
+			char dir_url[160];
+			char tag[96];
+			size_t t = 0;
+			for (const char *c = last_etag; *c && t + 1 < sizeof(tag); c++)
+				if (*c != '"') tag[t++] = *c;
+			tag[t] = '\0';
+			snprintf(dir_url, sizeof(dir_url), "/tmsync/v1/card-dir/%s/%s", cfg->game, tag);
+			int status = 0;
+			bool sent = tm_http_post(mac_ip, mac_port, dir_url, card, dir_len, tm_now_ms() + 5000, &status);
+			tm_log("sync: card directory upload %s (HTTP %d)", sent ? "ok" : "failed", status);
+		}
+		free(card);
+	}
+
 	char url[64];
 	snprintf(url, sizeof(url), "/tmsync/v1/saves/%s.raw", cfg->game);
 	tm_http_result res;

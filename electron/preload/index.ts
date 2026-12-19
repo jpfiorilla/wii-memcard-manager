@@ -59,6 +59,19 @@ contextBridge.exposeInMainWorld('clipper', {
   },
 })
 
+contextBridge.exposeInMainWorld('savestates', {
+  defaultFolder: (): Promise<string> => ipcRenderer.invoke('savestates:defaultFolder'),
+  scan: (folder: string, redo: boolean) => ipcRenderer.invoke('savestates:scan', folder, redo),
+  run: (folder: string, redo: boolean) => ipcRenderer.invoke('savestates:run', folder, redo),
+  cancel: () => ipcRenderer.invoke('savestates:cancel'),
+  getProgress: () => ipcRenderer.invoke('savestates:getProgress'),
+  onProgress: (callback: (progress: unknown) => void) => {
+    const listener = (_e: unknown, progress: unknown) => callback(progress)
+    ipcRenderer.on('savestates:progress', listener)
+    return () => ipcRenderer.removeListener('savestates:progress', listener)
+  },
+})
+
 contextBridge.exposeInMainWorld('memcard', {
   getUserSettings: () => ipcRenderer.invoke('memcard:getUserSettings'),
   resolveTargetCard: () => ipcRenderer.invoke('memcard:resolveTargetCard'),

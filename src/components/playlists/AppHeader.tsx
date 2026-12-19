@@ -1,5 +1,6 @@
-import { Box, IconButton, Switch, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Switch, Tooltip, Typography } from "@mui/material";
 import SettingsIcon from "@mui/icons-material/Settings";
+import VideoLibraryOutlinedIcon from "@mui/icons-material/VideoLibraryOutlined";
 
 /** Big on/off pill for D-pad-down savestates: the switch that matters most, so it lives in the header. */
 function SavestatesToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
@@ -45,11 +46,17 @@ export function AppHeader({
   savestates,
   onSavestatesChange,
   onOpenSettings,
+  onFromReplays,
+  batchLabel,
 }: {
   activeName: string | null;
   savestates: boolean | null;
   onSavestatesChange: (on: boolean) => void;
   onOpenSettings: () => void;
+  /** Opens "Savestates from replays"; hidden until the clipper is loaded. */
+  onFromReplays: () => void;
+  /** e.g. "Replays 12/36" while a run is going in the background. */
+  batchLabel: string | null;
 }) {
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
@@ -70,6 +77,19 @@ export function AppHeader({
         Wii Memcard Manager
       </Typography>
       {savestates !== null && <SavestatesToggle on={savestates} onChange={onSavestatesChange} />}
+      {savestates !== null && (
+        <Tooltip title="Make savestates from a folder of replays you already have">
+          <Button
+            color="inherit"
+            data-track="Savestates from replays"
+            startIcon={<VideoLibraryOutlinedIcon />}
+            onClick={onFromReplays}
+            sx={{ borderRadius: 999, px: 2, color: batchLabel ? "text.primary" : "text.secondary" }}
+          >
+            {batchLabel ?? "From replays…"}
+          </Button>
+        </Tooltip>
+      )}
       {activeName && (
         <Box
           sx={{

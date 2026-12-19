@@ -5,6 +5,8 @@ import { useSnackbar } from "notistack";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { usePlaylists } from "@/hooks/usePlaylists";
 import { useClipper } from "@/hooks/useClipper";
+import { useSavestateBatch } from "@/hooks/useSavestateBatch";
+import { SavestatesFromReplaysDialog } from "@/components/playlists/SavestatesFromReplaysDialog";
 import { useMemcardIpcListeners } from "@/hooks/memcard/useMemcardIpcListeners";
 import { PipelineSettingsDialog } from "@/components/memcard/PipelineSettingsDialog";
 import { AppHeader } from "@/components/playlists/AppHeader";
@@ -19,7 +21,9 @@ export default function App() {
   const settings = useAppSettings();
   const playlists = usePlaylists();
   const clipper = useClipper();
+  const batch = useSavestateBatch();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [fromReplaysOpen, setFromReplaysOpen] = useState(false);
   const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null }>({ open: false, editing: null });
 
   const view = playlists.view;
@@ -40,7 +44,11 @@ export default function App() {
         savestates={clipper.state ? clipper.state.savestates : null}
         onSavestatesChange={(on) => void clipper.setSavestates(on)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onFromReplays={() => setFromReplaysOpen(true)}
+        batchLabel={batch?.running ? `Replays ${batch.processed}/${batch.games}` : null}
       />
+
+      <SavestatesFromReplaysDialog open={fromReplaysOpen} onClose={() => setFromReplaysOpen(false)} progress={batch} />
 
       {settings.pipeline && (
         <PipelineSettingsDialog

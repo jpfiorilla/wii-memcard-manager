@@ -1,9 +1,13 @@
-import { Box, IconButton, Switch, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Switch, Tooltip, Typography } from "@mui/material";
 import SettingsIcon from "@mui/icons-material/Settings";
+import VideoLibraryOutlinedIcon from "@mui/icons-material/VideoLibraryOutlined";
 
-/** Big on/off pill for D-pad-down savestates: the switch that matters most, so it lives in the header. */
-function SavestatesToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+type AutoImprooverToggleProps = { on: boolean; onChange: (on: boolean) => void };
+
+/** Big on/off pill for Auto-Improover (D-pad-down savestates): the switch that matters most, so it lives in the header. */
+function AutoImprooverToggle({ on, onChange }: AutoImprooverToggleProps) {
   return (
+    <Tooltip title="Press D-pad down during a game on the Wii. When the game ends, a TM:CE savestate of the 6 seconds before each press goes into your recordings and onto the card.">
     <Box
       component="label"
       sx={{
@@ -24,18 +28,19 @@ function SavestatesToggle({ on, onChange }: { on: boolean; onChange: (on: boolea
       }}
     >
       <Typography variant="body1" sx={{ fontWeight: 600, color: on ? "text.primary" : "text.secondary" }}>
-        Savestates on D-pad Down
+        Auto-Improover
       </Typography>
       <Switch
         checked={on}
         onChange={(e) => onChange(e.target.checked)}
-        inputProps={{ "aria-label": "Savestates on D-pad Down" }}
+        inputProps={{ "aria-label": "Auto-Improover" }}
         sx={{
           "& .MuiSwitch-switchBase.Mui-checked": { color: "#ff1493" },
           "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#ff1493", opacity: 0.6 },
         }}
       />
     </Box>
+    </Tooltip>
   );
 }
 
@@ -45,11 +50,17 @@ export function AppHeader({
   savestates,
   onSavestatesChange,
   onOpenSettings,
+  onFromReplays,
+  batchLabel,
 }: {
   activeName: string | null;
   savestates: boolean | null;
   onSavestatesChange: (on: boolean) => void;
   onOpenSettings: () => void;
+  /** Opens "Savestates from replays"; hidden until the clipper is loaded. */
+  onFromReplays: () => void;
+  /** e.g. "Replays 12/36" while a run is going in the background. */
+  batchLabel: string | null;
 }) {
   return (
     <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
@@ -69,7 +80,20 @@ export function AppHeader({
       >
         Wii Memcard Manager
       </Typography>
-      {savestates !== null && <SavestatesToggle on={savestates} onChange={onSavestatesChange} />}
+      {savestates !== null && <AutoImprooverToggle on={savestates} onChange={onSavestatesChange} />}
+      {savestates !== null && (
+        <Tooltip title="Make savestates from a folder of replays you already have">
+          <Button
+            color="inherit"
+            data-track="Savestates from replays"
+            startIcon={<VideoLibraryOutlinedIcon />}
+            onClick={onFromReplays}
+            sx={{ borderRadius: 999, px: 2, color: batchLabel ? "text.primary" : "text.secondary" }}
+          >
+            {batchLabel ?? "From replays…"}
+          </Button>
+        </Tooltip>
+      )}
       {activeName && (
         <Box
           sx={{

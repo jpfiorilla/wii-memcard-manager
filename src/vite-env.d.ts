@@ -178,8 +178,36 @@ export type ClipperApi = {
   onChanged: (callback: (state: ClipperState) => void) => () => void
 }
 
+/** Make savestates from a folder of old replays (main process: electron/main/clipper/batchSavestates.ts). */
+export type SavestateBatchSetup = { base: string; sub: string; includeSubfolders: boolean }
+export type SavestateBatchRequest = SavestateBatchSetup & { redo: boolean }
+export type SavestateFolderNode = { rel: string; name: string; depth: number; direct: number; total: number }
+export type SavestateBatchScan = { total: number; done: number; todo: number; blocker: string | null }
+export type SavestateBatchProgress = {
+  running: boolean
+  folder: string
+  games: number
+  processed: number
+  current: string | null
+  made: { name: string; game: string }[]
+  skipped: { game: string; frame?: number; error: string }[]
+  gamesWithPresses: number
+  cancelled: boolean
+}
+export type SavestatesApi = {
+  getSetup: () => Promise<SavestateBatchSetup>
+  setBase: (base: string) => Promise<SavestateBatchSetup>
+  tree: (base: string) => Promise<SavestateFolderNode[]>
+  scan: (req: SavestateBatchRequest) => Promise<SavestateBatchScan>
+  run: (req: SavestateBatchRequest) => Promise<{ ok: true } | { ok: false; error: string }>
+  cancel: () => Promise<void>
+  getProgress: () => Promise<SavestateBatchProgress | null>
+  onProgress: (callback: (progress: SavestateBatchProgress) => void) => () => void
+}
+
 declare global {
   interface Window {
+    savestates: SavestatesApi
     ipcRenderer: import('electron').IpcRenderer
     memcard: MemcardApi
     clipper: ClipperApi

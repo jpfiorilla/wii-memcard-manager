@@ -16,6 +16,7 @@ import type { Clip } from './detect'
 import { showMemcardNotification } from '../notifications'
 import { readUserSettings } from '../userSettings'
 import { makeSavestates } from './savestates'
+import { registerBatchSavestatesIpc } from './batchSavestates'
 import { track } from '../usage'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
@@ -110,6 +111,7 @@ export function clipperState() {
 }
 
 export function registerClipperIpc() {
+  registerBatchSavestatesIpc(() => config)
   ipcMain.handle('clipper:getState', () => clipperState())
   ipcMain.handle('clipper:setSavestates', (_e, enabled: boolean) => {
     if (config) setConfigValue(clipperConfigPath(), 'savestates', { ...config.savestates, enabled: Boolean(enabled) })
@@ -222,7 +224,7 @@ export function clipperMenuItems(): MenuItemConstructorOptions[] {
       click: (item) => setClipperEnabled(item.checked),
     },
     {
-      label: 'Savestates on D-pad Down',
+      label: 'Auto-Improover',
       type: 'checkbox',
       checked: Boolean(config?.savestates.enabled),
       enabled: Boolean(config),

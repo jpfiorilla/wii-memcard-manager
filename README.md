@@ -37,6 +37,10 @@ before each press it starts. **From replays…** does the same for replays you a
 tournament or set under your base replays folder. Offline games without connect codes find you by
 nametag, port or character from clip settings, then by who pressed D-pad down.
 
+**Deleted on the Wii:** delete a recording in TM:CE and, the next time TM Sync starts (or the SD
+card goes into the Mac), it moves out of your recordings folder into `Deleted on Wii/` so it
+doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
+
 Real-world scenarios the app is designed around are in [`docs/user-stories.md`](docs/user-stories.md).
 
 ## Set up

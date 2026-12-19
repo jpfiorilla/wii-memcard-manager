@@ -25,6 +25,7 @@ import os from 'node:os'
 export const TMSYNC_DEFAULT_HTTP_PORT = 8642
 export const TMSYNC_DISCOVERY_PORT = 8643
 const SAVE_ROUTE = /^\/tmsync\/v1\/saves\/([A-Za-z0-9]{4})\.raw$/
+const CARD_DIR_ROUTE = /^\/tmsync\/v1\/card-dir\/([A-Za-z0-9]{4})\/([A-Za-z0-9%-]{1,80})$/
 
 // ---------------------------------------------------------------------------
 // CRC32 (IEEE 802.3, reflected 0xEDB88320) — must match tm-sync/source/crc32.c
@@ -87,6 +88,8 @@ export type WiiSyncServerOptions = {
   resolveSavePath: (fileName: string) => Promise<string | null>
   /** Called after a full 200 body has been written to the Wii. */
   onDelivered?: (d: WiiSyncDelivery) => void
+  /** TM Sync's upload of the directory of the card it has now, with the ETag of the card it last pulled. */
+  onCardDirectory?: (dir: Buffer, etag: string, remote: string | undefined) => Promise<void>
   onRequest?: (r: WiiSyncRequestLog) => void
   /** Called with the Wii's own TM Sync log when it uploads one (POST /tmsync/v1/log). */
   onWiiLog?: (text: string, remoteAddress: string | undefined) => void | Promise<void>
@@ -161,6 +164,18 @@ export async function startWiiSyncServer(opts: WiiSyncServerOptions): Promise<Wi
         }
         const text = Buffer.concat(chunks).toString('latin1')
         await opts.onWiiLog?.(text, remote)
+        return send(200, 'ok\n')
+      }
+      const dirRoute = CARD_DIR_ROUTE.exec(url)
+      if (req.method === 'POST' && dirRoute) {
+        const chunks: Buffer[] = []
+        let size = 0
+        for await (const c of req) {
+          size += (c as Buffer).length
+          if (size > 64 * 1024) return send(413, 'directory too large\n')
+          chunks.push(c as Buffer)
+        }
+        await opts.onCardDirectory?.(Buffer.concat(chunks), decodeURIComponent(dirRoute[2]), remote)
         return send(200, 'ok\n')
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'method not allowed\n')

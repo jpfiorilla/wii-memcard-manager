@@ -25,6 +25,9 @@ import { getWiiSyncStatus, onCardDelivered, reconfigureWiiSync } from './wiiSync
 import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { scanLibrary } from './recordingLibrary'
+import { applyWiiCardDirectory, rememberDeliveredCard } from './deletedOnWii'
+import { etagFor } from './wiiSyncServer'
+import { setAfterWiiDeletions } from './wiiSync'
 import {
   DEFAULT_PLAYLIST,
   playlistName,
@@ -154,7 +157,7 @@ async function runBatchAndNotify(rootDir: string) {
 async function processSdTransfersForSavesDir(
   savesDir: string,
   s: MemcardUserSettings,
-  opts?: { notifyEachCopy?: boolean },
+  opts?: { notifyEachCopy?: boolean; mountPath?: string },
 ) {
   if (!s.autoCopyToSd) return
   const notifyEachCopy = opts?.notifyEachCopy !== false
@@ -196,6 +199,7 @@ async function processSdTransfersForSavesDir(
     })
     if (r.ok) {
       await removePendingByLocalPath(item.localPath)
+      if (opts?.mountPath) await markCardDeliveredBySd(opts.mountPath, item.localPath, item.fileName)
       broadcast('memcard:sd-transfer-done', { destPath: r.destPath, localPath: item.localPath })
     } else {
       broadcast('memcard:sd-transfer-error', { error: r.error, localPath: item.localPath })
@@ -247,8 +251,49 @@ async function processPendingSdOnAllVolumes(opts?: { notifyEachCopy?: boolean })
     for (const game of captured) {
       await patchCardFile(game, path.join(resolveStagingDir(s), `${game}.raw`))
     }
+    if (await checkSdCardForWiiDeletions(mountPath, savesDir)) {
+      // The rebuilt card goes onto the SD card when the batch finishes (it calls back in here).
+      await rebuildNow()
+      return
+    }
     if (!s.autoCopyToSd) continue
-    await processSdTransfersForSavesDir(savesDir, s, opts)
+    await processSdTransfersForSavesDir(savesDir, s, { ...opts, mountPath })
+  }
+}
+
+const TM_SYNC_ETAG = (mountPath: string, fileName: string) =>
+  path.join(mountPath, 'apps', 'tm-sync', fileName.replace(/\.raw$/i, '.etag'))
+
+/**
+ * The Wii's card on an SD card in this Mac: recordings deleted on the Wii since it got that card
+ * move into "Deleted on Wii/". True when something moved, so the card needs rebuilding first.
+ */
+async function checkSdCardForWiiDeletions(mountPath: string, savesDir: string): Promise<boolean> {
+  try {
+    const etag = (await fs.readFile(TM_SYNC_ETAG(mountPath, 'GTME.raw'), 'utf8')).split(/\r?\n/)[0]
+    const fh = await fs.open(path.join(savesDir, 'GTME.raw'), 'r')
+    const dir = Buffer.alloc(5 * 8192)
+    await fh.read(dir, 0, dir.length, 0)
+    await fh.close()
+    const r = await applyWiiCardDirectory(dir, etag)
+    if ('skipped' in r) log.info(`[wii-deletions] SD card ${path.basename(mountPath)}: ${r.skipped}`)
+    return 'moved' in r && r.moved.length > 0
+  } catch {
+    return false
+  }
+}
+
+/** A card copied onto the SD card counts as the Wii's card: remember it, and tell TM Sync it has it. */
+async function markCardDeliveredBySd(mountPath: string, localPath: string, fileName: string) {
+  try {
+    const buf = await fs.readFile(localPath)
+    const etag = etagFor(buf)
+    await rememberDeliveredCard(etag, buf)
+    const etagFile = TM_SYNC_ETAG(mountPath, fileName)
+    await fs.access(path.dirname(etagFile))
+    await fs.writeFile(etagFile, `"${etag}"`)
+  } catch {
+    /* no TM Sync on this card */
   }
 }
 
@@ -396,6 +441,7 @@ export async function resumeMemcardSession() {
     includeArchive: s.includeArchive,
   })
   registerReshuffleOnSync()
+  setAfterWiiDeletions(rebuildAndWait)
   if (s.gciFolder && s.folderWatchEnabled) {
     await startFolderWatch(s.gciFolder)
   }
@@ -457,6 +503,13 @@ function playlistsChanged() {
 async function rebuildNow() {
   const s = await readUserSettings()
   if (s.gciFolder) await runBatchAndNotify(s.gciFolder)
+}
+
+/** Rebuild and wait for it, including a build that was already running (it queues another). */
+async function rebuildAndWait(maxMs = 30_000) {
+  await rebuildNow()
+  const until = Date.now() + maxMs
+  while (batchBuildRunning && Date.now() < until) await new Promise((r) => setTimeout(r, 250))
 }
 
 export async function getPlaylistView(): Promise<PlaylistView> {

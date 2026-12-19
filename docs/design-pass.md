@@ -14,16 +14,21 @@ works. **Fixed** means this pass changed it. **Open** means it still needs a dec
 | 5 | A friend played on the Wii | Fixed | Games that weren't yours used to count as "no D-pad down presses". The result now lists them as "games weren't yours". Online games still go only by connect code, so a friend playing Marth never counts as you. |
 | 6 | Coach sent replays | Holds | Change the base folder once with the folder button; the app remembers it. |
 | 7 | Prepping for one matchup | Holds | The matchup tiles do this in one click. |
-| 8 | Half the savestates are junk | Open | Only recordings on the card can be deleted in the app. Deleting one that's filed away in an opponent folder still means going to Finder. Worth a "browse all recordings" view with delete. Deleted savestates don't come back from From replays (the ledger remembers the game). |
+| 8 | Half the savestates are junk | Open | Deleting them on the Wii now works (story 15). In the app, only recordings on the card can be deleted. Deleting one that's filed away in an opponent folder still means going to Finder. Worth a "browse all recordings" view with delete. Deleted savestates don't come back from From replays (the ledger remembers the game). |
 | 9 | The window is too short | Fixed | Settings has "Seconds before each press" under Auto-Improover, so changing it no longer means editing `clipper.json`. Redo done games remakes old ones. |
 | 10 | Fresh setup | Fixed | From replays no longer refuses to run without a connect code in `clipper.json`. Settings explanations moved into tooltips. |
 | 10 | Fresh setup | Open | The Wii mirror's IP still only lives in `clipper.json` (Edit Clip Settings…). It belongs in Settings next to Wii sync. |
 | 11 | No Wi-Fi at the venue | Holds | Putting the SD card in copies the current card. |
 | 12 | Last night's kill combos | Holds | Menu bar, Play Latest Clips. |
 | 13 | Did it work? | Holds | A notification names what was made. Savestate files are now named after the savestate and the day it was made, e.g. `falco FoD 2.22 - 2026.12.18.gci`, so the card list reads cleanly. |
+| 15 | Deleted junk on the Wii | Fixed | Before each pull, TM Sync uploads the directory of the card it has; recordings the Mac sent that are gone move into `Deleted on Wii/` in the recordings folder, and the card is rebuilt before the Wii downloads it. Putting the SD card in the Mac does the same. A card with none of the Mac's saves, or one missing more than half its recordings at once, is treated as replaced or wiped and nothing moves. |
 | 14 | Back after a break | Holds | Latest is what was made most recently; File older recordings by opponent moves the rest out without deleting. |
 
 ## Choices made here
+
+- **Deleted on the Wii means moved, not deleted.** Recordings go to `Deleted on Wii/` in the
+  recordings folder (with a log of each move), so a mistaken detection costs nothing. The app skips
+  that folder when building cards.
 
 - **Dating savestates when they're made, not when the game was played.** v1.6.0 did the opposite.
   The stories that use From replays (tournament, coach replays, forgot the switch) all want the

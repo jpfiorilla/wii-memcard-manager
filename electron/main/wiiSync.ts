@@ -8,6 +8,7 @@ import { app } from 'electron'
 import { resolveStagingDir } from './gciBatchPipeline'
 import { removePendingByLocalPath } from './pendingSdQueue'
 import { readUserSettings } from './userSettings'
+import { applyWiiCardDirectory, rememberDeliveredCard } from './deletedOnWii'
 import {
   lanIPv4Addresses,
   startWiiSyncServer,
@@ -31,6 +32,12 @@ let lastError: string | null = null
 let lastRequest: WiiSyncRequestLog | null = null
 let reconfiguring: Promise<void> = Promise.resolve()
 const deliveredListeners = new Set<(d: WiiSyncDelivery) => void>()
+let afterWiiDeletions: () => Promise<void> = async () => undefined
+
+/** Rebuilds the card after recordings deleted on the Wii were moved out, before the Wii pulls it. */
+export function setAfterWiiDeletions(fn: () => Promise<void>): void {
+  afterWiiDeletions = fn
+}
 
 /** Called each time TM Sync downloads a card (used to re-roll shuffling playlists). */
 export function onCardDelivered(fn: (d: WiiSyncDelivery) => void): void {
@@ -69,8 +76,14 @@ async function doReconfigure(broadcast: Broadcast) {
       onDelivered: (d: WiiSyncDelivery) => {
         // The Wii now has this image; no need to also copy it on the next SD mount.
         void removePendingByLocalPath(d.localPath)
+        fs.readFile(d.localPath).then((buf) => rememberDeliveredCard(d.etag, buf)).catch(() => null)
         broadcast('memcard:wii-sync-delivered', d)
         for (const fn of deliveredListeners) fn(d)
+      },
+      onCardDirectory: async (dir, etag, remote) => {
+        const r = await applyWiiCardDirectory(dir, etag)
+        if ('skipped' in r) console.log(`[wii-deletions] ${remote}: ${r.skipped}`)
+        else if (r.moved.length) await afterWiiDeletions()
       },
       onWiiLog: async (text, remote) => {
         // The Wii sends the tail of sd:/apps/tm-sync/tmsync.log after each run that reaches the Mac.

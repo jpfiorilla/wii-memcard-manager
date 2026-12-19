@@ -36,6 +36,7 @@ describe('TM Sync server', () => {
   let dir: string
   let srv: WiiSyncServerHandle
   const delivered: WiiSyncDelivery[] = []
+  const directories: { size: number; etag: string }[] = []
   const base = () => `http://127.0.0.1:${srv.port}`
 
   beforeAll(async () => {
@@ -45,7 +46,20 @@ describe('TM Sync server', () => {
       discoveryPort: 0,
       resolveSavePath: async (name) => path.join(dir, name),
       onDelivered: (d) => delivered.push(d),
+      onCardDirectory: async (d, etag) => {
+        directories.push({ size: d.length, etag })
+      },
     })
+  })
+
+  it("takes the Wii's card directory with the ETag it last pulled", async () => {
+    const r = await fetch(`${base()}/tmsync/v1/card-dir/GTME/1a2b3c4d-200000`, {
+      method: 'POST',
+      headers: TM,
+      body: Buffer.alloc(5 * 8192),
+    })
+    expect(r.status).toBe(200)
+    expect(directories).toEqual([{ size: 5 * 8192, etag: '1a2b3c4d-200000' }])
   })
   afterAll(async () => {
     await srv.close()

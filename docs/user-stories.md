@@ -92,3 +92,10 @@ it asks for in the place they would look.
 **They want:** A card that reflects what they're working on now.
 **Worked when:** Latest still means what they made most recently, older ones are filed away, and
 nothing was deleted.
+
+### 15. Deleted junk savestates on the Wii
+**What happened:** While practicing in TM:CE they deleted savestates that turned out useless.
+**They want:** Those gone from the recordings folder too, so the next sync doesn't put them back.
+**Worked when:** The next TM Sync (or putting the SD card in the Mac) takes them out of the
+recordings folder on its own, somewhere they can still get them back from.
+**Watch out for:** A formatted or swapped SD card looks like "everything was deleted".

@@ -63,6 +63,7 @@ type PlayerProps = {
   isCovered: boolean;
   /** Name of the last deleted one that can still be brought back. */
   undoName: string | null;
+  onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
   onMove: (by: 1 | -1) => void;
   onRename: (name: string) => void;
   onDelete: () => void;
@@ -70,11 +71,12 @@ type PlayerProps = {
 };
 
 /** The picked savestate, big, with everything you do to one right under it. */
-export function Player({ recording, isCovered, undoName, onMove, onRename, onDelete, onUndo }: PlayerProps) {
+export function Player({ recording, isCovered, undoName, onMenu, onMove, onRename, onDelete, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label="Savestate" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
         role="img"
+        onContextMenu={(e) => recording && onMenu(recording, e)}
         aria-label={recording ? `What happens in ${recording.name}` : "Nothing picked"}
         sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", borderRadius: "12px", bgcolor: STAGE, border: `1px solid ${LINE}` }}
       >

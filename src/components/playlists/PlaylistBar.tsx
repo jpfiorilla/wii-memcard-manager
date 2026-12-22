@@ -4,7 +4,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
-import { FOCUS, PICKED, PICKED_LINE, QUIET_HOVER } from "./styles";
+import { FOCUS, MENU_PAPER, PICKED, PICKED_LINE, QUIET_HOVER } from "./styles";
 import type { PlaylistSummary, PlaylistView } from "./types";
 
 const LATEST = "latest";
@@ -90,7 +90,7 @@ export function PlaylistBar({ view, onSelect, onNew, onEdit }: PlaylistBarProps)
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { mt: "6px", minWidth: 200, bgcolor: "#2a2142", backgroundImage: "none", border: 0, borderRadius: "10px", boxShadow: "0 16px 40px #05010d" } } }}
+        slotProps={{ paper: { sx: { ...MENU_PAPER, mt: "6px", minWidth: 200 } } }}
       >
         {extras.map((p) => (
           <Tooltip key={p.id} describeChild title={p.description} placement="left">

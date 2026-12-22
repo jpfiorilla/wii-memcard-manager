@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Box } from "@mui/material";
 import { CardList, type Peek } from "./CardList";
 import { Player } from "./Player";
+import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
+import type { CardRecording } from "@/vite-env";
 import type { PlaylistView } from "./types";
 
 const isBusy = (target: EventTarget | null) =>
@@ -20,6 +22,7 @@ type CardScreenProps = {
 export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardScreenProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [peek, setPeek] = useState<Peek | null>(null);
+  const [menu, setMenu] = useState<MenuTarget | null>(null);
   const card = view.card;
   const at = Math.max(0, card.findIndex((r) => r.path === picked));
   const selected = card[at] ?? null;
@@ -31,10 +34,17 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
     setPeek(null);
   };
   const move = (by: 1 | -1) => card.length && select(card[(at + by + card.length) % card.length].path);
-  const remove = () => {
-    if (!selected) return;
-    select((card[at + 1] ?? card[at - 1])?.path ?? null);
-    onDelete(selected.path, selected.name);
+  /** Deleting the one in the player moves on to the next; deleting any other leaves the player alone. */
+  const remove = (recording: CardRecording | null) => {
+    if (!recording) return;
+    const stays = recording.path === selected?.path ? (card[at + 1] ?? card[at - 1]) : selected;
+    select(stays?.path ?? null);
+    onDelete(recording.path, recording.name);
+  };
+  const openMenu = (recording: CardRecording, e: React.MouseEvent) => {
+    e.preventDefault();
+    setPeek(null);
+    setMenu({ recording, x: e.clientX, y: e.clientY });
   };
   const rename = async (name: string) => {
     if (!selected) return;
@@ -56,7 +66,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
         move(e.key === "ArrowUp" ? -1 : 1);
       } else if ((e.key === "Backspace" || e.key === "Delete") && !e.repeat) {
         e.preventDefault();
-        remove();
+        remove(selected);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -71,10 +81,12 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
         undoName={undoName}
         onMove={move}
         onRename={(name) => void rename(name)}
-        onDelete={remove}
+        onDelete={() => remove(selected)}
+        onMenu={openMenu}
         onUndo={() => void undo()}
       />
-      <CardList view={view} selected={selected} peek={shownPeek} onPeek={setPeek} onSelect={select} />
+      <CardList view={view} selected={selected} peek={shownPeek} onPeek={setPeek} onSelect={select} menuPath={menu?.recording.path ?? null} onMenu={openMenu} />
+      <RecordingMenu target={menu} onClose={() => setMenu(null)} onDelete={remove} />
     </Box>
   );
 }

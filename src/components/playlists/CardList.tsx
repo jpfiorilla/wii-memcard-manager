@@ -78,10 +78,13 @@ type CardListProps = {
   peek: Peek | null;
   onPeek: (peek: Peek | null) => void;
   onSelect: (path: string) => void;
+  /** The one whose right-click menu is open. */
+  menuPath: string | null;
+  onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
 };
 
 /** What's on the card, by name or by first moment. Pointing at one pops up its clip beside the list. */
-export function CardList({ view, selected, peek, onPeek, onSelect }: CardListProps) {
+export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onMenu }: CardListProps) {
   const [cardView, setCardView] = useState(savedView);
   const listRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
@@ -115,6 +118,11 @@ export function CardList({ view, selected, peek, onPeek, onSelect }: CardListPro
         clearTimeout(timer.current);
         onSelect(r.path);
       },
+      onContextMenu: (e: React.MouseEvent) => {
+        clearTimeout(timer.current);
+        onMenu(r, e);
+      },
+      style: r.path === menuPath ? { boxShadow: "inset 0 0 0 1.5px #8b7aad" } : undefined,
       onMouseEnter: (e: React.MouseEvent<HTMLElement>) => peekAt(r, e.currentTarget),
       onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(":focus-visible") && peekAt(r, e.currentTarget),
       onBlur: () => peekAt(null),

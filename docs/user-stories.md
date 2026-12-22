@@ -110,15 +110,16 @@ recordings folder on its own, somewhere they can still get them back from.
 what any of them are.
 **They want:** To see the situation without loading it on the Wii.
 **Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.
-If it came from a replay that's still on the Mac, the whole clip plays.
+If it came from a replay that's still on the Mac, the whole clip plays. Pointing at a name or a
+still is enough to play it, no click needed.
 **Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
 enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
 
 ### 17. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.
 **They want:** To find it by what it looks like.
-**Worked when:** They narrow to the matchup, switch the list from names to stills, recognize it, and read off the name to
-pick in TM:CE's list on the Wii.
+**Worked when:** They narrow to the matchup, switch the list from names to stills, recognize it, and
+read off the name to pick in TM:CE's list on the Wii.
 **Watch out for:** The name shown has to be the one TM:CE shows, not the file name.
 
 ### 18. The same moment twice

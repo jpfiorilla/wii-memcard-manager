@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Box,
   Button,
@@ -24,6 +24,8 @@ type PipelineSettingsDialogProps = {
   onClose: () => void;
   pipeline: PipelineSettingsState;
   updatePipeline: (partial: Partial<PipelineSettingsState>) => Promise<void>;
+  /** The recordings folder's settings, shown first. */
+  recordingsFolder: ReactNode;
 };
 
 const CHARACTER_IDS = Array.from({ length: 26 }, (_, i) => i).sort((a, b) =>
@@ -35,6 +37,7 @@ export function PipelineSettingsDialog({
   onClose,
   pipeline,
   updatePipeline,
+  recordingsFolder,
 }: PipelineSettingsDialogProps) {
   const [capDraft, setCapDraft] = useState(String(pipeline.maxReplaysPerCard));
   useEffect(() => setCapDraft(String(pipeline.maxReplaysPerCard)), [pipeline.maxReplaysPerCard]);
@@ -50,6 +53,8 @@ export function PipelineSettingsDialog({
       <DialogTitle id="settings-title">Settings</DialogTitle>
       <DialogContent dividers>
         <Stack useFlexGap sx={{ gap: 2.5 }}>
+          {recordingsFolder}
+          <Divider />
           <Tooltip title="The most a playlist puts on the card." placement="right">
             <TextField
               label="Recordings on the card"

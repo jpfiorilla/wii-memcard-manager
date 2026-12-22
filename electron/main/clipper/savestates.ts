@@ -10,7 +10,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app } from 'electron'
 import type { Config } from './config'
-import type { Ledger } from './replayBatch'
+import { recordInLedger } from './ledger'
+import { rememberMotion } from '../preview'
 import { characters } from '@slippi/slippi-js'
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { identifyMe, type ReplayPlayer } from './identify'
@@ -23,29 +24,6 @@ export function savestateHelperPath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'slp-savestates', exeName)
     : path.join(process.env.APP_ROOT ?? '', 'build', 'slp-savestates', exeName)
-}
-
-const ledgerFile = () => path.join(app.getPath('userData'), 'savestate-ledger.json')
-
-/** Which replays have had their savestates made (see replayBatch.ts). */
-export function readLedger(): Ledger {
-  try {
-    return JSON.parse(fs.readFileSync(ledgerFile(), 'utf8')) as Ledger
-  } catch {
-    return {}
-  }
-}
-
-function recordInLedger(replay: string, made: number) {
-  try {
-    const ledger = readLedger()
-    ledger[replay] = { size: fs.statSync(replay).size, made, at: new Date().toISOString() }
-    const tmp = `${ledgerFile()}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify(ledger))
-    fs.renameSync(tmp, ledgerFile())
-  } catch (e) {
-    console.warn('[clipper] could not update savestate-ledger.json', e)
-  }
 }
 
 function runHelper(args: string[]): Promise<{ ok: true; stdout: string } | { ok: false; msg: string }> {
@@ -128,6 +106,8 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
       /* ignore stray output */
     }
   }
-  recordInLedger(replay, results.filter((x) => x.file).length)
+  const files = results.flatMap((x) => (x.file ? [x.file] : []))
+  recordInLedger(replay, files.length)
+  await rememberMotion(files, replay)
   return { results, skipped: results.length ? undefined : 'no clip button presses' }
 }

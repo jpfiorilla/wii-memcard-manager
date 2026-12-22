@@ -1,0 +1,106 @@
+/**
+ * Previews of what a savestate is: a still of its first moment for any .gci, and a loop when the
+ * replay it came from is known. Movement is kept in <userData>/previews/, keyed by the .gci's
+ * contents so renaming or filing it away doesn't lose it.
+ */
+import crypto from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { app, ipcMain } from 'electron'
+import { readUserSettings } from '../userSettings'
+import { track } from '../usage'
+import { readLedger } from '../clipper/ledger'
+import { ArtStore } from './art'
+import { motionFromFrames, readReplayFrames, type Motion } from './motion'
+import { readSavestate, type Savestate } from './readSavestate'
+import { likelyReplays } from './likelyReplays'
+import { buildScene, type Scene } from './scene'
+
+export type PreviewResult = { ok: true; scene: Scene } | { ok: false; error: string }
+
+const motionDir = () => path.join(app.getPath('userData'), 'previews')
+const motionFile = (gci: Uint8Array) =>
+  path.join(motionDir(), `${crypto.createHash('sha1').update(gci).digest('hex')}.json`)
+
+let art: ArtStore | null = null
+const artStore = () => (art ??= new ArtStore(path.join(app.getPath('userData'), 'preview-art')))
+
+async function saveMotion(file: string, motion: Motion) {
+  await fs.mkdir(path.dirname(file), { recursive: true })
+  await fs.writeFile(`${file}.tmp`, JSON.stringify(motion))
+  await fs.rename(`${file}.tmp`, file)
+}
+
+/** Called right after savestates are made from `replay`, while it's certainly still there. Never throws. */
+export async function rememberMotion(gciPaths: string[], replay: string) {
+  if (!gciPaths.length) return
+  try {
+    const frames = readReplayFrames(replay)
+    for (const gciPath of gciPaths) {
+      const gci = await fs.readFile(gciPath)
+      const save = readSavestate(gci)
+      const motion = save && motionFromFrames(frames, save)
+      if (motion) await saveMotion(motionFile(gci), motion)
+      else console.warn(`[preview] no movement found for ${path.basename(gciPath)} in ${path.basename(replay)}`)
+    }
+  } catch (e) {
+    console.warn(`[preview] could not keep movement from ${path.basename(replay)}`, e)
+  }
+}
+
+/** Keep a savestate's movement when its contents change but the moment in it doesn't (a rename). */
+export async function carryMotion(before: Uint8Array, after: Uint8Array) {
+  await fs.copyFile(motionFile(before), motionFile(after)).catch(() => null)
+}
+
+/** Savestates already looked up this run without finding their replay. */
+const noReplay = new Set<string>()
+
+async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promise<Motion | null> {
+  const file = motionFile(gci)
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8')) as Motion
+  } catch {
+    /* made before previews existed, or by hand */
+  }
+  if (noReplay.has(file)) return null
+  const madeAt = (await fs.stat(gciPath)).mtimeMs
+  for (const replay of likelyReplays(readLedger(), madeAt)) {
+    try {
+      const motion = motionFromFrames(readReplayFrames(replay), save)
+      if (!motion) continue
+      await saveMotion(file, motion)
+      return motion
+    } catch {
+      /* replay moved or unreadable */
+    }
+  }
+  noReplay.add(file)
+  return null
+}
+
+async function preview(gciPath: string, still: boolean): Promise<PreviewResult> {
+  try {
+    const { gciFolder } = await readUserSettings()
+    const resolved = path.resolve(gciPath)
+    if (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci') {
+      return { ok: false, error: 'Not in the recordings folder' }
+    }
+    const gci = await fs.readFile(resolved)
+    const save = readSavestate(gci)
+    if (!save) return { ok: false, error: "Can't read this savestate" }
+    const motion = still ? null : await findMotion(gci, resolved, save)
+    const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu }]
+    const base = { stage: save.stage, hmn: save.hmn[0].ckind, cpu: save.cpu[0].ckind }
+    const scene = await buildScene(base, frames, artStore())
+    if (!still) track('view', motion ? 'Savestate preview: loop' : 'Savestate preview: still')
+    return { ok: true, scene }
+  } catch (e) {
+    console.warn(`[preview] ${path.basename(gciPath)}: ${e instanceof Error ? e.message : String(e)}`)
+    return { ok: false, error: 'Preview unavailable' }
+  }
+}
+
+export function registerPreviewIpc() {
+  ipcMain.handle('preview:get', (_e, gciPath: string, still?: boolean) => preview(gciPath, still === true))
+}

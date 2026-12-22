@@ -97,7 +97,7 @@ export async function runGciBatchBuild(
   const rawPath = path.join(stagingDir, `${GAME}.raw`)
   const metaPath = path.join(stagingDir, `${GAME}.build.json`)
   const signature = createHash('sha1')
-    .update(JSON.stringify([BUILD_FORMAT, CARD_BYTES, selected.map((c) => [c.path, c.mtimeMs])]))
+    .update(JSON.stringify([BUILD_FORMAT, CARD_BYTES, selected.map((c) => [c.path, c.mtimeMs, 'name' in c ? c.name : ''])]))
     .digest('hex')
 
   step(`patching staged ${GAME}.raw header`)

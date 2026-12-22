@@ -52,13 +52,17 @@ Drive folder, not in the mirror folder.
 **What happened:** Their next bracket is full of Falcos.
 **They want:** The card full of Falco situations.
 **Worked when:** One click on the Falco tile puts the newest Falco recordings on the card.
+**Watch out for:** Latest and the matchups are what gets used nearly every time. Other playlists stay
+out of the way.
 
 ### 8. Half the savestates are junk
 **What happened:** They pressed D-pad down too eagerly, or tm_replay caught a bad moment, and many
 savestates are useless.
 **They want:** Clear them out quickly, including ones not on the card right now, without them
 coming back.
-**Worked when:** Delete from the list, and re-running From replays doesn't bring them back.
+**Worked when:** They can tell it's junk by watching it, delete it from right there, and land on the
+next one. Re-running From replays doesn't bring them back.
+A wrong delete is easy to take back.
 
 ### 9. The window is too short
 **What happened:** Six seconds before the press doesn't include how the situation started.
@@ -85,7 +89,8 @@ it asks for in the place they would look.
 ### 13. Did it actually work?
 **What happened:** They pressed D-pad down a few times and aren't sure anything happened.
 **They want:** A quick yes or no without opening logs.
-**Worked when:** A notification after the game names what was made, and the app shows it on the card.
+**Worked when:** A notification after the game names what was made, and they can
+play them in the app to see it caught the right moment.
 
 ### 14. Coming back after a break
 **What happened:** They haven't played in a month and the folder has hundreds of recordings.
@@ -99,3 +104,34 @@ nothing was deleted.
 **Worked when:** The next TM Sync (or putting the SD card in the Mac) takes them out of the
 recordings folder on its own, somewhere they can still get them back from.
 **Watch out for:** A formatted or swapped SD card looks like "everything was deleted".
+
+### 16. Which one is this again?
+**What happened:** The card lists 25 savestates with names like `fox DL 1.12`, and they don't remember
+what any of them are.
+**They want:** To see the situation without loading it on the Wii.
+**Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.
+If it came from a replay that's still on the Mac, the whole clip plays. Pointing at a name or a
+still pops up its clip beside the list, without changing what's in the player.
+**Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
+enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
+
+### 17. That one where he recovers high
+**What happened:** They remember the situation, not the file name or the day.
+**They want:** To find it by what it looks like.
+**Worked when:** They narrow to the matchup, switch the list from names to stills, recognize it, and
+read off the name to pick in TM:CE's list on the Wii.
+**Watch out for:** The name shown has to be the one TM:CE shows, not the file name.
+
+### 18. The same moment twice
+**What happened:** They pressed D-pad down twice in a second, so there's `fox DL 1.14` and
+`fox DL 1.14 (2)`, using two of the 25 slots.
+**They want:** One of them.
+**Worked when:** They can see the two are the same situation and which starts better, and drop the
+other.
+
+### 19. Knowing what it is without watching it
+**What happened:** They worked out that `fox PS 1.57` is worth coming back to. Tomorrow it will be
+`fox PS 1.57` again, here and in TM:CE's list on the Wii.
+**They want:** To call it what it is, in their own words.
+**Worked when:** They rename it while it's playing, and the Wii shows the new name too.
+**Watch out for:** TM:CE names are at most 31 characters and only allow some punctuation.

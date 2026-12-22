@@ -55,13 +55,16 @@ export type PlaylistSummary = {
   shuffles: boolean
 }
 
+/** `name` is the one TM:CE's list shows. */
+export type CardRecording = { path: string; name: string; opponent: number | null; mtimeMs: number }
+
 export type PlaylistView = {
   folder: string | null
   active: string
   activeName: string
   shuffles: boolean
   playlists: PlaylistSummary[]
-  card: { path: string; name: string; opponent: number | null }[]
+  card: CardRecording[]
   gameSaves: number
   recordingCount: number
   archiveCount: number
@@ -129,6 +132,13 @@ export type MemcardApi = {
   deletePlaylist: (id: string) => Promise<void>
   /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. */
   trashRecording: (filePath: string) => Promise<{ ok: true } | { ok: false; error: string }>
+  /** Puts back a recording trashed since the app started, exactly as it was. */
+  undoTrash: (filePath: string) => Promise<{ ok: true; path: string } | { ok: false; error: string }>
+  /** Changes the name TM:CE shows, and the file name to match. */
+  renameRecording: (
+    filePath: string,
+    name: string,
+  ) => Promise<{ ok: true; path: string; name: string } | { ok: false; error: string }>
   onPlaylistsChanged: (callback: () => void) => () => void
   /** Saved .raw if it exists, else the auto-built staged GTME.raw. */
   resolveTargetCard: () => Promise<{ path: string; auto: boolean }>
@@ -207,9 +217,27 @@ export type SavestatesApi = {
   onProgress: (callback: (progress: SavestateBatchProgress) => void) => () => void
 }
 
+/** What a savestate looks like (main process: electron/main/preview). */
+export type SceneSprite = {
+  o: number
+  t: string
+  you: boolean
+  x: number
+  y: number
+  follower?: boolean
+  shield?: [number, number, number]
+}
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
+export type Scene = { stage: number; hmn: number; cpu: number; outlines: string[]; frames: SceneFrame[] }
+export type PreviewApi = {
+  /** `still`: just the first moment, without looking for its movement. */
+  get: (gciPath: string, still?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
+}
+
 declare global {
   interface Window {
     savestates: SavestatesApi
+    preview: PreviewApi
     ipcRenderer: import('electron').IpcRenderer
     memcard: MemcardApi
     clipper: ClipperApi

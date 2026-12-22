@@ -11,6 +11,7 @@ import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActive
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
+import { registerPreviewIpc } from './preview'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
 const require = createRequire(import.meta.url)
@@ -62,6 +63,9 @@ async function createWindow(startHidden = false) {
     title: 'Wii Memcard Manager',
     width,
     height,
+    minWidth: 960,
+    // Tall enough for a full card of 25 names without scrolling.
+    minHeight: 720,
     show: false,
     icon: createAppWindowIcon(process.env.APP_ROOT, process.env.VITE_PUBLIC),
     webPreferences: {
@@ -119,6 +123,7 @@ log.info(`--- Wii Memcard Manager ${app.getVersion()} starting (packaged=${app.i
 instrumentIpc()
 registerMemcardIpc()
 registerClipperIpc()
+registerPreviewIpc()
 
 /**
  * Packaged macOS builds run as a background menu-bar app: registered as a login item the first

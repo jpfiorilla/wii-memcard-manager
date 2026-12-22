@@ -112,7 +112,7 @@ export function markSeen(kind: UsageKind, ids: string[]) {
 }
 
 /** Channels the window polls on its own; counting them would drown out real use. */
-const QUIET_IPC = /^(usage:|memcard:getUserSettings$|memcard:getWiiSyncStatus$|memcard:getPlaylistView$|clipper:getState$|check-update$)/
+const QUIET_IPC = /^(usage:|memcard:getUserSettings$|memcard:getWiiSyncStatus$|memcard:getPlaylistView$|clipper:getState$|preview:get$|check-update$)/
 
 /**
  * Count every ipcMain.handle call from the window. Must run before any handler is registered.

@@ -68,7 +68,7 @@ export const ssbmTheme = createTheme({
     body2: { fontSize: '0.98rem', lineHeight: 1.55 },
     caption: { fontSize: '0.88rem', letterSpacing: '0.04em', lineHeight: 1.45 },
     overline: { fontSize: '0.82rem' },
-    button: { fontSize: '0.95rem', fontWeight: 600, letterSpacing: '0.06em' },
+    button: { fontSize: '0.95rem', fontWeight: 600, letterSpacing: 0, textTransform: 'none' },
   },
   shape: { borderRadius: 8 },
   components: {

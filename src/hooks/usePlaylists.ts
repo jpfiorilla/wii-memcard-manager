@@ -1,7 +1,7 @@
 /** The playlists, which one is active, and what it puts on the card. Kept in sync with the main process. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSnackbar } from "notistack";
-import type { CustomPlaylist, PlaylistView } from "@/vite-env";
+import type { CardRecording, CustomPlaylist, PlaylistView } from "@/vite-env";
 
 const FOLDER_REFRESH_DEBOUNCE_MS = 1000;
 
@@ -9,6 +9,8 @@ export function usePlaylists() {
   const { enqueueSnackbar } = useSnackbar();
   const [view, setView] = useState<PlaylistView | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Deleted since the window opened, oldest first. */
+  const [deleted, setDeleted] = useState<{ path: string; name: string }[]>([]);
   const seq = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -67,11 +69,40 @@ export function usePlaylists() {
     async (filePath: string, name: string) => {
       setView((v) => (v ? { ...v, card: v.card.filter((r) => r.path !== filePath) } : v));
       const r = await window.memcard.trashRecording(filePath);
-      if (r.ok) enqueueSnackbar(`Deleted ${name} (it's in the Trash)`, { variant: "default" });
+      if (r.ok) setDeleted((d) => [...d, { path: filePath, name }]);
       else {
         enqueueSnackbar(`Could not delete ${name}: ${r.error}`, { variant: "error" });
         void refresh();
       }
+    },
+    [enqueueSnackbar, refresh],
+  );
+
+  /** Puts back the last deleted recording. Resolves to its path. */
+  const undoTrash = useCallback(async () => {
+    const last = deleted.at(-1);
+    if (!last) return null;
+    setDeleted((d) => d.filter((x) => x !== last));
+    const r = await window.memcard.undoTrash(last.path);
+    if (r.ok) return r.path;
+    enqueueSnackbar(`Could not bring back ${last.name}: ${r.error}`, { variant: "error" });
+    return null;
+  }, [deleted, enqueueSnackbar]);
+
+  /** Renames a recording here and in TM:CE's list. Resolves to its path, which follows the name. */
+  const rename = useCallback(
+    async (filePath: string, name: string) => {
+      const patch = (change: Partial<CardRecording>) =>
+        setView((v) => (v ? { ...v, card: v.card.map((r) => (r.path === filePath ? { ...r, ...change } : r)) } : v));
+      patch({ name });
+      const r = await window.memcard.renameRecording(filePath, name);
+      if (r.ok) {
+        patch({ name: r.name, path: r.path });
+        return r.path;
+      }
+      enqueueSnackbar(`Could not rename it: ${r.error}`, { variant: "error" });
+      void refresh();
+      return null;
     },
     [enqueueSnackbar, refresh],
   );
@@ -81,5 +112,5 @@ export function usePlaylists() {
     await window.memcard.mergeUserSettings({ includeArchive });
   }, []);
 
-  return { view, loading, refresh, select, save, remove, trash, setIncludeArchive };
+  return { view, loading, refresh, select, save, remove, trash, undoTrash, undoName: deleted.at(-1)?.name ?? null, rename, setIncludeArchive };
 }

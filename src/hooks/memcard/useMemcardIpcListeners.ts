@@ -9,15 +9,10 @@ type Enqueue = ReturnType<typeof useSnackbar>["enqueueSnackbar"];
  */
 export function useMemcardIpcListeners(enqueueSnackbar: Enqueue) {
   useEffect(() => {
-    const u1 = window.memcard.onBatchBuilt(async ({ outputs, errors }) => {
+    // Every rename or delete rebuilds the card, so only problems are worth a toast.
+    const u1 = window.memcard.onBatchBuilt(async ({ errors }) => {
       const s = await window.memcard.getUserSettings();
       if (!s.notificationsEnabled) return;
-      if (outputs.length > 0) {
-        enqueueSnackbar(
-          `Built ${outputs.length} memory card image(s): ${outputs.map((o) => o.gameCode).join(", ")}`,
-          { variant: "success" },
-        );
-      }
       for (const err of errors) {
         enqueueSnackbar(err, { variant: "warning" });
       }

@@ -116,11 +116,11 @@ enough. A screen full of moving clips is too much to take in: one plays at a tim
 ### 17. Ten new ones from last night
 **What happened:** They played for an hour with Auto-Improover on. There are ten new Fox savestates
 and maybe four are worth drilling.
-**They want:** To go through the new ones once, keep the good ones and cut the rest.
-**Worked when:** They watch each one, make one decision, and the next plays by itself. Ten take a
-minute or two, without going back to the mouse each time.
-**Watch out for:** There are nearly always new ones, so sorting is a view they switch to when they feel
-like it, never something that opens by itself. A wrong cut has to be easy to take back.
+**They want:** To watch the new ones once and delete the bad ones.
+**Worked when:** They switch to New, and each one plays with two choices: next or delete. Ones they've
+watched stop counting as new. Ten take a minute or two, without going back to the mouse each time.
+**Watch out for:** There are nearly always new ones, so New is a view they switch to when they feel like
+it, never something that opens by itself. A wrong delete has to be easy to take back.
 
 ### 18. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.
@@ -136,13 +136,7 @@ pick in TM:CE's list on the Wii.
 **Worked when:** They can see the two are the same situation and which starts better, and drop the
 other.
 
-### 20. A good one got pushed off the card
-**What happened:** They've been working on `fox drillshines you at ledge` for two weeks. A big session
-made enough new savestates that Latest dropped it.
-**They want:** That one on the card until they say otherwise, with new ones filling the rest.
-**Worked when:** They mark it as a keeper once, and it's still there after the next sync.
-
-### 21. Knowing what it is without watching it
+### 20. Knowing what it is without watching it
 **What happened:** They worked out that `fox PS 1.57` is worth coming back to. Tomorrow it will be
 `fox PS 1.57` again, here and in TM:CE's list on the Wii.
 **They want:** To call it what it is, in their own words.

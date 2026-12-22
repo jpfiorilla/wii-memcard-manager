@@ -20,6 +20,8 @@ type Indexed = {
   /** Characters from the TM:CE header (null when unreadable). */
   hmn: number | null
   cpu: number | null
+  /** Name in TM:CE's list; missing in indexes written before it was kept. */
+  tmName?: string
 }
 
 export type GameSave = { path: string; mtimeMs: number; saveName: string }
@@ -82,7 +84,7 @@ async function listGcis(dir: string, depth: number, inArchive: boolean, out: { p
 async function describe(file: string, mtimeMs: number): Promise<Indexed> {
   const buf = await fs.readFile(file)
   const parsed = parseGciFile(buf)
-  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null }
+  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null, tmName: '' }
   const h = decodeTmceExportHeader(buf)
   return {
     mtimeMs,
@@ -90,6 +92,7 @@ async function describe(file: string, mtimeMs: number): Promise<Indexed> {
     saveName: filenameString(parsed.value.dentry),
     hmn: h?.hmn ?? null,
     cpu: h?.cpu ?? null,
+    tmName: h?.name.trim() ?? '',
   }
 }
 
@@ -113,7 +116,7 @@ export async function scanLibrary(
       continue
     }
     let info = idx.get(f.path)
-    if (!info || info.mtimeMs !== st.mtimeMs) {
+    if (!info || info.mtimeMs !== st.mtimeMs || info.tmName === undefined) {
       opts.onStep?.(`reading ${path.basename(f.path)} (${++read} new)`)
       try {
         info = await describe(f.path, st.mtimeMs)
@@ -137,7 +140,7 @@ export async function scanLibrary(
       info.hmn === null || info.cpu === null
         ? null
         : opponentOf({ hmn: info.hmn, cpu: info.cpu }, opts.mainCharacter)
-    recordings.push({ path: f.path, name: path.basename(f.path).replace(/\.gci$/i, ''), mtimeMs: st.mtimeMs, opponent })
+    recordings.push({ path: f.path, name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''), mtimeMs: st.mtimeMs, opponent })
   }
 
   // Forget files that are gone so the index doesn't grow forever.
@@ -151,6 +154,11 @@ export async function scanLibrary(
   if (read > 0) console.log(`[library] read ${read} new or changed file(s) under ${root}`)
   await saveIndex()
   return { recordings, gameSaves: [...saves.values()], archiveCount }
+}
+
+/** Read this file again on the next scan even though its date is the same. */
+export async function forgetIndexed(file: string) {
+  if ((await loadIndex()).delete(file)) indexDirty = true
 }
 
 /** What the last scan learned about each .gci under `root`: its path and its save's identity. */

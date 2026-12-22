@@ -22,9 +22,11 @@ import { showMemcardNotification } from './notifications'
 import { copyLocalRawToSdSaves, isPathInsideRoot } from './sdTransfer'
 import { startVolumeWatcherMacos, stopVolumeWatcher } from './volumeWatcher'
 import { getWiiSyncStatus, onCardDelivered, reconfigureWiiSync } from './wiiSync'
+import { renameRecordingFile, restoreRecording, snapshotRecording, type TrashedRecording } from './editRecording'
 import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
-import { scanLibrary } from './recordingLibrary'
+import { forgetIndexed, scanLibrary } from './recordingLibrary'
+import { carryMotion } from './preview'
 import { applyWiiCardDirectory, rememberDeliveredCard } from './deletedOnWii'
 import { etagFor } from './wiiSyncServer'
 import { setAfterWiiDeletions } from './wiiSync'
@@ -482,7 +484,7 @@ export type PlaylistView = {
   shuffles: boolean
   playlists: PlaylistSummary[]
   /** Recordings the active playlist puts on the card, in card order. */
-  card: { path: string; name: string; opponent: number | null }[]
+  card: { path: string; name: string; opponent: number | null; mtimeMs: number }[]
   gameSaves: number
   recordingCount: number
   archiveCount: number
@@ -536,7 +538,7 @@ export async function getPlaylistView(): Promise<PlaylistView> {
   return {
     ...base,
     playlists: summarizePlaylists(lib.recordings, s.customPlaylists, cap, ckindName),
-    card: picked.map((r) => ({ path: r.path, name: r.name, opponent: r.opponent })),
+    card: picked.map((r) => ({ path: r.path, name: r.name, opponent: r.opponent, mtimeMs: r.mtimeMs })),
     gameSaves: lib.gameSaves.length,
     recordingCount: lib.recordings.length,
     archiveCount: lib.archiveCount,
@@ -608,18 +610,64 @@ function registerReshuffleOnSync() {
   })
 }
 
+/** Only .gci files inside the recordings folder may be changed from the window. */
+async function recordingIn(filePath: string): Promise<{ gciFolder: string; resolved: string }> {
+  const { gciFolder } = await readUserSettings()
+  const resolved = path.resolve(filePath)
+  if (!gciFolder || !isPathInsideRoot(gciFolder, resolved) || path.extname(resolved).toLowerCase() !== '.gci') {
+    throw new Error("it isn't in the recordings folder")
+  }
+  return { gciFolder, resolved }
+}
+
+/** What was deleted since the app started, so Undo doesn't have to find it in the Trash. */
+const trashed = new Map<string, TrashedRecording>()
+
+async function undoTrash(filePath: string): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+  try {
+    const { gciFolder, resolved } = await recordingIn(filePath)
+    const snapshot = trashed.get(resolved)
+    if (!snapshot) return { ok: false, error: "it's still in the Trash" }
+    const restored = await restoreRecording(resolved, snapshot)
+    trashed.delete(resolved)
+    log.info(`[recordings] put back: ${restored}`)
+    playlistsChanged()
+    scheduleAutoBatch(gciFolder)
+    return { ok: true, path: restored }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+async function renameRecording(
+  filePath: string,
+  rawName: string,
+): Promise<{ ok: true; path: string; name: string } | { ok: false; error: string }> {
+  try {
+    const { gciFolder, resolved } = await recordingIn(filePath)
+    const r = await renameRecordingFile(resolved, rawName)
+    await carryMotion(r.before, r.after)
+    await forgetIndexed(resolved)
+    await forgetIndexed(r.path)
+    log.info(`[recordings] renamed: ${resolved} -> ${r.path} ("${r.name}")`)
+    playlistsChanged()
+    scheduleAutoBatch(gciFolder)
+    return { ok: true, path: r.path, name: r.name }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 /**
  * Moves a recording (.gci in the GCI folder) to the Trash, so it can still be put back from there,
  * then rebuilds the card without it. Only files inside the GCI folder are accepted.
  */
 async function trashRecording(filePath: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const { gciFolder } = await readUserSettings()
-    const resolved = path.resolve(filePath)
-    if (!gciFolder || !isPathInsideRoot(gciFolder, resolved) || path.extname(resolved).toLowerCase() !== '.gci') {
-      return { ok: false, error: 'Only recordings in the GCI folder can be deleted here' }
-    }
+    const { gciFolder, resolved } = await recordingIn(filePath)
+    const snapshot = await snapshotRecording(resolved)
     await shell.trashItem(resolved)
+    trashed.set(resolved, snapshot)
     log.info(`[recordings] moved to Trash: ${resolved}`)
     playlistsChanged()
     scheduleAutoBatch(gciFolder)
@@ -631,6 +679,8 @@ async function trashRecording(filePath: string): Promise<{ ok: true } | { ok: fa
 
 export function registerMemcardIpc() {
   ipcMain.handle('memcard:trashRecording', async (_e, filePath: string) => trashRecording(filePath))
+  ipcMain.handle('memcard:undoTrash', async (_e, filePath: string) => undoTrash(filePath))
+  ipcMain.handle('memcard:renameRecording', async (_e, filePath: string, name: string) => renameRecording(filePath, name))
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))
   ipcMain.handle('memcard:savePlaylist', async (_e, p: Partial<CustomPlaylist>) => savePlaylist(p))

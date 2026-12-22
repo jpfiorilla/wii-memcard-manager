@@ -10,8 +10,9 @@ import { SavestatesFromReplaysDialog } from "@/components/playlists/SavestatesFr
 import { useMemcardIpcListeners } from "@/hooks/memcard/useMemcardIpcListeners";
 import { PipelineSettingsDialog } from "@/components/memcard/PipelineSettingsDialog";
 import { AppHeader } from "@/components/playlists/AppHeader";
-import { PlaylistPicker } from "@/components/playlists/PlaylistPicker";
-import { OnTheCard } from "@/components/playlists/OnTheCard";
+import { PlaylistBar } from "@/components/playlists/PlaylistBar";
+import { CardScreen } from "@/components/playlists/CardScreen";
+import { RecordingsFolderSection } from "@/components/memcard/RecordingsFolderSection";
 import { PlaylistDialog } from "@/components/playlists/PlaylistDialog";
 import type { CustomPlaylist } from "@/components/playlists/types";
 
@@ -38,9 +39,9 @@ export default function App() {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: "background.default", p: { xs: 2, sm: 3 }, display: "flex", flexDirection: "column", gap: 2.5 }}>
+    <Box sx={{ height: "100vh", boxSizing: "border-box", overflow: "hidden", bgcolor: "background.default", px: "20px", pb: "18px", display: "flex", flexDirection: "column", fontSize: 14 }}>
+      {playlists.loading && view && <LinearProgress aria-label="Reading recordings" sx={{ position: "fixed", inset: "0 0 auto", height: 2, zIndex: 5 }} />}
       <AppHeader
-        activeName={view?.folder ? view.activeName : null}
         savestates={clipper.state ? clipper.state.savestates : null}
         onSavestatesChange={(on) => void clipper.setSavestates(on)}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -56,15 +57,22 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           pipeline={settings.pipeline}
           updatePipeline={settings.updatePipeline}
+          recordingsFolder={
+            view && (
+              <RecordingsFolderSection
+                view={view}
+                onChangeFolder={() => void pickFolder()}
+                onIncludeArchive={(v) => void playlists.setIncludeArchive(v)}
+              />
+            )
+          }
         />
       )}
 
-      <Box sx={{ height: 4 }}>{playlists.loading && view && <LinearProgress aria-label="Reading recordings" />}</Box>
-
       {!settings.hydrated || !view ? (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 420px" }, gap: 2.5 }}>
-          <Skeleton variant="rounded" height={420} />
-          <Skeleton variant="rounded" height={420} />
+        <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) 270px", gap: "16px", pt: "54px" }}>
+          <Skeleton variant="rounded" height="100%" />
+          <Skeleton variant="rounded" height="100%" />
         </Box>
       ) : !view.folder ? (
         <Paper
@@ -84,28 +92,21 @@ export default function App() {
           </Button>
         </Paper>
       ) : (
-        <Box
-          data-track-view="Playlists"
-          data-track-area="Playlists"
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) 420px" },
-            gap: 2.5,
-            alignItems: "start",
-          }}
-        >
-          <PlaylistPicker
+        <>
+          <PlaylistBar
             view={view}
             onSelect={(id) => void playlists.select(id)}
             onNew={() => setDialog({ open: true, editing: null })}
-            onEdit={(p) => void openEdit(p.id)}
-            onIncludeArchive={(v) => void playlists.setIncludeArchive(v)}
-            onChangeFolder={() => void pickFolder()}
+            onEdit={(id) => void openEdit(id)}
           />
-          <Box data-track-area="On the card" sx={{ position: { md: "sticky" }, top: { md: 24 }, display: "flex", maxHeight: { md: "calc(100vh - 48px)" }, minHeight: 0 }}>
-            <OnTheCard view={view} onDelete={(p, name) => void playlists.trash(p, name)} />
-          </Box>
-        </Box>
+          <CardScreen
+            view={view}
+            undoName={playlists.undoName}
+            onRename={playlists.rename}
+            onUndo={playlists.undoTrash}
+            onDelete={(path, name) => void playlists.trash(path, name)}
+          />
+        </>
       )}
 
       {view && (

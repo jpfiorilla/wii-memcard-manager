@@ -15,6 +15,14 @@ const FIRST_BLOCK_OFFSET = 0x1eb0
 const FIRST_BLOCK_SIZE = 400
 const HEADER_OFFSET_IN_BLOCK = 32
 
+/** The name in TM:CE's list, within ExportHeader. */
+const NAME_OFFSET = 23
+const NAME_SIZE = 32
+/** The save's second comment line, which the Wii's memory card screen shows; the comment has its own checksum. */
+const COMMENT_NAME_OFFSET = 0x60
+const COMMENT_START = 0x40
+const COMMENT_CHECKSUM_OFFSET = 0x1e80
+
 const ENCODE_LUT = [0x26, 0xff, 0xe8, 0xef, 0x42, 0xd6, 0x01, 0x54, 0x14, 0xa3, 0x80, 0xfd, 0x6e]
 
 // [mask, shift] per bit for each of the 7 permutations (positive = left shift, negative = right).
@@ -36,6 +44,31 @@ function deobfuscateByte(prev: number, cur: number): number {
   return ((out & 0xff) ^ ENCODE_LUT[prev % 13] ^ prev) & 0xff
 }
 
+/** Undoes deobfuscateByte: the byte that decodes to `plain` when it follows `prev`. */
+function obfuscateByte(prev: number, plain: number): number {
+  const mixed = plain ^ prev ^ ENCODE_LUT[prev % 13]
+  let out = 0
+  for (const [mask, shift] of PERMUTATIONS[prev % 7]) {
+    const moved = shift >= 0 ? mask << shift : mask >> -shift
+    if (mixed & moved) out |= mask
+  }
+  return out
+}
+
+/** Melee's save checksum: 16 running sums, with equal neighbours flipped. */
+export function meleeChecksum(data: Uint8Array): Uint8Array {
+  const sum = Uint8Array.from([0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0xfe, 0xdc, 0xba, 0x98, 0x76, 0x54, 0x32, 0x10])
+  data.forEach((b, i) => (sum[i % 16] += b))
+  for (let i = 1; i < 16; i++) if (sum[i - 1] === sum[i]) sum[i] ^= 0xff
+  return sum
+}
+
+/** Checksum and encode one plain save block in place, the reverse of decodeMeleeSaveBlock. */
+export function encodeMeleeSaveBlock(block: Uint8Array): void {
+  block.set(meleeChecksum(block.subarray(16)), 0)
+  for (let i = 16; i < block.length; i++) block[i] = obfuscateByte(block[i - 1], block[i])
+}
+
 /** Decode one save block in place; returns true if Melee's checksum matches. */
 export function decodeMeleeSaveBlock(block: Uint8Array): boolean {
   let prev = block[15]
@@ -44,11 +77,7 @@ export function decodeMeleeSaveBlock(block: Uint8Array): boolean {
     block[i] = deobfuscateByte(prev, raw)
     prev = raw
   }
-  const sum = [0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0xfe, 0xdc, 0xba, 0x98, 0x76, 0x54, 0x32, 0x10]
-  for (let i = 16; i < block.length; i++) sum[(i - 16) % 16] = (sum[(i - 16) % 16] + block[i]) & 0xff
-  for (let i = 1; i < 16; i++) if (sum[i - 1] === sum[i]) sum[i] ^= 0xff
-  for (let i = 0; i < 16; i++) if (block[i] !== sum[i]) return false
-  return true
+  return meleeChecksum(block.subarray(16)).every((b, i) => b === block[i])
 }
 
 /** Melee external character IDs (CKIND_* in MexTK fighter.h). */
@@ -101,9 +130,9 @@ export function decodeTmceExportHeader(gci: Uint8Array): TmceExportHeader | null
   const cpu = h[10]
   if (version === 0 || hmn >= CKIND_NAMES.length || cpu >= CKIND_NAMES.length) return null
 
-  let end = 23
-  while (end < 55 && h[end] !== 0) end++
-  const name = Buffer.from(h.subarray(23, end)).toString('latin1')
+  let end = NAME_OFFSET
+  while (end < NAME_OFFSET + NAME_SIZE && h[end] !== 0) end++
+  const name = Buffer.from(h.subarray(NAME_OFFSET, end)).toString('latin1')
 
   return {
     version,
@@ -116,6 +145,35 @@ export function decodeTmceExportHeader(gci: Uint8Array): TmceExportHeader | null
     date: { month: h[16], day: h[17], year: u16(18), hour: h[20], minute: h[21], second: h[22] },
     name,
   }
+}
+
+export const TMCE_NAME_MAX = NAME_SIZE - 1
+
+/** What TM:CE's on-screen keyboard can type: letters, digits, spaces and - , . ! % ^ ( ). Null if nothing is left. */
+export function sanitizeTmceName(raw: string): string | null {
+  const name = raw.replace(/[^A-Za-z0-9 \-,.!%^()]/g, '').replace(/ +/g, ' ').trim().slice(0, TMCE_NAME_MAX).trim()
+  return name || null
+}
+
+/**
+ * A copy of a TM:CE recording with another name, everywhere the name is kept: the export header
+ * TM:CE's list reads, and the save's comment. Every other byte it decodes to stays the same.
+ * Null when `gci` isn't a TM:CE recording.
+ */
+export function renameTmceRecording(gci: Uint8Array, name: string): Buffer | null {
+  if (!decodeTmceExportHeader(gci) || sanitizeTmceName(name) !== name) return null
+  const out = Buffer.from(gci)
+  const field = Buffer.alloc(NAME_SIZE)
+  field.write(name, 'latin1')
+
+  const block = out.subarray(FIRST_BLOCK_OFFSET, FIRST_BLOCK_OFFSET + FIRST_BLOCK_SIZE)
+  decodeMeleeSaveBlock(block)
+  field.copy(block, HEADER_OFFSET_IN_BLOCK + NAME_OFFSET)
+  encodeMeleeSaveBlock(block)
+
+  field.copy(out, COMMENT_NAME_OFFSET)
+  out.set(meleeChecksum(out.subarray(COMMENT_START, COMMENT_CHECKSUM_OFFSET)), COMMENT_CHECKSUM_OFFSET)
+  return decodeTmceExportHeader(out)?.name === name ? out : null
 }
 
 /**

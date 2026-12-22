@@ -48,6 +48,11 @@ export async function rememberMotion(gciPaths: string[], replay: string) {
   }
 }
 
+/** Keep a savestate's movement when its contents change but the moment in it doesn't (a rename). */
+export async function carryMotion(before: Uint8Array, after: Uint8Array) {
+  await fs.copyFile(motionFile(before), motionFile(after)).catch(() => null)
+}
+
 /** Savestates already looked up this run without finding their replay. */
 const noReplay = new Set<string>()
 
@@ -74,7 +79,7 @@ async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promis
   return null
 }
 
-async function preview(gciPath: string): Promise<PreviewResult> {
+async function preview(gciPath: string, still: boolean): Promise<PreviewResult> {
   try {
     const { gciFolder } = await readUserSettings()
     const resolved = path.resolve(gciPath)
@@ -84,11 +89,11 @@ async function preview(gciPath: string): Promise<PreviewResult> {
     const gci = await fs.readFile(resolved)
     const save = readSavestate(gci)
     if (!save) return { ok: false, error: "Can't read this savestate" }
-    const motion = await findMotion(gci, resolved, save)
+    const motion = still ? null : await findMotion(gci, resolved, save)
     const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu }]
     const base = { stage: save.stage, hmn: save.hmn[0].ckind, cpu: save.cpu[0].ckind }
     const scene = await buildScene(base, frames, artStore())
-    track('view', motion ? 'Savestate preview: loop' : 'Savestate preview: still')
+    if (!still) track('view', motion ? 'Savestate preview: loop' : 'Savestate preview: still')
     return { ok: true, scene }
   } catch (e) {
     console.warn(`[preview] ${path.basename(gciPath)}: ${e instanceof Error ? e.message : String(e)}`)
@@ -97,5 +102,5 @@ async function preview(gciPath: string): Promise<PreviewResult> {
 }
 
 export function registerPreviewIpc() {
-  ipcMain.handle('preview:get', (_e, gciPath: string) => preview(gciPath))
+  ipcMain.handle('preview:get', (_e, gciPath: string, still?: boolean) => preview(gciPath, still === true))
 }

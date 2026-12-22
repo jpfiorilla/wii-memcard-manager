@@ -63,6 +63,9 @@ async function createWindow(startHidden = false) {
     title: 'Wii Memcard Manager',
     width,
     height,
+    minWidth: 960,
+    // Tall enough for a full card of 25 names without scrolling.
+    minHeight: 720,
     show: false,
     icon: createAppWindowIcon(process.env.APP_ROOT, process.env.VITE_PUBLIC),
     webPreferences: {

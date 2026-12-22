@@ -19,7 +19,7 @@ export type CustomPlaylist = {
 
 export type Recording = {
   path: string
-  /** File name without `.gci`. */
+  /** The name in TM:CE's list, or the file name when it can't be read. */
   name: string
   mtimeMs: number
   /** Opponent character id (CKIND), or null when the recording's header can't be read. */

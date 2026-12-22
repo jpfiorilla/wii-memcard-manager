@@ -60,6 +60,10 @@ contextBridge.exposeInMainWorld('clipper', {
   },
 })
 
+contextBridge.exposeInMainWorld('preview', {
+  get: (gciPath: string) => ipcRenderer.invoke('preview:get', gciPath),
+})
+
 contextBridge.exposeInMainWorld('savestates', {
   getSetup: () => ipcRenderer.invoke('savestates:getSetup'),
   setBase: (base: string) => ipcRenderer.invoke('savestates:setBase', base),

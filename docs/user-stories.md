@@ -99,3 +99,10 @@ nothing was deleted.
 **Worked when:** The next TM Sync (or putting the SD card in the Mac) takes them out of the
 recordings folder on its own, somewhere they can still get them back from.
 **Watch out for:** A formatted or swapped SD card looks like "everything was deleted".
+
+### 16. Which one is this again?
+**What happened:** The card lists 25 savestates with names like `fox DL 1.12`, and they don't remember
+what any of them are.
+**They want:** To see the situation without loading it on the Wii.
+**Worked when:** Pointing at a savestate shows the stage and both characters. If it came from a replay
+that's still on the Mac, it plays the whole clip.

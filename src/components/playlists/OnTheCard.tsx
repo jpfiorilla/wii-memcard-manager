@@ -4,6 +4,7 @@ import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
 import ShuffleIcon from "@mui/icons-material/Shuffle";
 import type { PlaylistView } from "./types";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
+import { PreviewOnHover } from "@/components/preview/PreviewOnHover";
 
 /** What the active playlist puts on the card, in card order. */
 export function OnTheCard({ view, onDelete }: { view: PlaylistView; onDelete: (path: string, name: string) => void }) {
@@ -51,44 +52,45 @@ export function OnTheCard({ view, onDelete }: { view: PlaylistView; onDelete: (p
 
       <Box component="ol" sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 0.25, overflowY: "auto", minHeight: 0 }}>
         {view.card.map((r, i) => (
-          <Box
-            component="li"
-            key={r.path}
-            title={r.path}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1.25,
-              pl: 1.25,
-              pr: 0.25,
-              minHeight: 28,
-              borderRadius: 1,
-              "&:hover": { bgcolor: "rgba(255, 255, 255, 0.04)" },
-              "& .delete": { opacity: 0 },
-              "&:hover .delete, & .delete:focus-visible": { opacity: 1 },
-            }}
-          >
-            <Typography component="span" sx={{ width: 20, textAlign: "right", fontSize: 11, fontFamily: "monospace", color: "text.secondary", flexShrink: 0 }}>
-              {i + 1}
-            </Typography>
-            {r.opponent !== null ? <CharacterIcon ckind={r.opponent} size={20} /> : <Box sx={{ width: 20, flexShrink: 0 }} />}
-            <Typography variant="body2" noWrap sx={{ minWidth: 0, flexGrow: 1 }}>
-              {r.name}
-            </Typography>
-            <Tooltip title="Delete (moves it to the Trash)">
-              <IconButton
-                className="delete"
-                size="small"
-                aria-label={`Delete ${r.name}`}
-                data-track="Delete recording"
-                data-track-detail={r.name}
-                onClick={() => onDelete(r.path, r.name)}
-                sx={{ color: "text.secondary", "&:hover": { color: "#ff1493" } }}
-              >
-                <DeleteOutlineIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          </Box>
+          <PreviewOnHover key={r.path} path={r.path}>
+            <Box
+              component="li"
+              tabIndex={0}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1.25,
+                pl: 1.25,
+                pr: 0.25,
+                minHeight: 28,
+                borderRadius: 1,
+                "&:hover": { bgcolor: "rgba(255, 255, 255, 0.04)" },
+                "& .delete": { opacity: 0 },
+                "&:hover .delete, & .delete:focus-visible": { opacity: 1 },
+              }}
+            >
+              <Typography component="span" title={r.path} sx={{ width: 20, textAlign: "right", fontSize: 11, fontFamily: "monospace", color: "text.secondary", flexShrink: 0 }}>
+                {i + 1}
+              </Typography>
+              {r.opponent !== null ? <CharacterIcon ckind={r.opponent} size={20} /> : <Box sx={{ width: 20, flexShrink: 0 }} />}
+              <Typography variant="body2" noWrap sx={{ minWidth: 0, flexGrow: 1 }}>
+                {r.name}
+              </Typography>
+              <Tooltip title="Delete (moves it to the Trash)">
+                <IconButton
+                  className="delete"
+                  size="small"
+                  aria-label={`Delete ${r.name}`}
+                  data-track="Delete recording"
+                  data-track-detail={r.name}
+                  onClick={() => onDelete(r.path, r.name)}
+                  sx={{ color: "text.secondary", "&:hover": { color: "#ff1493" } }}
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          </PreviewOnHover>
         ))}
       </Box>
       {view.card.length === 0 && (

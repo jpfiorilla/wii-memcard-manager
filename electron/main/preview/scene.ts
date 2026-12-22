@@ -1,0 +1,122 @@
+/** Turns savestate/replay poses into what the window draws: SVG outlines plus where each one goes. */
+import { animationName, characters, type ArtStore } from './art'
+import type { MotionFrame } from './motion'
+import type { FighterPose } from './readSavestate'
+
+export type SceneSprite = {
+  /** Index into Scene.outlines; -1 when there is no art for the move. */
+  o: number
+  /** SVG transform. */
+  t: string
+  you: boolean
+  x: number
+  y: number
+  follower?: boolean
+  /** Shield bubble: centre x, centre y, radius. */
+  shield?: [number, number, number]
+}
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
+export type Scene = {
+  stage: number
+  hmn: number
+  cpu: number
+  outlines: string[]
+  /** One frame = a still. 60 per second otherwise. */
+  frames: SceneFrame[]
+}
+
+const SHIELD_ANIMATIONS = new Set(['GuardOn', 'Guard', 'GuardReflect', 'GuardDamage'])
+const BLASTOFF_ACTIONS = new Set([355, 356])
+const SPACIES = new Set([2, 20])
+const FULL_SHIELD = 60
+
+const followsFacing = (anim: string) => anim.includes('Jump') || anim === 'SpecialHi' || anim === 'SpecialAirHi'
+
+type Track = { you: boolean; key: string; poseAt: (f: MotionFrame) => FighterPose | undefined }
+
+const TRACKS: Track[] = (['cpu', 'hmn'] as const).flatMap((side) =>
+  [true, false].map((follower) => ({
+    you: side === 'hmn',
+    key: `${side}${follower ? '-follower' : ''}`,
+    poseAt: (f: MotionFrame) => f[side].find((p) => Boolean(p.follower) === follower),
+  })),
+)
+
+/** Degrees to turn tumbling and spacie up-B outlines, which are drawn pointing one way. */
+function rotation(anim: string, pose: FighterPose, facing: number, prev: FighterPose | undefined): number {
+  const dx = prev ? pose.x - prev.x : 0
+  const dy = prev ? pose.y - prev.y : 0
+  if (!dx && !dy) return 0
+  const heading = (Math.atan2(dy, dx) * 180) / Math.PI
+  if (anim === 'DamageFlyRoll') return heading - 90
+  if (SPACIES.has(pose.ckind) && BLASTOFF_ACTIONS.has(pose.action)) return heading - (facing < 0 ? 180 : 0)
+  return 0
+}
+
+export async function buildScene(
+  base: { stage: number; hmn: number; cpu: number },
+  frames: MotionFrame[],
+  art: Pick<ArtStore, 'load'>,
+): Promise<Scene> {
+  const needed = new Map<number, Set<string>>()
+  for (const f of frames)
+    for (const p of [...f.hmn, ...f.cpu]) {
+      const names = needed.get(p.ckind) ?? new Set<string>()
+      names.add(animationName(p.ckind, p.action))
+      needed.set(p.ckind, names)
+    }
+  const loaded = new Map(
+    await Promise.all([...needed].map(async ([ckind, names]) => [ckind, await art.load(ckind, names)] as const)),
+  )
+
+  const outlines: string[] = []
+  const indexOf = new Map<string, number>()
+  const outlineIndex = (d: string) => {
+    let i = indexOf.get(d)
+    if (i === undefined) {
+      i = outlines.push(d) - 1
+      indexOf.set(d, i)
+    }
+    return i
+  }
+
+  const memory = new Map<string, { pose: FighterPose; startFacing: number }>()
+  const out = frames.map((f): SceneFrame => {
+    const sprites: SceneSprite[] = []
+    for (const track of TRACKS) {
+      const p = track.poseAt(f)
+      if (!p) continue
+      const c = characters[p.ckind]
+      const anim = animationName(p.ckind, p.action)
+      const before = memory.get(track.key)
+      // Turnaround animations flip partway through; keep the facing the move started with.
+      const isSameMove = before?.pose.action === p.action && before.pose.animFrame <= p.animFrame
+      const startFacing = isSameMove ? before.startFacing : p.facing
+      memory.set(track.key, { pose: p, startFacing })
+      const facing = followsFacing(anim) ? p.facing : startFacing
+      const list = loaded.get(p.ckind)?.get(anim) ?? []
+      const d = list.length ? list[Math.floor(Math.max(0, p.animFrame)) % list.length] : ''
+      const turn = rotation(anim, p, facing, before?.pose)
+      const sprite: SceneSprite = {
+        o: d ? outlineIndex(d) : -1,
+        t:
+          `translate(${p.x} ${p.y})` +
+          (turn ? ` rotate(${turn.toFixed(1)} 0 8)` : '') +
+          ` scale(${c.scale * facing} ${c.scale}) scale(.1 -.1) translate(-500 -500)`,
+        you: track.you,
+        x: p.x,
+        y: p.y,
+      }
+      if (p.follower) sprite.follower = true
+      if (SHIELD_ANIMATIONS.has(anim)) {
+        const size = c.shieldSize * (((p.shield ?? FULL_SHIELD) / FULL_SHIELD) * 0.85 + 0.15)
+        sprite.shield = [p.x + c.shieldOffset[0] * p.facing, p.y + c.shieldOffset[1], size]
+      }
+      sprites.push(sprite)
+    }
+    const frame: SceneFrame = { sprites, percents: [Math.floor(f.hmn[0].percent), Math.floor(f.cpu[0].percent)] }
+    if (f.items) frame.items = f.items
+    return frame
+  })
+  return { ...base, outlines, frames: out }
+}

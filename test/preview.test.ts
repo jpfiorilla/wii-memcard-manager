@@ -1,0 +1,139 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { strToU8, zipSync } from 'fflate'
+import { afterEach, describe, expect, it } from 'vitest'
+import { animationName, ArtStore } from '../electron/main/preview/art'
+import { likelyReplays } from '../electron/main/preview/likelyReplays'
+import { motionFromFrames, type ReplayFrames } from '../electron/main/preview/motion'
+import { decompress, parseExportBuffer, readExportBuffer, readSavestate } from '../electron/main/preview/readSavestate'
+import { buildScene } from '../electron/main/preview/scene'
+import { GOLDEN_DK_HIGH_UPB_GCI_PATH, GOLDEN_DK_LOW_UPB_GCI_PATH } from './golden-dk-gci.test'
+
+const MARTH = 9
+const DK = 1
+const BATTLEFIELD = 31
+
+/** lz77 stream with no back-references, which any decompressor of this format accepts. */
+function literalLz77(data: Buffer): Buffer {
+  const out = Buffer.alloc(5 + data.length * 3)
+  out.writeUInt32BE(data.length, 0)
+  out[4] = 8
+  data.forEach((b, i) => (out[5 + i * 3 + 2] = b))
+  return out
+}
+
+function v2Buffer(events: { type: number; data: Buffer }[]): Buffer {
+  const head = Buffer.alloc(64 + events.length * 8)
+  head.writeUInt16BE(2, 0)
+  head[8] = MARTH
+  head[10] = DK
+  head.writeUInt16BE(BATTLEFIELD, 12)
+  head.writeUInt32BE(events.length, 56)
+  let at = 0
+  events.forEach((e, i) => {
+    head.writeUInt32BE(e.type, 64 + i * 4)
+    head.writeUInt32BE(at, 64 + events.length * 4 + i * 4)
+    at += e.data.length
+  })
+  return Buffer.concat([head, literalLz77(Buffer.concat(events.map((e) => e.data)))])
+}
+
+describe('readSavestate', () => {
+  it('reads both characters from recordings made on the Wii', () => {
+    const s = readSavestate(fs.readFileSync(GOLDEN_DK_HIGH_UPB_GCI_PATH))!
+    expect(s.stage).toBe(BATTLEFIELD)
+    expect(s.hmn).toHaveLength(1)
+    expect(s.hmn[0]).toMatchObject({ ckind: MARTH, facing: -1, action: 60 })
+    expect(s.hmn[0].x).toBeCloseTo(-20.23, 1)
+    expect(s.cpu[0]).toMatchObject({ ckind: DK, facing: 1, action: 43 })
+    expect(s.cpu[0].x).toBeCloseTo(-58.87, 1)
+
+    const low = readSavestate(fs.readFileSync(GOLDEN_DK_LOW_UPB_GCI_PATH))!
+    expect(low.cpu[0].y).toBeCloseTo(54.4, 1)
+  })
+
+  it('returns null instead of throwing on damaged files', () => {
+    const gci = Buffer.from(fs.readFileSync(GOLDEN_DK_HIGH_UPB_GCI_PATH))
+    gci[0x3000] ^= 0xff
+    expect(readSavestate(gci)).toBeNull()
+    expect(readSavestate(Buffer.alloc(100))).toBeNull()
+  })
+
+  it("reads TM:CE's newer format holding an old-style savestate", () => {
+    const old = readExportBuffer(fs.readFileSync(GOLDEN_DK_HIGH_UPB_GCI_PATH))!
+    const state = decompress(old.subarray(old.readUInt32BE(60))).subarray(312, 312 + 54616)
+    const s = parseExportBuffer(v2Buffer([{ type: 1, data: Buffer.alloc(312) }, { type: 2, data: state }]))!
+    expect(s.hmn[0].x).toBeCloseTo(-20.23, 1)
+    expect(s.cpu[0].action).toBe(43)
+  })
+
+  it("reads TM:CE's newer savestates and recording length", () => {
+    const state = Buffer.alloc(520 + 15272 * 2)
+    state.writeInt32BE(600, 4)
+    ;[0, 1].forEach((i) => {
+      const at = 520 + i * 15272
+      state.writeInt32BE(20 + i, at + 4)
+      state.writeFloatBE(i ? -1 : 1, at + 8)
+      state.writeFloatBE(3, at + 12)
+      state.writeFloatBE(10 * (i + 1), at + 84)
+      state.writeFloatBE(5, at + 88)
+      state.writeFloatBE(21, at + 3676)
+    })
+    const slot = Buffer.alloc(16)
+    slot.writeUInt16BE(240, 2)
+    const s = parseExportBuffer(v2Buffer([{ type: 3, data: state }, { type: 5, data: slot }]))!
+    expect(s).toMatchObject({ stage: BATTLEFIELD, frame: 600, length: 240 })
+    expect(s.hmn[0]).toMatchObject({ x: 10, y: 5, action: 20, facing: 1, percent: 42 })
+    expect(s.cpu[0]).toMatchObject({ x: 20, y: 5, action: 21, facing: -1 })
+  })
+})
+
+const post = (internalCharacterId: number, positionX: number, extra = {}) => ({
+  post: { internalCharacterId, positionX, positionY: 0, facingDirection: 1, actionStateId: 14, actionStateCounter: 0, percent: 0, shieldSize: 60, ...extra },
+})
+const replay = (offset = 0) =>
+  Object.fromEntries(
+    [100, 101, 102, 103].map((f, i) => [f, { players: { 0: post(3, 30 + offset - i), 3: post(18, -30 + i) }, followers: {}, items: [] }]),
+  ) as unknown as ReplayFrames
+const pose = (ckind: number, x: number) => ({ ckind, x, y: 0, facing: 1, action: 14, animFrame: 0, percent: 0 })
+const save = { stage: BATTLEFIELD, frame: 100, length: 3, hmn: [pose(MARTH, -30)], cpu: [pose(DK, 30)] }
+
+describe('motionFromFrames', () => {
+  it('follows both players from the savestate, whichever port they were on', () => {
+    const m = motionFromFrames(replay(), save)!
+    expect(m.frames.map((f) => f.hmn[0].x)).toEqual([-30, -29, -28])
+    expect(m.frames.map((f) => f.cpu[0].x)).toEqual([30, 29, 28])
+  })
+
+  it('refuses a replay where the players are somewhere else', () => {
+    expect(motionFromFrames(replay(1), save)).toBeNull()
+  })
+})
+
+describe('likelyReplays', () => {
+  it('only offers games that made savestates around then, closest first', () => {
+    const at = Date.parse('2026-12-21T20:00:00Z')
+    const entry = (secs: number, made: number) => ({ size: 1, made, at: new Date(at + secs * 1000).toISOString() })
+    const ledger = { '/far.slp': entry(3600, 1), '/b.slp': entry(60, 1), '/none.slp': entry(0, 0), '/a.slp': entry(1, 2) }
+    expect(likelyReplays(ledger, at)).toEqual(['/a.slp', '/b.slp'])
+  })
+})
+
+describe('art and scenes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-art-'))
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+  it('downloads a character once, and reuses repeated outlines', async () => {
+    const anim = animationName(MARTH, 14)
+    const zip = zipSync({ [`${anim}.json`]: strToU8(JSON.stringify(['M0 0', 'frame0', 'M1 1'])) })
+    let downloads = 0
+    const art = new ArtStore(dir, async () => (downloads++, zip))
+    const frames = [0, 1, 2].map((n) => ({ hmn: [{ ...pose(MARTH, n), animFrame: n }], cpu: [{ ...pose(MARTH, 9), animFrame: n }] }))
+    const scene = await buildScene({ stage: BATTLEFIELD, hmn: MARTH, cpu: MARTH }, frames, art)
+    await buildScene({ stage: BATTLEFIELD, hmn: MARTH, cpu: MARTH }, frames, new ArtStore(dir, async () => (downloads++, zip)))
+    expect(downloads).toBe(1)
+    expect(scene.outlines).toEqual(['M0 0', 'M1 1'])
+    expect(scene.frames[2].sprites.find((s) => s.you)).toMatchObject({ o: 1, x: 2 })
+  })
+})

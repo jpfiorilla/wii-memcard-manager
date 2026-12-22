@@ -207,9 +207,26 @@ export type SavestatesApi = {
   onProgress: (callback: (progress: SavestateBatchProgress) => void) => () => void
 }
 
+/** What a savestate looks like (main process: electron/main/preview). */
+export type SceneSprite = {
+  o: number
+  t: string
+  you: boolean
+  x: number
+  y: number
+  follower?: boolean
+  shield?: [number, number, number]
+}
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
+export type Scene = { stage: number; hmn: number; cpu: number; outlines: string[]; frames: SceneFrame[] }
+export type PreviewApi = {
+  get: (gciPath: string) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
+}
+
 declare global {
   interface Window {
     savestates: SavestatesApi
+    preview: PreviewApi
     ipcRenderer: import('electron').IpcRenderer
     memcard: MemcardApi
     clipper: ClipperApi

@@ -30,6 +30,7 @@
     "@slippi/slippi-js": "^9.1.3",
     "chokidar": "^5.0.0",
     "electron-updater": "^6.3.9",
+    "fflate": "^0.8.4",
     "notistack": "^3.0.2"
   },
   "devDependencies": {

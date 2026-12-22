@@ -109,7 +109,7 @@ what any of them are.
 **Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.
 If it came from a replay that's still on the Mac, the whole clip plays.
 **Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
-enough.
+enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
 
 ### 17. Ten new ones from last night
 **What happened:** They played for an hour with Auto-Improover on. There are ten new Fox savestates
@@ -122,8 +122,9 @@ minute or two, without going back to the mouse each time.
 ### 18. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.
 **They want:** To find it by what it looks like.
-**Worked when:** They narrow to the matchup and recognize it from the pictures, without opening
-savestates one at a time.
+**Worked when:** They narrow to the matchup, recognize it from the stills, and read off the name to
+pick in TM:CE's list on the Wii.
+**Watch out for:** The name shown has to be the one TM:CE shows, not the file name.
 
 ### 19. The same moment twice
 **What happened:** They pressed D-pad down twice in a second, so there's `fox DL 1.14` and

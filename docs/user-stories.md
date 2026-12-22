@@ -52,6 +52,8 @@ Drive folder, not in the mirror folder.
 **What happened:** Their next bracket is full of Falcos.
 **They want:** The card full of Falco situations.
 **Worked when:** One click on the Falco tile puts the newest Falco recordings on the card.
+**Watch out for:** Latest and the matchups are what gets used nearly every time. Other playlists stay
+out of the way.
 
 ### 8. Half the savestates are junk
 **What happened:** They pressed D-pad down too eagerly, or tm_replay caught a bad moment, and many
@@ -117,7 +119,8 @@ and maybe four are worth drilling.
 **They want:** To go through the new ones once, keep the good ones and cut the rest.
 **Worked when:** They watch each one, make one decision, and the next plays by itself. Ten take a
 minute or two, without going back to the mouse each time.
-**Watch out for:** A wrong cut has to be easy to take back.
+**Watch out for:** There are nearly always new ones, so sorting is a view they switch to when they feel
+like it, never something that opens by itself. A wrong cut has to be easy to take back.
 
 ### 18. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.

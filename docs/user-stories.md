@@ -62,6 +62,7 @@ savestates are useless.
 coming back.
 **Worked when:** They can tell it's junk by watching it, delete it from right there, and land on the
 next one. Re-running From replays doesn't bring them back.
+A wrong delete is easy to take back.
 
 ### 9. The window is too short
 **What happened:** Six seconds before the press doesn't include how the situation started.
@@ -88,8 +89,8 @@ it asks for in the place they would look.
 ### 13. Did it actually work?
 **What happened:** They pressed D-pad down a few times and aren't sure anything happened.
 **They want:** A quick yes or no without opening logs.
-**Worked when:** A notification after the game names what was made, and the app shows the new ones
-playing, so they can see it caught the right moment.
+**Worked when:** A notification after the game names what was made, and they can
+play them in the app to see it caught the right moment.
 
 ### 14. Coming back after a break
 **What happened:** They haven't played in a month and the folder has hundreds of recordings.
@@ -113,30 +114,21 @@ If it came from a replay that's still on the Mac, the whole clip plays.
 **Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
 enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
 
-### 17. Ten new ones from last night
-**What happened:** They played for an hour with Auto-Improover on. There are ten new Fox savestates
-and maybe four are worth drilling.
-**They want:** To watch the new ones once and delete the bad ones.
-**Worked when:** They switch to New, and each one plays with two choices: next or delete. Ones they've
-watched stop counting as new. Ten take a minute or two, without going back to the mouse each time.
-**Watch out for:** There are nearly always new ones, so New is a view they switch to when they feel like
-it, never something that opens by itself. A wrong delete has to be easy to take back.
-
-### 18. That one where he recovers high
+### 17. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.
 **They want:** To find it by what it looks like.
-**Worked when:** They narrow to the matchup, recognize it from the stills, and read off the name to
+**Worked when:** They narrow to the matchup, switch the list from names to stills, recognize it, and read off the name to
 pick in TM:CE's list on the Wii.
 **Watch out for:** The name shown has to be the one TM:CE shows, not the file name.
 
-### 19. The same moment twice
+### 18. The same moment twice
 **What happened:** They pressed D-pad down twice in a second, so there's `fox DL 1.14` and
 `fox DL 1.14 (2)`, using two of the 25 slots.
 **They want:** One of them.
 **Worked when:** They can see the two are the same situation and which starts better, and drop the
 other.
 
-### 20. Knowing what it is without watching it
+### 19. Knowing what it is without watching it
 **What happened:** They worked out that `fox PS 1.57` is worth coming back to. Tomorrow it will be
 `fox PS 1.57` again, here and in TM:CE's list on the Wii.
 **They want:** To call it what it is, in their own words.

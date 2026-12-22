@@ -58,7 +58,8 @@ Drive folder, not in the mirror folder.
 savestates are useless.
 **They want:** Clear them out quickly, including ones not on the card right now, without them
 coming back.
-**Worked when:** Delete from the list, and re-running From replays doesn't bring them back.
+**Worked when:** They can tell it's junk by watching it, delete it from right there, and land on the
+next one. Re-running From replays doesn't bring them back.
 
 ### 9. The window is too short
 **What happened:** Six seconds before the press doesn't include how the situation started.
@@ -85,7 +86,8 @@ it asks for in the place they would look.
 ### 13. Did it actually work?
 **What happened:** They pressed D-pad down a few times and aren't sure anything happened.
 **They want:** A quick yes or no without opening logs.
-**Worked when:** A notification after the game names what was made, and the app shows it on the card.
+**Worked when:** A notification after the game names what was made, and the app shows the new ones
+playing, so they can see it caught the right moment.
 
 ### 14. Coming back after a break
 **What happened:** They haven't played in a month and the folder has hundreds of recordings.
@@ -104,5 +106,41 @@ recordings folder on its own, somewhere they can still get them back from.
 **What happened:** The card lists 25 savestates with names like `fox DL 1.12`, and they don't remember
 what any of them are.
 **They want:** To see the situation without loading it on the Wii.
-**Worked when:** Pointing at a savestate shows the stage and both characters. If it came from a replay
-that's still on the Mac, it plays the whole clip.
+**Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.
+If it came from a replay that's still on the Mac, the whole clip plays.
+**Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
+enough.
+
+### 17. Ten new ones from last night
+**What happened:** They played for an hour with Auto-Improover on. There are ten new Fox savestates
+and maybe four are worth drilling.
+**They want:** To go through the new ones once, keep the good ones and cut the rest.
+**Worked when:** They watch each one, make one decision, and the next plays by itself. Ten take a
+minute or two, without going back to the mouse each time.
+**Watch out for:** A wrong cut has to be easy to take back.
+
+### 18. That one where he recovers high
+**What happened:** They remember the situation, not the file name or the day.
+**They want:** To find it by what it looks like.
+**Worked when:** They narrow to the matchup and recognize it from the pictures, without opening
+savestates one at a time.
+
+### 19. The same moment twice
+**What happened:** They pressed D-pad down twice in a second, so there's `fox DL 1.14` and
+`fox DL 1.14 (2)`, using two of the 25 slots.
+**They want:** One of them.
+**Worked when:** They can see the two are the same situation and which starts better, and drop the
+other.
+
+### 20. A good one got pushed off the card
+**What happened:** They've been working on `fox drillshines you at ledge` for two weeks. A big session
+made enough new savestates that Latest dropped it.
+**They want:** That one on the card until they say otherwise, with new ones filling the rest.
+**Worked when:** They mark it as a keeper once, and it's still there after the next sync.
+
+### 21. Knowing what it is without watching it
+**What happened:** They worked out that `fox PS 1.57` is worth coming back to. Tomorrow it will be
+`fox PS 1.57` again, here and in TM:CE's list on the Wii.
+**They want:** To call it what it is, in their own words.
+**Worked when:** They rename it while it's playing, and the Wii shows the new name too.
+**Watch out for:** TM:CE names are at most 31 characters and only allow some punctuation.

@@ -111,7 +111,7 @@ what any of them are.
 **They want:** To see the situation without loading it on the Wii.
 **Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.
 If it came from a replay that's still on the Mac, the whole clip plays. Pointing at a name or a
-still is enough to play it, no click needed.
+still pops up its clip beside the list, without changing what's in the player.
 **Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
 enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
 

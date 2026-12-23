@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import PauseIcon from "@mui/icons-material/Pause";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
-import { STAGES } from "./stages";
+import { STAGES, type StageShape } from "./stages";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -120,6 +120,33 @@ function Percent({ ckind, value, color }: { ckind: number; value: number; color:
   );
 }
 
+/** How deep the surface goes, and the depth below which it's all body (so no surface shows down the sides). */
+const SURFACE_DEPTH = 3.5;
+const BODY_FROM = 8;
+
+function Stage({ stage }: { stage: StageShape }) {
+  const id = useId();
+  const { surface, body, platforms } = stage.colors;
+  return (
+    <>
+      <clipPath id={`${id}top`}>
+        <rect x={-200} y={-BODY_FROM - 4} width={400} height={200} />
+      </clipPath>
+      <clipPath id={`${id}ground`}>
+        <polygon points={stage.ground} />
+      </clipPath>
+      <polygon points={stage.ground} fill={surface} clipPath={`url(#${id}top)`} />
+      <g clipPath={`url(#${id}ground)`} fill={body}>
+        <polygon points={stage.ground} transform={`translate(0 ${-SURFACE_DEPTH})`} />
+        <rect x={-200} y={-200} width={400} height={200 - BODY_FROM} />
+      </g>
+      {stage.platforms.map(([l, r, y]) => (
+        <line key={`${l}`} x1={l} x2={r} y1={y} y2={y} stroke={platforms} strokeWidth={1.2} strokeDasharray={stage.moving && y < 40 ? "2 2" : undefined} />
+      ))}
+    </>
+  );
+}
+
 type SavestatePreviewProps = {
   scene: Scene;
   /** "still" is a list thumbnail: no percents, and nothing to click. */
@@ -143,17 +170,10 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const isLoop = scene.frames.length > 1;
 
   return (
-    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} sx={{ position: "absolute", inset: 0 }}>
+    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} sx={{ position: "absolute", inset: 0, bgcolor: stage?.colors.sky }}>
       <svg width="100%" height="100%" viewBox={camera[at]} style={{ display: "block" }} aria-hidden>
         <g transform="scale(1 -1)">
-          {stage && (
-            <>
-              <polygon points={stage.ground} fill="#3b3850" />
-              {stage.platforms.map(([l, r, y]) => (
-                <line key={`${l}`} x1={l} x2={r} y1={y} y2={y} stroke="#a9a4c4" strokeWidth={1.2} strokeDasharray={stage.moving && y < 40 ? "2 2" : undefined} />
-              ))}
-            </>
-          )}
+          {stage && <Stage stage={stage} />}
           {frame.sprites.map((s, i) => {
             const color = s.you ? YOU : THEM;
             return (

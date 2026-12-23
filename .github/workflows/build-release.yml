@@ -46,7 +46,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # GitHub often has no Apple silicon Macs free, so the app is built for them on an Intel one.
+        os: [macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +70,7 @@ jobs:
         run: npm run build
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+          MAC_ARCH: arm64
 
       - name: Collect installers (mac zip / Windows NSIS)
         shell: bash
@@ -77,6 +79,14 @@ jobs:
           find release -name 'Wii Memcard Manager_*.zip' -exec cp {} installers/ \;
           find release -name 'Wii Memcard Manager_*.exe' -exec cp {} installers/ \;
           find installers -type f | sort
+
+      - name: The Mac app is built for Apple silicon throughout
+        if: runner.os == 'macOS'
+        run: |
+          app=$(find release -name 'Wii Memcard Manager.app' -maxdepth 4 | head -1)
+          file "$app/Contents/MacOS/Wii Memcard Manager" "$app/Contents/Resources/slp-savestates/slp-savestates" | tee archs.txt
+          test "$(grep -c arm64 archs.txt)" = 2
+          codesign --verify --deep "$app"
 
       - uses: actions/upload-artifact@v4
         with:

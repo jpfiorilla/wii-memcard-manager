@@ -7,6 +7,7 @@ import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
 import { FOCUS, PINK, PINK_TEXT, RADIUS, SIZE, picked } from "@/theme/tokens";
 import { STAGES, type StageShape } from "./stages";
+import { useHoldToRepeat } from "./useHoldToRepeat";
 import { useShowHitboxes } from "./useShowHitboxes";
 
 /** Shape until the container has been measured. */
@@ -132,6 +133,9 @@ function Progress({ done }: { done: number }) {
   );
 }
 
+/** Which way a key steps. The same as YouTube's, plus the arrows. */
+const STEP_KEYS: Record<string, 1 | -1 | undefined> = { ArrowLeft: -1, ",": -1, ArrowRight: 1, ".": 1 };
+
 /** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. */
 function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; onSeek: (frame: number) => void; onHold: (isHolding: boolean) => void }) {
   const seekTo = (e: React.PointerEvent<HTMLElement>) => {
@@ -177,16 +181,29 @@ function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; on
   );
 }
 
-type StageButtonProps = { label: string; hint?: string; track: string; isOn?: boolean; onClick: () => void; children: React.ReactNode };
+type StageButtonProps = {
+  label: string;
+  hint?: string;
+  track: string;
+  isOn?: boolean;
+  onClick?: () => void;
+  /** Called as the pointer goes down, for something that repeats while held. Give it with onStep. */
+  onHold?: () => void;
+  /** Once, from the keyboard. */
+  onStep?: () => void;
+  children: React.ReactNode;
+};
 
-function StageButton({ label, hint, track, isOn, onClick, children }: StageButtonProps) {
+function StageButton({ label, hint, track, isOn, onClick, onHold, onStep, children }: StageButtonProps) {
   return (
     <Tooltip describeChild title={hint ?? label}>
       <ButtonBase
         aria-label={label}
         aria-pressed={isOn}
         data-track={track}
-        onClick={onClick}
+        onPointerDown={(e) => e.button === 0 && onHold?.()}
+        // With onHold, a click only counts from the keyboard: the pointer already did it going down.
+        onClick={(e) => (onHold ? e.detail === 0 && onStep?.() : onClick?.())}
         sx={{ ...ON_STAGE, flex: "none", width: 40, "&:hover": { bgcolor: "rgba(48, 34, 80, 0.85)" }, ...(isOn && picked(true)), ...FOCUS }}
       >
         {children}
@@ -290,16 +307,23 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
     setIsHeld(true);
     seek(at + by);
   };
+  const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
   useEffect(() => {
     if (isStill || !isLoop) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      const by = STEP_KEYS[e.key];
+      if (!by || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return;
       e.preventDefault();
-      step(e.key === "ArrowLeft" ? -1 : 1);
+      if (!e.repeat) startStepping(by);
     };
+    const onKeyUp = (e: KeyboardEvent) => STEP_KEYS[e.key] && stopStepping();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   });
 
   return (
@@ -350,10 +374,10 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
           {isLoop && (
             <>
-              <StageButton label="Back one frame" hint="Back one frame (left arrow)" track="Back one frame" onClick={() => step(-1)}>
+              <StageButton label="Back one frame" hint="Back one frame (, or left arrow). Hold to keep going." track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
                 <ChevronLeftIcon />
               </StageButton>
-              <StageButton label="Forward one frame" hint="Forward one frame (right arrow)" track="Forward one frame" onClick={() => step(1)}>
+              <StageButton label="Forward one frame" hint="Forward one frame (. or right arrow). Hold to keep going." track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
                 <ChevronRightIcon />
               </StageButton>
               <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>

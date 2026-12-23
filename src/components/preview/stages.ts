@@ -64,7 +64,7 @@ export const STAGES: Record<number, StageShape> = {
   },
   // Battlefield
   31: {
-    colors: { sky: "#0d0a13", surface: "#8f7552", body: "#433945", platforms: "#a59f86" },
+    colors: { sky: "#0d0a13", surface: "#7657a3", body: "#443060", platforms: "#a48fcf" },
     ground:
       "-68.4,0 68.4,0 65,-6 36,-19 39,-21 33,-25 30,-29 29,-35 10,-40 10,-30 -10,-30 -10,-40 -29,-35 -30,-29 -33,-25 -39,-21 -36,-19 -65,-6",
     platforms: [

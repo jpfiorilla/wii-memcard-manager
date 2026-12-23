@@ -3,12 +3,14 @@ import { Box, ButtonBase, Tooltip } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PauseIcon from "@mui/icons-material/Pause";
+import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
 import { FOCUS, PINK, PINK_TEXT, RADIUS, SIZE, picked } from "@/theme/tokens";
+import { Controller } from "./Controller";
 import { STAGES, type StageShape } from "./stages";
 import { useHoldToRepeat } from "./useHoldToRepeat";
-import { useShowHitboxes } from "./useShowHitboxes";
+import { useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -40,16 +42,24 @@ const boundsOf = (f: SceneFrame): Bounds => {
   return [Math.min(...xs) - PAD.side, Math.max(...xs) + PAD.side, Math.min(...ys, 0) - PAD.below, Math.max(...ys) + PAD.above];
 };
 
-function viewBoxFor([left, right, bottom, top]: Bounds, aspect: number): string {
+/** How much of the picture's height the controllers and the row under them can cover, from the bottom. */
+const CONTROLLERS_COVER = 0.3;
+
+/** `clear` is the share of the height at the bottom to keep the characters out of. */
+function viewBoxFor([left, right, bottom, top]: Bounds, aspect: number, clear: number): string {
   const width = Math.max(MIN_VIEW_WIDTH, right - left, (top - bottom) * aspect);
   const height = width / aspect;
   // Extra height goes mostly above, so the stage sits low in the frame like it does in the game.
   const slack = height - (top - bottom);
-  return [(left + right - width) / 2, -(top + slack * 0.6), width, height].map((n) => n.toFixed(2)).join(" ");
+  const ceiling = top + slack * 0.6;
+  // Pull back when someone is low enough to be covered, like a recovery from below.
+  const pulledBack = Math.max(height, (ceiling - (bottom + PAD.below)) / (1 - clear));
+  const wide = pulledBack * aspect;
+  return [(left + right - wide) / 2, -ceiling, wide, pulledBack].map((n) => n.toFixed(2)).join(" ");
 }
 
 /** A camera per frame that follows both characters, like the game's, and keeps the ground in view. */
-function cameraFor(frames: SceneFrame[], aspect: number): string[] {
+function cameraFor(frames: SceneFrame[], aspect: number, clear = 0): string[] {
   const bounds = frames.map(boundsOf);
   return bounds.map((_, i) => {
     const near = bounds.slice(Math.max(0, i - CAMERA_SMOOTHING), i + CAMERA_SMOOTHING + 1);
@@ -61,7 +71,7 @@ function cameraFor(frames: SceneFrame[], aspect: number): string[] {
       Math.max(mean[1], own[1] - PAD.side / 2),
       Math.min(mean[2], own[2] + PAD.below / 2),
       Math.max(mean[3], own[3] - 4),
-    ], aspect);
+    ], aspect, clear);
   });
 }
 
@@ -186,6 +196,7 @@ type StageButtonProps = {
   hint?: string;
   track: string;
   isOn?: boolean;
+  isUnavailable?: boolean;
   onClick?: () => void;
   /** Called as the pointer goes down, for something that repeats while held. Give it with onStep. */
   onHold?: () => void;
@@ -194,17 +205,18 @@ type StageButtonProps = {
   children: React.ReactNode;
 };
 
-function StageButton({ label, hint, track, isOn, onClick, onHold, onStep, children }: StageButtonProps) {
+function StageButton({ label, hint, track, isOn, isUnavailable, onClick, onHold, onStep, children }: StageButtonProps) {
   return (
     <Tooltip describeChild title={hint ?? label}>
       <ButtonBase
         aria-label={label}
         aria-pressed={isOn}
+        aria-disabled={isUnavailable}
         data-track={track}
         onPointerDown={(e) => e.button === 0 && onHold?.()}
         // With onHold, a click only counts from the keyboard: the pointer already did it going down.
-        onClick={(e) => (onHold ? e.detail === 0 && onStep?.() : onClick?.())}
-        sx={{ ...ON_STAGE, flex: "none", width: 40, "&:hover": { bgcolor: "rgba(48, 34, 80, 0.85)" }, ...(isOn && picked(true)), ...FOCUS }}
+        onClick={(e) => !isUnavailable && (onHold ? e.detail === 0 && onStep?.() : onClick?.())}
+        sx={{ ...ON_STAGE, flex: "none", width: 40, "&:hover": { bgcolor: "rgba(48, 34, 80, 0.85)" }, ...(isOn && picked(true)), ...(isUnavailable && { color: "text.disabled", cursor: "default" }), ...FOCUS }}
       >
         {children}
       </ButtonBase>
@@ -227,24 +239,17 @@ function HitboxIcon() {
   );
 }
 
-/** Always as wide as three digits, so nothing beside it moves; what it shows is centered in that. */
+/** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
+const PERCENT_WIDTH = 120;
+
 function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
-  const content = (text: string) => (
-    <>
-      <CharacterIcon ckind={ckind} size={26} />
-      <span>{text}%</span>
-    </>
-  );
-  const row = { gridArea: "1 / 1", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" };
   return (
     <Box
       data-testid="percent"
-      sx={{ ...ON_STAGE, flex: "none", pointerEvents: "none", px: "10px", display: "grid", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+      sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
     >
-      <Box aria-hidden sx={{ ...row, visibility: "hidden" }}>
-        {content("000")}
-      </Box>
-      <Box sx={row}>{content(String(value))}</Box>
+      <CharacterIcon ckind={ckind} size={26} />
+      <span>{value}%</span>
     </Box>
   );
 }
@@ -296,10 +301,13 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
-  const [showsHitboxes, setShowsHitboxes] = useShowHitboxes();
+  const [showsHitboxes, toggleHitboxes] = useSavedToggle("preview.showHitboxes");
+  const [showsInputs, toggleInputs] = useSavedToggle("preview.showInputs");
+  const hasInputs = Boolean(scene.frames[0].inputs);
   const [at, seek] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
   const frame = scene.frames[at];
-  const camera = useMemo(() => (isStill ? easedFromStill : cameraFor)(scene.frames, aspect), [scene, aspect, isStill]);
+  const clear = showsInputs && hasInputs ? CONTROLLERS_COVER : 0;
+  const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
 
@@ -369,6 +377,15 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           )}
         </ButtonBase>
       )}
+      {!isStill && showsInputs && frame.inputs && (
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60, display: "flex", justifyContent: "space-between", pointerEvents: "none" }}>
+          {frame.inputs.map((input, i) => (
+            <Box key={i} sx={{ ...ON_STAGE, height: "auto", visibility: input ? "visible" : "hidden" }}>
+              {input && <Controller input={input} label={i ? "Their controller" : "Your controller"} />}
+            </Box>
+          ))}
+        </Box>
+      )}
       {!isStill && (
         <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}>
           <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
@@ -386,8 +403,18 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
             </>
           )}
           {!isLoop && <Box sx={{ flex: 1 }} />}
-          <StageButton label="Show hitboxes" hint={showsHitboxes ? "Hide hitboxes" : "Show hitboxes (not projectiles)"} track="Toggle hitboxes" isOn={showsHitboxes} onClick={() => setShowsHitboxes(!showsHitboxes)}>
+          <StageButton label="Show hitboxes" hint={showsHitboxes ? "Hide hitboxes" : "Show hitboxes (not projectiles)"} track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
             <HitboxIcon />
+          </StageButton>
+          <StageButton
+            label="Show controller inputs"
+            hint={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
+            track="Toggle controller inputs"
+            isOn={showsInputs && hasInputs}
+            isUnavailable={!hasInputs}
+            onClick={toggleInputs}
+          >
+            <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
           </StageButton>
           <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
         </Box>

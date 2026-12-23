@@ -1,6 +1,7 @@
 /** Turns savestate/replay poses into what the window draws: SVG outlines plus where each one goes. */
 import { animationName, characters, type ArtStore } from './art'
 import { hitboxesOf, type Hitbox } from './hitboxes'
+import type { ControllerInput, Inputs } from './inputs'
 import type { MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
 
@@ -17,7 +18,7 @@ export type SceneSprite = {
   shield?: [number, number, number]
   hitboxes?: Hitbox[]
 }
-export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
 export type Scene = {
   stage: number
   hmn: number
@@ -26,6 +27,8 @@ export type Scene = {
   /** One frame = a still. 60 per second otherwise. */
   frames: SceneFrame[]
 }
+
+const NOTHING_PRESSED: ControllerInput = [0, 0, 0, 0, 0, 0]
 
 const SHIELD_ANIMATIONS = new Set(['GuardOn', 'Guard', 'GuardReflect', 'GuardDamage'])
 const BLASTOFF_ACTIONS = new Set([355, 356])
@@ -59,6 +62,7 @@ export async function buildScene(
   base: { stage: number; hmn: number; cpu: number },
   frames: MotionFrame[],
   art: Pick<ArtStore, 'load'>,
+  inputs: Inputs | null = null,
 ): Promise<Scene> {
   const needed = new Map<number, Set<string>>()
   for (const f of frames)
@@ -83,7 +87,7 @@ export async function buildScene(
   }
 
   const memory = new Map<string, { pose: FighterPose; startFacing: number }>()
-  const out = frames.map((f): SceneFrame => {
+  const out = frames.map((f, at): SceneFrame => {
     const sprites: SceneSprite[] = []
     for (const track of TRACKS) {
       const p = track.poseAt(f)
@@ -120,6 +124,11 @@ export async function buildScene(
     }
     const frame: SceneFrame = { sprites, percents: [Math.floor(f.hmn[0].percent), Math.floor(f.cpu[0].percent)] }
     if (f.items) frame.items = f.items
+    if (inputs) {
+      // The first recorded input is what leads to the second frame.
+      const held = (list: ControllerInput[]) => (list.length ? (list[at - 1] ?? NOTHING_PRESSED) : null)
+      frame.inputs = [held(inputs.hmn), held(inputs.cpu)]
+    }
     return frame
   })
   return { ...base, outlines, frames: out }

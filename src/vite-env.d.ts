@@ -228,7 +228,14 @@ export type SceneSprite = {
   shield?: [number, number, number]
   hitboxes?: [x: number, y: number, radius: number][]
 }
-export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
+/** Button bits, stick x and y, C-stick x and y (each -80 to 80), and trigger (0 to 140). */
+export type ControllerInput = [buttons: number, x: number, y: number, cx: number, cy: number, trigger: number]
+export type SceneFrame = {
+  sprites: SceneSprite[]
+  percents: [number, number]
+  items?: { x: number; y: number }[]
+  inputs?: [you: ControllerInput | null, them: ControllerInput | null]
+}
 export type Scene = { stage: number; hmn: number; cpu: number; outlines: string[]; frames: SceneFrame[] }
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {

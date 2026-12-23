@@ -5,9 +5,9 @@
 //!
 //! Usage: slp-savestates --slp <replay.slp> --out <folder> (--port <0-3> | --code <CONNECT#123>)
 //!                       [--frames 360] [--slots 2] [--button dpad-down|dpad-left|dpad-right]
-//!                       [--stamp 2026.12.18] [--time 2026-12-18T21:40:05]
+//!                       [--stamp 2026-12-18] [--time 2026-12-18T21:40:05]
 //! --port picks you by port (the app works it out for offline games with no connect codes).
-//! --stamp ends each file name, e.g. "falco FoD 2.22 - 2026.12.18.gci".
+//! --stamp ends each file name, e.g. "falco FoD 2.22 - 2026-12-18.gci".
 //! --time is when the game started on your clock. Replays keep it in UTC, which TM-CE would show as is.
 //! Prints one JSON object per press: {"frame":..,"file":..,"name":..} or {"frame":..,"error":..}.
 
@@ -166,7 +166,7 @@ fn run() -> Result<(), String> {
     // The day the game was played, so savestates from different days can be told apart in the list.
     let day = match game.info.start_time.fields() {
         TimeFields { month: 0, .. } => String::new(),
-        t => format!(" {:02}-{:02}", t.month, t.day),
+        t => format!(" {:04}-{:02}-{:02}", t.year, t.month, t.day),
     };
 
     for (n, &press) in presses.iter().enumerate() {

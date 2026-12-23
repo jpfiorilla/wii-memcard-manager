@@ -70,7 +70,7 @@ function readReplay(replay: string, button: Config['savestates']['button']): { p
 
 /** The day a savestate was made, for its file name. TM-CE and file names both rule out "/". */
 const stampFor = (d: Date) =>
-  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export type SavestateOutcome = {
   results: SavestateResult[]
@@ -82,7 +82,7 @@ export type SavestateOutcome = {
  * Writes a savestate for each clip-button press by you in `replay` into `gciFolder`: one result
  * per press, with an error for presses tm_replay couldn't export (e.g. mid special move). Which
  * player is you comes from identify.ts, so offline games without connect codes work too. Files
- * are named after the savestate and the day they were made ("falco FoD 2.22 - 2026.12.18.gci").
+ * are named after the savestate and the day they were made ("falco FoD 2.22 - 2026-12-18.gci").
  */
 export async function makeSavestates(replay: string, gciFolder: string, config: Config): Promise<SavestateOutcome> {
   const s = config.savestates

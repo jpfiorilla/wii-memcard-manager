@@ -226,6 +226,7 @@ export type SceneSprite = {
   y: number
   follower?: boolean
   shield?: [number, number, number]
+  hitboxes?: [x: number, y: number, radius: number][]
 }
 export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
 export type Scene = { stage: number; hmn: number; cpu: number; outlines: string[]; frames: SceneFrame[] }

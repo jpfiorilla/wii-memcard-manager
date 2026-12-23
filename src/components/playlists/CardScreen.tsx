@@ -79,7 +79,6 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
         recording={selected}
         isPaused={hoveredPath !== null}
         undoName={undoName}
-        onMove={move}
         onRename={(name) => void rename(name)}
         onDelete={() => remove(selected)}
         onMenu={openMenu}

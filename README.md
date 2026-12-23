@@ -30,7 +30,7 @@ run the settings are carried over from `~/code/slp-autoclip/config.json` if it e
 
 **Auto-Improover (scenarios on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
 scenario of the 7 seconds before each press into your scenarios folder (you as the human, your
-opponent as the CPU replaying their inputs), named like `falco FoD 2.22 12-18` (opponent first, then stage, game clock and day), in a file ending in the day it was made (`falco FoD 2.22 - 2026.12.18.gci`). The folder watch
+opponent as the CPU replaying their inputs), named like `falco FoD 2.22 2026-12-18` (opponent first, then stage, game clock and day), in a file ending in the day it was made (`falco FoD 2.22 - 2026-12-18.gci`). The folder watch
 puts it on the card, so the next TM Sync has it. Built on Aitch's
 [tm_replay](https://github.com/AlexanderHarrison/tm_replay), the library Melee Improover uses
 (`native/slp-savestates`). Turn it off in the header or menu bar; Settings sets how many seconds

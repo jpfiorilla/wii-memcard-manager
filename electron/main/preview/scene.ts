@@ -1,5 +1,6 @@
 /** Turns savestate/replay poses into what the window draws: SVG outlines plus where each one goes. */
 import { animationName, characters, type ArtStore } from './art'
+import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
 
@@ -14,6 +15,7 @@ export type SceneSprite = {
   follower?: boolean
   /** Shield bubble: centre x, centre y, radius. */
   shield?: [number, number, number]
+  hitboxes?: Hitbox[]
 }
 export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
 export type Scene = {
@@ -112,6 +114,8 @@ export async function buildScene(
         const size = c.shieldSize * (((p.shield ?? FULL_SHIELD) / FULL_SHIELD) * 0.85 + 0.15)
         sprite.shield = [p.x + c.shieldOffset[0] * p.facing, p.y + c.shieldOffset[1], size]
       }
+      const hitboxes = hitboxesOf(p, startFacing)
+      if (hitboxes.length) sprite.hitboxes = hitboxes
       sprites.push(sprite)
     }
     const frame: SceneFrame = { sprites, percents: [Math.floor(f.hmn[0].percent), Math.floor(f.cpu[0].percent)] }

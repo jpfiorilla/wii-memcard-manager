@@ -9,9 +9,10 @@ import { Segmented } from "@/components/controls/Segmented";
 import { FOCUS_BLUE, RADIUS, SIZE, STAGE, picked } from "@/theme/tokens";
 import type { PlaylistView } from "./types";
 
-type CardView = "names" | "stills";
+type CardView = "list" | "grid";
 const VIEW_KEY = "card-view";
-const savedView = (): CardView => (localStorage.getItem(VIEW_KEY) === "stills" ? "stills" : "names");
+/** "stills" is what the grid was saved as up to 1.8.2. */
+const savedView = (): CardView => (["grid", "stills"].includes(localStorage.getItem(VIEW_KEY) ?? "") ? "grid" : "list");
 
 /** Keeps a passing pointer from setting off every still it crosses. */
 const HOVER_DELAY_MS = 120;
@@ -35,7 +36,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
   const [cardView, setCardView] = useState(savedView);
   const selectedRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const isStills = cardView === "stills";
+  const isGrid = cardView === "grid";
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path, cardView]);
@@ -67,7 +68,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
         onMenu(r, e);
       },
       style: r.path === menuPath ? { boxShadow: "inset 0 0 0 1.5px #8b7aad" } : undefined,
-      ...(isStills && {
+      ...(isGrid && {
         onMouseEnter: () => hover(r.path),
         onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(":focus-visible") && hover(r.path),
         onBlur: () => hover(null),
@@ -84,7 +85,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
       aria-label="Scenarios on the card"
       data-track-area="Scenarios on the card"
       data-track-view={`Scenarios on the card: ${cardView}`}
-      sx={{ flex: "none", width: isStills ? "clamp(420px, 38vw, 640px)" : 292, minHeight: 0, display: "flex", flexDirection: "column" }}
+      sx={{ flex: "none", width: isGrid ? "clamp(420px, 38vw, 640px)" : 292, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
       <Box sx={{ flex: "none", height: 42, display: "flex", alignItems: "flex-start", lineHeight: "34px" }}>
         <Typography component="h2" sx={{ fontSize: SIZE.body, lineHeight: "inherit", fontWeight: 600 }}>
@@ -102,8 +103,8 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
           value={cardView}
           onChange={show}
           options={[
-            { value: "names", label: "Names", icon: <FormatListBulletedIcon sx={{ fontSize: 20 }} /> },
-            { value: "stills", label: "Stills", icon: <GridViewIcon sx={{ fontSize: 18 }} /> },
+            { value: "list", label: "List", icon: <FormatListBulletedIcon sx={{ fontSize: 20 }} /> },
+            { value: "grid", label: "Grid", icon: <GridViewIcon sx={{ fontSize: 18 }} /> },
           ]}
         />
       </Box>
@@ -115,17 +116,17 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
           minHeight: 0,
           overflowY: "auto",
           // Picked and hovered backgrounds reach past the edges, so icons and stills line up with the heading.
-          mx: isStills ? "-5px" : "-10px",
-          display: isStills ? "grid" : "flex",
+          mx: isGrid ? "-5px" : "-10px",
+          display: isGrid ? "grid" : "flex",
           flexDirection: "column",
           gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
           alignContent: "start",
-          gap: isStills ? "4px" : 0,
+          gap: isGrid ? "4px" : 0,
         }}
       >
         {view.card.map((r) => {
           const isSelected = r.path === selected?.path;
-          return isStills ? (
+          return isGrid ? (
             <ButtonBase
               key={r.path}
               {...rowProps(r)}

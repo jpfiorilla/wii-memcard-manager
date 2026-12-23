@@ -55,7 +55,13 @@ export type Config = {
   /** Process anyway if the file stops growing this long without a game end (disconnects, crashes). */
   stalledSeconds: number;
   pollSeconds: number;
+  /** Which round of defaults this file has had, so a changed default is carried over only once. */
+  defaultsVersion?: number;
 };
+
+const DEFAULTS_VERSION = 2;
+/** What `savestates.frames` was before version 2. New files got it written in, so it says nothing about a choice. */
+const OLD_SAVESTATE_FRAMES = 360;
 
 export const DEFAULT_CONFIG: Config = {
   enabled: true,
@@ -63,11 +69,12 @@ export const DEFAULT_CONFIG: Config = {
   outputDir: "~/Slippi/Clips",
   me: { characters: [], nametags: [], connectCodes: [], ports: [] },
   rules: [{ name: "kill combo", minHits: 2, requireKill: true, strict: true }],
-  savestates: { enabled: true, button: "dpad-down", frames: 360, slots: 2 },
+  savestates: { enabled: true, button: "dpad-down", frames: 420, slots: 2 },
   padding: { before: 120, after: 90 },
   settleSeconds: 5,
   stalledSeconds: 120,
   pollSeconds: 3,
+  defaultsVersion: DEFAULTS_VERSION,
 };
 
 /** The standalone slp-autoclip tool's config; read once to carry its settings over. */
@@ -92,7 +99,13 @@ export function loadConfig(file: string): Config {
     }
     writeRawConfig(file, { ...DEFAULT_CONFIG, ...seed, enabled: true });
   }
-  const raw = { ...DEFAULT_CONFIG, ...(JSON.parse(fs.readFileSync(file, "utf8")) as Partial<Config>) };
+  const saved = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<Config>;
+  if ((saved.defaultsVersion ?? 1) < DEFAULTS_VERSION) {
+    if (saved.savestates?.frames === OLD_SAVESTATE_FRAMES) saved.savestates.frames = DEFAULT_CONFIG.savestates.frames;
+    saved.defaultsVersion = DEFAULTS_VERSION;
+    writeRawConfig(file, saved);
+  }
+  const raw = { ...DEFAULT_CONFIG, ...saved };
   return {
     ...raw,
     me: { ...DEFAULT_CONFIG.me, ...raw.me },

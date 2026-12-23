@@ -28,7 +28,7 @@ clip rules, padding). Saving the file applies it, waiting for any game in progre
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
 **Auto-Improover (savestates on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
-TM-CE savestate of the 6 seconds before each press into your GCI folder (you as the human, your
+TM-CE savestate of the 7 seconds before each press into your GCI folder (you as the human, your
 opponent as the CPU replaying their inputs), named like `falco FoD 2.22` (opponent first, then stage and game clock), in a file ending in the day it was made (`falco FoD 2.22 - 2026.12.18.gci`). The folder watch
 puts it on the card, so the next TM Sync has it. Built on Aitch's
 [tm_replay](https://github.com/AlexanderHarrison/tm_replay), the library Melee Improover uses

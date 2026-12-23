@@ -65,7 +65,7 @@ next one. Re-running From replays doesn't bring them back.
 A wrong delete is easy to take back.
 
 ### 9. The window is too short
-**What happened:** Six seconds before the press doesn't include how the situation started.
+**What happened:** Seven seconds before the press doesn't include how the situation started.
 **They want:** Longer savestates from now on, and the recent ones redone.
 **Worked when:** They change the length in Settings (not a JSON file) and redo the games they care
 about.

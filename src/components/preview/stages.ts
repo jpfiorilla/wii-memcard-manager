@@ -54,7 +54,7 @@ export const STAGES: Record<number, StageShape> = {
   },
   // Dream Land
   28: {
-    colors: { sky: "#1e3d27", surface: "#397243", body: "#614326", platforms: "#aa8c6a" },
+    colors: { sky: "#22406e", surface: "#397243", body: "#614326", platforms: "#aa8c6a" },
     ground: "-76.5,-11 -77.25,0 77.25,0 76.5,-11 65.75,-36 -65.75,-36",
     platforms: [
       [-61.393, -31.725, 30.142],

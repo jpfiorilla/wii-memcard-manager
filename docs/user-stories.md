@@ -115,7 +115,7 @@ it right there, without changing what's in the player and without anything poppi
 **Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
 enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
 
-Each preview uses the real stage's colors, dimmed: blue sky and brick for Yoshi's Story, green and brown for Dream Land. They know the stage before reading the name.
+Each preview uses the real stage's colors, dimmed: blue sky and brick for Yoshi's Story, blue sky, grass and brown for Dream Land. They know the stage before reading the name.
 
 ### 17. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.

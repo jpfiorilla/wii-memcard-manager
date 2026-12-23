@@ -75,7 +75,7 @@ export function Player({ recording, isCovered, undoName, onMenu, onMove, onRenam
   return (
     <Box component="section" aria-label="Savestate" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
-        role="img"
+        role="group"
         onContextMenu={(e) => recording && onMenu(recording, e)}
         aria-label={recording ? `What happens in ${recording.name}` : "Nothing picked"}
         sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", borderRadius: "12px", bgcolor: STAGE, border: `1px solid ${LINE}` }}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box } from "@mui/material";
+import { Box, ButtonBase } from "@mui/material";
+import PauseIcon from "@mui/icons-material/Pause";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
 import { STAGES } from "./stages";
@@ -114,6 +115,7 @@ type SavestatePreviewProps = {
   scene: Scene;
   /** "still" is a list thumbnail: just the first moment, no percents. */
   size: Size;
+  /** Holds it from outside, on top of the pause you get by clicking a large one. */
   isPaused?: boolean;
   /** Fades the picture back while something is shown on top of it. */
   isDimmed?: boolean;
@@ -126,7 +128,8 @@ type SavestatePreviewProps = {
 export function SavestatePreview({ scene, size, isPaused = false, isDimmed = false }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
-  const at = useLoop(isStill ? 1 : scene.frames.length, isPaused);
+  const [isHeld, setIsHeld] = useState(false);
+  const at = useLoop(isStill ? 1 : scene.frames.length, isPaused || isHeld);
   const frame = scene.frames[at];
   const camera = useMemo(() => cameraFor(isStill ? scene.frames.slice(0, 1) : scene.frames, aspect), [scene, aspect, isStill]);
   const stage = STAGES[scene.stage];
@@ -165,6 +168,17 @@ export function SavestatePreview({ scene, size, isPaused = false, isDimmed = fal
           <Percent ckind={scene.hmn} value={frame.percents[0]} color={YOU_TEXT} size={size} />
           <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} size={size} />
         </Box>
+      )}
+      {isLoop && size === "large" && (
+        <ButtonBase
+          disableRipple
+          aria-label={isHeld ? "Play" : "Pause"}
+          data-track="Pause or play preview"
+          onClick={() => setIsHeld((held) => !held)}
+          sx={{ position: "absolute", inset: 0, borderRadius: "11px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
+        >
+          {isHeld && !isDimmed && <PauseIcon data-testid="paused" sx={{ position: "absolute", top: 16, right: 18, fontSize: 28, color: "text.secondary" }} />}
+        </ButtonBase>
       )}
       {isLoop && (
         <Box sx={{ position: "absolute", left: 0, bottom: 0, height: 3, bgcolor: YOU }} style={{ width: `${((at + 1) / scene.frames.length) * 100}%` }} />

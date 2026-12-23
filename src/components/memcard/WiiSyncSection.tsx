@@ -29,8 +29,8 @@ export function WiiSyncSection() {
         : "Off";
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-      <Typography variant="subtitle2">Wii sync</Typography>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+      <Typography variant="subtitle2" component="h3">Wii sync</Typography>
       <Typography variant="body2" color={status?.error ? "error" : "text.secondary"}>
         {line}
       </Typography>

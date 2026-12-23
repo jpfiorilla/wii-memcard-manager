@@ -164,7 +164,7 @@ export function summarizePlaylists(
       id: matchupPlaylistId(ckind),
       name: characterName(ckind) ?? `Character ${ckind}`,
       group: 'matchup',
-      description: `${n} recording${n === 1 ? '' : 's'}`,
+      description: `${n} savestate${n === 1 ? '' : 's'}`,
       opponent: ckind,
       available: n,
       shuffles: false,

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import GridViewIcon from "@mui/icons-material/GridView";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import { StillPreview } from "@/components/preview/StillPreview";
 import type { CardRecording } from "@/vite-env";
-import { FOCUS, PICKED, RAISED, RAISED_ON, STAGE } from "./styles";
+import { Segmented } from "@/components/controls/Segmented";
+import { FOCUS_BLUE, RADIUS, SIZE, STAGE, picked } from "@/theme/tokens";
 import type { PlaylistView } from "./types";
 
 type CardView = "names" | "stills";
@@ -14,20 +15,6 @@ const savedView = (): CardView => (localStorage.getItem(VIEW_KEY) === "stills" ?
 
 /** Keeps a passing pointer from setting off every still it crosses. */
 const HOVER_DELAY_MS = 120;
-function ViewButton({ label, isOn, onClick, children }: { label: string; isOn: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <Tooltip title={label}>
-      <ButtonBase
-        aria-label={label}
-        aria-pressed={isOn}
-        onClick={onClick}
-        sx={{ width: 36, height: 28, borderRadius: "6px", bgcolor: isOn ? RAISED_ON : "transparent", color: isOn ? "#fff" : "text.secondary", ...FOCUS }}
-      >
-        {children}
-      </ButtonBase>
-    </Tooltip>
-  );
-}
 
 const nameSx = { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 
@@ -97,27 +84,28 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
       aria-label="On the card"
       data-track-area="On the card"
       data-track-view={`On the card: ${cardView}`}
-      sx={{ flex: "none", width: isStills ? "clamp(364px, 38vw, 640px)" : 270, minHeight: 0, display: "flex", flexDirection: "column" }}
+      sx={{ flex: "none", width: isStills ? "clamp(420px, 38vw, 640px)" : 270, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
-      <Box sx={{ flex: "none", height: 38, display: "flex", alignItems: "flex-start", pl: "10px", lineHeight: "32px" }}>
-        <Typography component="h2" sx={{ fontSize: 14, lineHeight: "inherit", fontWeight: 600 }}>
+      <Box sx={{ flex: "none", height: 42, display: "flex", alignItems: "flex-start", lineHeight: "34px" }}>
+        <Typography component="h2" sx={{ fontSize: SIZE.body, lineHeight: "inherit", fontWeight: 600 }}>
           On the card
         </Typography>
-        <Box sx={{ flex: 1, pl: "10px" }}>
+        <Box sx={{ flex: 1, pl: "8px" }}>
           <Tooltip describeChild title={about}>
-            <Box component="span" sx={{ fontSize: 13, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
+            <Box component="span" sx={{ fontSize: SIZE.small, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
               {view.card.length}/{view.cap}
             </Box>
           </Tooltip>
         </Box>
-        <Box role="group" aria-label="Show as" sx={{ display: "flex", p: "2px", borderRadius: "8px", bgcolor: RAISED }}>
-          <ViewButton label="Names" isOn={!isStills} onClick={() => show("names")}>
-            <FormatListBulletedIcon sx={{ fontSize: 19 }} />
-          </ViewButton>
-          <ViewButton label="Stills" isOn={isStills} onClick={() => show("stills")}>
-            <GridViewIcon sx={{ fontSize: 18 }} />
-          </ViewButton>
-        </Box>
+        <Segmented
+          label="Show as"
+          value={cardView}
+          onChange={show}
+          options={[
+            { value: "names", label: "Names", icon: <FormatListBulletedIcon sx={{ fontSize: 20 }} /> },
+            { value: "stills", label: "Stills", icon: <GridViewIcon sx={{ fontSize: 18 }} /> },
+          ]}
+        />
       </Box>
 
       <Box
@@ -126,13 +114,13 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
           flex: 1,
           minHeight: 0,
           overflowY: "auto",
-          scrollbarWidth: "thin",
-          scrollbarColor: "#4a3f63 transparent",
+          // Picked and hovered backgrounds reach past the edges, so icons and stills line up with the heading.
+          mx: isStills ? "-5px" : "-10px",
           display: isStills ? "grid" : "flex",
           flexDirection: "column",
           gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
           alignContent: "start",
-          gap: isStills ? "6px" : 0,
+          gap: isStills ? "4px" : 0,
         }}
       >
         {view.card.map((r) => {
@@ -142,22 +130,21 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
               key={r.path}
               {...rowProps(r)}
               sx={{
-                p: "4px",
+                p: "5px",
                 minWidth: 0,
-                borderRadius: "9px",
-                bgcolor: isSelected ? "#a8206a" : "transparent",
-                color: isSelected ? "#fff" : "#ddd3f0",
+                borderRadius: RADIUS.control,
+                color: isSelected ? "text.primary" : "text.secondary",
                 display: "flex",
                 flexDirection: "column",
-                gap: "4px",
-                "&:hover": { bgcolor: isSelected ? "#a8206a" : "rgba(255, 255, 255, 0.06)" },
-                "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" },
+                gap: "5px",
+                ...picked(isSelected),
+                "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >
-              <Box sx={{ position: "relative", width: "100%", aspectRatio: "440 / 260", borderRadius: "6px", overflow: "hidden", bgcolor: STAGE }}>
+              <Box sx={{ position: "relative", width: "100%", aspectRatio: "440 / 260", borderRadius: RADIUS.small, overflow: "hidden", bgcolor: STAGE }}>
                 <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
               </Box>
-              <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: 13, lineHeight: "18px", fontWeight: 600, textAlign: "left" }}>
+              <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: SIZE.body, lineHeight: "18px", fontWeight: isSelected ? 500 : 400, textAlign: "left" }}>
                 {r.opponent !== null && <CharacterIcon ckind={r.opponent} size={16} />}
                 <Box component="span" sx={nameSx}>
                   {r.name}
@@ -174,15 +161,14 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
                 minHeight: 20,
                 maxHeight: 28,
                 px: "10px",
-                gap: "9px",
-                borderRadius: "6px",
+                gap: "8px",
+                borderRadius: RADIUS.small,
                 textAlign: "left",
-                fontSize: 14.5,
+                fontSize: SIZE.body,
                 fontWeight: isSelected ? 600 : 400,
-                bgcolor: isSelected ? PICKED : "transparent",
-                color: isSelected ? "#fff" : "#ddd3f0",
-                "&:hover": { bgcolor: isSelected ? PICKED : "rgba(255, 255, 255, 0.06)" },
-                "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" },
+                color: isSelected ? "text.primary" : "text.secondary",
+                ...picked(isSelected),
+                "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >
               {r.opponent !== null ? <CharacterIcon ckind={r.opponent} size={18} /> : <Box sx={{ width: 18, flex: "none" }} />}

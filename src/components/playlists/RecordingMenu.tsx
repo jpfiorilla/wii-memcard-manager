@@ -1,7 +1,6 @@
 import { Menu, MenuItem } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import type { CardRecording } from "@/vite-env";
-import { MENU_PAPER } from "./styles";
 
 export type MenuTarget = { recording: CardRecording; x: number; y: number };
 
@@ -26,7 +25,7 @@ export function RecordingMenu({ target, onClose, onDelete }: RecordingMenuProps)
         e.preventDefault();
         onClose();
       }}
-      slotProps={{ paper: { sx: { ...MENU_PAPER, minWidth: 140 } }, list: { "aria-label": target.recording.name } }}
+      slotProps={{ paper: { sx: { minWidth: 140 } }, list: { "aria-label": target.recording.name } }}
     >
       <MenuItem
         data-track="Right-click menu > Delete"
@@ -35,7 +34,6 @@ export function RecordingMenu({ target, onClose, onDelete }: RecordingMenuProps)
           onClose();
           onDelete(target.recording);
         }}
-        sx={{ fontSize: 14, minHeight: 38, gap: "8px" }}
       >
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
         Delete

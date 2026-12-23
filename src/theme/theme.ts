@@ -1,220 +1,113 @@
-import { createTheme } from '@mui/material/styles'
+import { createTheme } from "@mui/material/styles";
+import { CONTROL, FIELD, FOCUS_BLUE, HOVER, LINE, PINK, PINK_TEXT, QUIET, RADIUS, RAISED, SIZE, SURFACE, TEXT, VOID } from "./tokens";
 
-/**
- * Final Destination in-battle look: obsidian void, indigo base, purple/blue nebula,
- * hot magenta rim light, lavender accents (Fox jacket), star sparkles + grid floor.
- */
-const obsidian = '#000000'
-const indigoVoid = '#0d0221'
-const nebulaPurple = 'rgba(75, 0, 130, 0.42)'
-const nebulaBlue = 'rgba(0, 0, 255, 0.18)'
-const nebulaViolet = 'rgba(138, 43, 226, 0.15)'
+const SWITCH = { width: 34, height: 20, thumb: 14, inset: 3 };
 
-const platformNearBlack = '#0a0a0c'
-const platformLift = '#121018'
-
-const hotMagenta = '#ff1493'
-const hotMagentaDeep = '#c71585'
-const hotMagentaGlow = '#ff00ff'
-
-const lavender = '#b19cd9'
-const lavenderDeep = '#8b7aad'
-const lavenderMist = '#d4c4f0'
-
-const starWhite = 'rgba(255, 255, 255, 0.55)'
-const starBlue = 'rgba(160, 220, 255, 0.65)'
-
-const textPrimary = '#faf8ff'
-const textSecondary = '#c8b8e8'
-
-export const ssbmTheme = createTheme({
+/** Makes MUI's dialogs, menus, fields and tooltips match the main screen (tokens.ts). */
+export const theme = createTheme({
   palette: {
-    mode: 'dark',
-    primary: {
-      main: hotMagenta,
-      light: '#ff6eb5',
-      dark: hotMagentaDeep,
-      contrastText: '#0a0206',
-    },
-    secondary: {
-      main: lavender,
-      light: lavenderMist,
-      dark: lavenderDeep,
-      contrastText: '#0f0818',
-    },
-    background: {
-      default: indigoVoid,
-      paper: platformNearBlack,
-    },
-    text: {
-      primary: textPrimary,
-      secondary: textSecondary,
-      disabled: 'rgba(200, 190, 230, 0.35)',
-    },
-    divider: 'rgba(177, 156, 217, 0.2)',
-    success: { main: '#6ee7b3' },
-    warning: { main: '#fbbf77' },
-    error: { main: '#ff6b8a' },
-    info: { main: '#7dd3fc' },
+    mode: "dark",
+    primary: { main: PINK, light: PINK_TEXT, contrastText: "#1a0310" },
+    background: { default: VOID, paper: SURFACE },
+    text: { primary: TEXT, secondary: QUIET },
+    divider: LINE,
+    success: { main: "#6ee7b3" },
+    warning: { main: "#fbbf77" },
+    error: { main: "#ff7d92" },
+    info: { main: FOCUS_BLUE },
   },
   typography: {
-    fontFamily: '"DM Sans", "Roboto", "Helvetica", "Arial", sans-serif',
-    htmlFontSize: 17,
-    h5: { fontSize: '1.65rem', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.25 },
-    h6: { fontSize: '1.3rem', fontWeight: 600, lineHeight: 1.3 },
-    subtitle1: { fontSize: '1.08rem', fontWeight: 600, letterSpacing: '0.02em', lineHeight: 1.4 },
-    subtitle2: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
-    body1: { fontSize: '1.05rem', lineHeight: 1.55 },
-    body2: { fontSize: '0.98rem', lineHeight: 1.55 },
-    caption: { fontSize: '0.88rem', letterSpacing: '0.04em', lineHeight: 1.45 },
-    overline: { fontSize: '0.82rem' },
-    button: { fontSize: '0.95rem', fontWeight: 600, letterSpacing: 0, textTransform: 'none' },
+    fontFamily: '"DM Sans", system-ui, sans-serif',
+    fontSize: SIZE.body,
+    h6: { fontSize: SIZE.title, fontWeight: 700, lineHeight: 1.3, letterSpacing: "-0.01em" },
+    subtitle2: { fontSize: SIZE.body, fontWeight: 600, lineHeight: 1.45 },
+    body1: { fontSize: SIZE.body, lineHeight: 1.45 },
+    body2: { fontSize: SIZE.body, lineHeight: 1.45 },
+    caption: { fontSize: SIZE.small, lineHeight: 1.45 },
+    button: { fontSize: SIZE.body, fontWeight: 600, textTransform: "none" },
   },
-  shape: { borderRadius: 8 },
+  shape: { borderRadius: 10 },
   components: {
     MuiCssBaseline: {
+      styleOverrides: { "*": { scrollbarWidth: "thin", scrollbarColor: "#4a3f63 transparent" } },
+    },
+    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
+    MuiDialog: {
+      styleOverrides: { paper: { borderRadius: RADIUS.panel, border: `1px solid ${LINE}`, boxShadow: "0 24px 64px #05010d" } },
+    },
+    MuiBackdrop: { styleOverrides: { root: { "&:not(.MuiBackdrop-invisible)": { backgroundColor: "rgba(7, 1, 18, 0.72)" } } } },
+    MuiDialogTitle: { styleOverrides: { root: { padding: "18px 24px 14px" } } },
+    MuiDialogContent: { styleOverrides: { root: { padding: "16px 24px" }, dividers: { borderColor: LINE } } },
+    MuiDialogActions: { styleOverrides: { root: { padding: "14px 24px" } } },
+    MuiMenu: {
       styleOverrides: {
-        html: {
-          fontSize: '106.25%',
-        },
-        body: {
-          backgroundColor: obsidian,
-          backgroundImage: [
-            // Sparkles — white + ice blue
-            `radial-gradient(1.5px 1.5px at 7% 14%, ${starWhite}, transparent)`,
-            `radial-gradient(1px 1px at 19% 38%, ${starBlue}, transparent)`,
-            `radial-gradient(1px 1px at 33% 9%, ${starWhite}, transparent)`,
-            `radial-gradient(1.5px 1.5px at 52% 24%, ${starBlue}, transparent)`,
-            `radial-gradient(1px 1px at 71% 16%, ${starWhite}, transparent)`,
-            `radial-gradient(1px 1px at 86% 36%, ${starBlue}, transparent)`,
-            `radial-gradient(1px 1px at 12% 58%, ${starWhite}, transparent)`,
-            `radial-gradient(1.5px 1.5px at 44% 72%, ${starBlue}, transparent)`,
-            `radial-gradient(1px 1px at 68% 88%, ${starWhite}, transparent)`,
-            `radial-gradient(1px 1px at 91% 62%, ${starBlue}, transparent)`,
-            // Nebula swirls — deep purple + royal blue
-            `radial-gradient(ellipse 65% 45% at 28% 42%, ${nebulaPurple}, transparent 58%)`,
-            `radial-gradient(ellipse 55% 40% at 82% 28%, ${nebulaBlue}, transparent 52%)`,
-            `radial-gradient(ellipse 50% 55% at 65% 78%, ${nebulaViolet}, transparent 55%)`,
-            `radial-gradient(ellipse 40% 35% at 8% 82%, rgba(75, 0, 130, 0.2), transparent 50%)`,
-            // Cold void: black into indigo
-            `linear-gradient(188deg, ${indigoVoid} 0%, ${obsidian} 42%, #060214 100%)`,
-          ].join(', '),
-          backgroundAttachment: 'fixed',
-          minHeight: '100vh',
-        },
+        paper: { backgroundColor: RAISED, borderRadius: RADIUS.control, boxShadow: "0 16px 40px #05010d" },
       },
     },
-    MuiPaper: {
-      styleOverrides: {
-        root: {
-          position: 'relative',
-          backgroundColor: platformLift,
-          backgroundImage: [
-            // Subtle stage grid / honeycomb feel
-            `linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px)`,
-            `linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px)`,
-            `linear-gradient(165deg, ${platformNearBlack} 0%, ${platformLift} 55%, #0e0c14 100%)`,
-          ].join(', '),
-          backgroundSize: '20px 20px, 20px 20px, auto',
-          border: '1px solid rgba(255, 20, 147, 0.35)',
-          boxShadow: `
-            0 0 0 1px rgba(177, 156, 217, 0.12) inset,
-            0 0 24px rgba(255, 20, 147, 0.12),
-            0 0 48px rgba(75, 0, 130, 0.15),
-            0 12px 48px rgba(0, 0, 0, 0.85)
-          `,
-        },
-      },
+    MuiMenuItem: {
+      styleOverrides: { root: { fontSize: SIZE.body, minHeight: 36, gap: 8, "&:hover": { backgroundColor: HOVER } } },
     },
     MuiButton: {
+      defaultProps: { disableElevation: true },
       styleOverrides: {
+        root: {
+          height: CONTROL,
+          padding: "0 16px",
+          borderRadius: RADIUS.control,
+          "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: 1 },
+        },
         containedPrimary: {
-          background: `linear-gradient(175deg, #ff4db8 0%, ${hotMagenta} 38%, ${hotMagentaDeep} 100%)`,
-          color: '#0a0206',
-          fontWeight: 700,
-          textShadow: `0 0 14px rgba(255, 105, 200, 0.75)`,
-          boxShadow: `
-            0 0 0 1px rgba(255, 105, 200, 0.65),
-            0 0 8px ${hotMagentaGlow},
-            0 0 28px rgba(255, 20, 147, 0.55),
-            0 4px 20px rgba(0, 0, 0, 0.6)
-          `,
-          '&:hover': {
-            background: `linear-gradient(175deg, #ff7ec8 0%, #ff4db8 45%, ${hotMagenta} 100%)`,
-            boxShadow: `
-              0 0 0 1px rgba(255, 180, 230, 0.85),
-              0 0 12px ${hotMagentaGlow},
-              0 0 36px rgba(255, 20, 147, 0.65),
-              0 6px 24px rgba(0, 0, 0, 0.55)
-            `,
-          },
-          '&.Mui-disabled': {
-            opacity: 1,
-            color: '#f0e8ff',
-            background: 'linear-gradient(180deg, #4d3d4a 0%, #352830 100%)',
-            textShadow: 'none',
-            boxShadow: 'inset 0 0 0 1px rgba(177, 156, 217, 0.35)',
-          },
+          "&:hover": { backgroundColor: PINK_TEXT },
+          "&.Mui-disabled": { backgroundColor: RAISED, color: QUIET, opacity: 0.7 },
         },
-        containedSecondary: {
-          background: `linear-gradient(180deg, ${lavenderMist} 0%, ${lavender} 42%, ${lavenderDeep} 100%)`,
-          color: '#120818',
-          fontWeight: 700,
-          textShadow: '0 0 10px rgba(255, 255, 255, 0.35)',
-          boxShadow: `
-            0 0 0 1px rgba(255, 255, 255, 0.25),
-            0 0 20px rgba(177, 156, 217, 0.35),
-            0 4px 16px rgba(0, 0, 0, 0.5)
-          `,
-          '&:hover': {
-            background: `linear-gradient(180deg, #ece4ff 0%, ${lavenderMist} 50%, ${lavender} 100%)`,
-            boxShadow: `
-              0 0 0 1px rgba(255, 255, 255, 0.4),
-              0 0 28px rgba(177, 156, 217, 0.5)
-            `,
-          },
-        },
-        outlined: {
-          borderColor: 'rgba(177, 156, 217, 0.45)',
-          color: textSecondary,
-          backgroundColor: 'rgba(13, 2, 33, 0.45)',
-          '&:hover': {
-            borderColor: 'rgba(255, 20, 147, 0.65)',
-            backgroundColor: 'rgba(255, 20, 147, 0.08)',
-            color: textPrimary,
-            boxShadow: '0 0 20px rgba(255, 20, 147, 0.15)',
-          },
-        },
-        text: {
-          color: textSecondary,
-          '&:hover': {
-            color: lavenderMist,
-            backgroundColor: 'rgba(177, 156, 217, 0.08)',
-          },
-        },
+        outlined: { borderColor: LINE, color: TEXT, "&:hover": { borderColor: LINE, backgroundColor: HOVER } },
+        text: { "&:hover": { backgroundColor: HOVER } },
+        textPrimary: { color: QUIET },
       },
     },
-    MuiDivider: {
+    MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderColor: 'rgba(177, 156, 217, 0.22)',
+          height: CONTROL,
+          backgroundColor: FIELD,
+          "&:hover:not(.Mui-focused):not(.Mui-error) .MuiOutlinedInput-notchedOutline": { borderColor: "#5a4b80" },
+          "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": { borderColor: FOCUS_BLUE },
         },
+        input: { padding: "0 12px" },
+        notchedOutline: { borderColor: LINE },
       },
     },
-    MuiChip: {
+    MuiSwitch: {
+      defaultProps: { disableRipple: true },
       styleOverrides: {
-        root: {
-          borderColor: 'rgba(177, 156, 217, 0.4)',
-          color: textSecondary,
-          backgroundColor: 'rgba(13, 2, 33, 0.65)',
-          fontFamily: 'inherit',
-          '&:hover': {
-            borderColor: 'rgba(255, 20, 147, 0.55)',
-            backgroundColor: 'rgba(255, 20, 147, 0.1)',
-            boxShadow: '0 0 16px rgba(255, 20, 147, 0.2)',
-          },
+        root: { width: SWITCH.width, height: SWITCH.height, padding: 0, flexShrink: 0 },
+        switchBase: {
+          padding: SWITCH.inset,
+          "&.Mui-checked": { transform: `translateX(${SWITCH.width - SWITCH.thumb - SWITCH.inset * 2}px)`, color: "#fff" },
+          "&.Mui-checked + .MuiSwitch-track": { backgroundColor: PINK, opacity: 1 },
+          "&.Mui-focusVisible + .MuiSwitch-track": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: 1 },
+        },
+        thumb: { width: SWITCH.thumb, height: SWITCH.thumb, boxShadow: "none", backgroundColor: "#fff" },
+        track: { borderRadius: SWITCH.height / 2, backgroundColor: "#4a3f63", opacity: 1 },
+      },
+    },
+    MuiTooltip: {
+      defaultProps: { enterDelay: 500, enterNextDelay: 200 },
+      styleOverrides: {
+        tooltip: {
+          backgroundColor: RAISED,
+          color: TEXT,
+          fontSize: SIZE.small,
+          fontWeight: 400,
+          lineHeight: 1.45,
+          padding: "7px 10px",
+          borderRadius: RADIUS.small,
+          boxShadow: "0 8px 24px #05010d",
         },
       },
     },
+    MuiLinearProgress: { styleOverrides: { root: { borderRadius: 2, backgroundColor: LINE } } },
+    MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS.control } } },
   },
-})
+});

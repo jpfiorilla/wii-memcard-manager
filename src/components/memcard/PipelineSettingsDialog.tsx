@@ -1,19 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  MenuItem,
-  Stack,
-  Switch,
-  TextField,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Switch, TextField } from "@mui/material";
+import { NumberField } from "@/components/controls/NumberField";
+import { SettingRow } from "@/components/controls/SettingRow";
 import type { PipelineSettingsState } from "@/types/memcard";
 import { CharacterIcon, characterLabel } from "./CharacterIcon";
 import { WiiSyncSection } from "./WiiSyncSection";
@@ -52,56 +40,41 @@ export function PipelineSettingsDialog({
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="settings-title">
       <DialogTitle id="settings-title">Settings</DialogTitle>
       <DialogContent dividers>
-        <Stack useFlexGap sx={{ gap: 2.5 }}>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           {recordingsFolder}
-          <Divider />
-          <Tooltip title="The most a playlist puts on the card." placement="right">
+          <Divider sx={{ my: "4px" }} />
+          <SettingRow label="Savestates on the card" about="The most a playlist puts on the card.">
+            <NumberField value={capDraft} min={1} max={60} onChange={setCapDraft} onBlur={commitCap} />
+          </SettingRow>
+          <SettingRow label="You play">
             <TextField
-              label="Recordings on the card"
-              type="number"
-              size="small"
-              value={capDraft}
-              onChange={(e) => setCapDraft(e.target.value)}
-              onBlur={commitCap}
-              inputProps={{ min: 1, max: 60 }}
-            />
-          </Tooltip>
-
-          <TextField
-            select
-            label="You play"
-            size="small"
-            value={pipeline.mainCharacter}
-            onChange={(e) => void updatePipeline({ mainCharacter: Number(e.target.value) })}
+              select
+              value={pipeline.mainCharacter}
+              onChange={(e) => void updatePipeline({ mainCharacter: Number(e.target.value) })}
+              SelectProps={{ SelectDisplayProps: { "aria-label": "You play" }, MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } } }}
+              sx={{ width: 180 }}
+            >
+              {CHARACTER_IDS.map((id) => (
+                <MenuItem key={id} value={id} data-track="Settings > You play: pick character" data-track-detail={characterLabel(id) ?? String(id)}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <CharacterIcon ckind={id} size={18} />
+                    {characterLabel(id)}
+                  </Box>
+                </MenuItem>
+              ))}
+            </TextField>
+          </SettingRow>
+          <SettingRow
+            label="File older savestates by opponent"
+            about="Savestates that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."
           >
-            {CHARACTER_IDS.map((id) => (
-              <MenuItem key={id} value={id} data-track="Settings > You play: pick character" data-track-detail={characterLabel(id) ?? String(id)}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <CharacterIcon ckind={id} size={18} />
-                  {characterLabel(id)}
-                </Box>
-              </MenuItem>
-            ))}
-          </TextField>
-
-          <Tooltip
-            title="Recordings that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."
-            placement="right"
-          >
-            <Box component="label" sx={{ display: "flex", alignItems: "center", gap: 1.5, cursor: "pointer" }}>
-              <Switch
-                checked={pipeline.autoOrganizeGcis}
-                onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })}
-                size="small"
-              />
-              <Typography variant="body1">File older recordings by opponent</Typography>
-            </Box>
-          </Tooltip>
-          <Divider />
+            <Switch checked={pipeline.autoOrganizeGcis} onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })} />
+          </SettingRow>
+          <Divider sx={{ my: "4px" }} />
           <AutoImprooverSettings />
-          <Divider />
+          <Divider sx={{ my: "4px" }} />
           <WiiSyncSection />
-        </Stack>
+        </Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} variant="contained">

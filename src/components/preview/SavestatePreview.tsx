@@ -3,6 +3,7 @@ import { Box, ButtonBase } from "@mui/material";
 import PauseIcon from "@mui/icons-material/Pause";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
+import { PINK, PINK_TEXT, RADIUS, SIZE } from "@/theme/tokens";
 import { STAGES, type StageShape } from "./stages";
 
 /** Shape until the container has been measured. */
@@ -19,9 +20,7 @@ const STILL_HOLD_START_MS = 100;
 /** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
 const STILL_EASE = 20;
 
-const YOU = "#ff3d9a";
-/** A lighter pink, readable as text. */
-const YOU_TEXT = "#ff6eb5";
+const YOU = PINK;
 const THEM = "#7cc4ff";
 const OUTLINE = "#0b0716";
 
@@ -109,11 +108,23 @@ function useAspect() {
   return [ref, aspect] as const;
 }
 
+/** Sits over any stage, whatever color it is there. */
+const ON_STAGE = { height: 40, borderRadius: RADIUS.control, bgcolor: "rgba(13, 2, 33, 0.72)" };
+
+/** How far through the clip it is. */
+function Progress({ done }: { done: number }) {
+  return (
+    <Box sx={{ width: "100%", height: 3, borderRadius: 2, overflow: "hidden", bgcolor: "rgba(255, 255, 255, 0.18)" }}>
+      <Box sx={{ height: "100%", borderRadius: 2, bgcolor: "text.secondary" }} style={{ width: `${done * 100}%` }} />
+    </Box>
+  );
+}
+
 function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: "9px" }}>
-      <CharacterIcon ckind={ckind} size={30} />
-      <Box component="span" sx={{ color, fontSize: "26px", lineHeight: 1.2, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+    <Box sx={{ ...ON_STAGE, pl: "8px", pr: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+      <CharacterIcon ckind={ckind} size={26} />
+      <Box component="span" sx={{ color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
         {value}%
       </Box>
     </Box>
@@ -123,6 +134,9 @@ function Percent({ ckind, value, color }: { ckind: number; value: number; color:
 /** How deep the surface goes, and the depth below which it's all body (so no surface shows down the sides). */
 const SURFACE_DEPTH = 3.5;
 const BODY_FROM = 8;
+
+/** Seven dashes that start and end on a whole one, whatever the platform's width. */
+const DASHES = { pathLength: 26, strokeDasharray: "2 2" };
 
 function Stage({ stage }: { stage: StageShape }) {
   const id = useId();
@@ -141,7 +155,7 @@ function Stage({ stage }: { stage: StageShape }) {
         <rect x={-200} y={-200} width={400} height={200 - BODY_FROM} />
       </g>
       {stage.platforms.map(([l, r, y]) => (
-        <line key={`${l}`} x1={l} x2={r} y1={y} y2={y} stroke={platforms} strokeWidth={1.2} strokeDasharray={stage.moving && y < 40 ? "2 2" : undefined} />
+        <line key={`${l}`} x1={l} x2={r} y1={y} y2={y} stroke={platforms} strokeWidth={1.2} {...(stage.moving && y < 40 && DASHES)} />
       ))}
     </>
   );
@@ -168,6 +182,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const camera = useMemo(() => (isStill ? easedFromStill : cameraFor)(scene.frames, aspect), [scene, aspect, isStill]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
+  const done = (at + 1) / scene.frames.length;
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} sx={{ position: "absolute", inset: 0, bgcolor: stage?.colors.sky }}>
@@ -191,8 +206,9 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
         </g>
       </svg>
       {!isStill && (
-        <Box sx={{ position: "absolute", left: 18, right: 18, bottom: 16, display: "flex", justifyContent: "space-between" }}>
-          <Percent ckind={scene.hmn} value={frame.percents[0]} color={YOU_TEXT} />
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "16px" }}>
+          <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
+          <Box sx={{ flex: 1 }}>{isLoop && <Progress done={done} />}</Box>
           <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
         </Box>
       )}
@@ -202,13 +218,19 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           aria-label={isHeld ? "Play" : "Pause"}
           data-track="Pause or play preview"
           onClick={() => setIsHeld((held) => !held)}
-          sx={{ position: "absolute", inset: 0, borderRadius: "11px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
+          sx={{ position: "absolute", inset: 0, borderRadius: "13px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
         >
-          {isHeld && <PauseIcon data-testid="paused" sx={{ position: "absolute", top: 16, right: 18, fontSize: 28, color: "text.secondary" }} />}
+          {isHeld && (
+            <Box data-testid="paused" sx={{ ...ON_STAGE, position: "absolute", top: 12, right: 12, width: 40, display: "grid", placeItems: "center" }}>
+              <PauseIcon sx={{ fontSize: 24 }} />
+            </Box>
+          )}
         </ButtonBase>
       )}
-      {isLoop && (
-        <Box sx={{ position: "absolute", left: 0, bottom: 0, height: isStill ? 2 : 3, bgcolor: YOU }} style={{ width: `${((at + 1) / scene.frames.length) * 100}%` }} />
+      {isLoop && isStill && (
+        <Box sx={{ position: "absolute", left: 6, right: 6, bottom: 6 }}>
+          <Progress done={done} />
+        </Box>
       )}
     </Box>
   );

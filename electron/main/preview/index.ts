@@ -11,6 +11,7 @@ import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
 import { readLedger } from '../clipper/ledger'
 import { ArtStore } from './art'
+import { readInputs } from './inputs'
 import { motionFromFrames, readReplayFrames, type Motion } from './motion'
 import { readSavestate, type Savestate } from './readSavestate'
 import { likelyReplays } from './likelyReplays'
@@ -92,7 +93,7 @@ async function preview(gciPath: string, still: boolean): Promise<PreviewResult> 
     const motion = still ? null : await findMotion(gci, resolved, save)
     const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu }]
     const base = { stage: save.stage, hmn: save.hmn[0].ckind, cpu: save.cpu[0].ckind }
-    const scene = await buildScene(base, frames, artStore())
+    const scene = await buildScene(base, frames, artStore(), motion && readInputs(gci))
     if (!still) track('view', motion ? 'Savestate preview: loop' : 'Savestate preview: still')
     return { ok: true, scene }
   } catch (e) {

@@ -1,9 +1,8 @@
 #!/bin/bash
-# Tags a release from GitHub's main, but only if it is releasable, then waits for the release
-# to be published and installs it with install-release.sh.
+# Tags a release from GitHub's main, but only if it is releasable, then gets it onto this Mac
+# with finish-release.sh.
 #   bash scripts/release.sh "what changed"
 set -euo pipefail
-REPO=jpfiorilla/wii-memcard-manager
 cd "$(dirname "$0")/.."
 git fetch -q origin main --tags
 SHA=$(git rev-parse origin/main)
@@ -19,11 +18,5 @@ if git ls-remote --exit-code --tags origin "refs/tags/v$APP" >/dev/null; then
 fi
 git tag -a "v$APP" "$SHA" -m "v$APP: ${1:-release}"
 git push origin "v$APP"
-URL="https://github.com/$REPO/releases/download/v$APP/Wii.Memcard.Manager_$APP.zip"
-echo "tagged v$APP at ${SHA:0:7}; waiting for the release build (about 5 minutes)"
-for i in $(seq 1 60); do
-  curl -fsIL -o /dev/null "$URL" && break
-  [ "$i" = 60 ] && { echo "NOT INSTALLED: the release never published; check GitHub Actions. Your app was not touched."; exit 1; }
-  sleep 20
-done
-bash scripts/install-release.sh "$APP"
+echo "$(date +%H:%M) tagged v$APP at ${SHA:0:7}. GitHub builds it; this says what it's doing."
+exec bash scripts/finish-release.sh "$APP"

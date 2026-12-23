@@ -1,6 +1,6 @@
 import { Box, ButtonBase, Switch, Tooltip, Typography } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
-import TuneIcon from "@mui/icons-material/Tune";
+import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { CONTROL, FOCUS, HOVER, RADIUS, SIZE } from "@/theme/tokens";
 
 const quiet = { height: CONTROL, display: "flex", alignItems: "center", borderRadius: RADIUS.control, fontSize: SIZE.body, color: "text.secondary", "&:hover": { bgcolor: HOVER }, ...FOCUS };
@@ -48,7 +48,7 @@ export function AppHeader({ savestates, onSavestatesChange, onOpenSettings, onFr
       )}
       <Tooltip title="Settings">
         <ButtonBase aria-label="Settings" onClick={onOpenSettings} sx={{ ...quiet, width: CONTROL, mr: "-10px" }}>
-          <TuneIcon sx={{ fontSize: 20 }} />
+          <SettingsOutlinedIcon sx={{ fontSize: 20 }} />
         </ButtonBase>
       </Tooltip>
     </Box>

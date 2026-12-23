@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Box, Button, Paper, Skeleton, Typography } from "@mui/material";
-import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import { Box, Skeleton } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { usePlaylists } from "@/hooks/usePlaylists";
@@ -13,8 +12,8 @@ import { AppHeader } from "@/components/playlists/AppHeader";
 import { PlaylistBar } from "@/components/playlists/PlaylistBar";
 import { CardScreen } from "@/components/playlists/CardScreen";
 import { RecordingsFolderSection } from "@/components/memcard/RecordingsFolderSection";
+import { Welcome } from "@/components/welcome/Welcome";
 import { PlaylistDialog } from "@/components/playlists/PlaylistDialog";
-import { RADIUS } from "@/theme/tokens";
 import type { CustomPlaylist } from "@/components/playlists/types";
 
 export default function App() {
@@ -29,6 +28,8 @@ export default function App() {
   const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null }>({ open: false, editing: null });
 
   const view = playlists.view;
+  // Undo delete lives on the main screen, so deleting the last scenario doesn't leave it.
+  const isEmpty = view !== null && view.recordingCount + view.archiveCount === 0 && !playlists.undoName;
   const openEdit = async (id: string) => {
     const s = await window.memcard.getUserSettings();
     const p = s.customPlaylists.find((c) => c.id === id);
@@ -42,7 +43,7 @@ export default function App() {
   return (
     <Box sx={{ height: "100vh", boxSizing: "border-box", overflow: "hidden", bgcolor: "background.default", px: "20px", pb: "20px", display: "flex", flexDirection: "column", fontSize: 14 }}>
       <AppHeader
-        savestates={clipper.state ? clipper.state.savestates : null}
+        savestates={clipper.state && view?.folder ? clipper.state.savestates : null}
         onSavestatesChange={(on) => void clipper.setSavestates(on)}
         onOpenSettings={() => setSettingsOpen(true)}
         onFromReplays={() => setFromReplaysOpen(true)}
@@ -75,21 +76,14 @@ export default function App() {
           <Skeleton variant="rounded" height="100%" />
         </Box>
       ) : !view.folder ? (
-        <Paper
-          elevation={0}
-          data-track-view="Setup: choose recordings folder"
-          sx={{ m: "auto", p: "24px", border: "1px solid", borderColor: "divider", borderRadius: RADIUS.panel, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px", maxWidth: 480 }}
-        >
-          <Typography variant="h6" component="h2">
-            Where do your scenarios go?
-          </Typography>
-          <Typography color="text.secondary">
-            Pick the folder TM:CE&apos;s .gci files land in, like one in Google Drive. Playlists choose which of them the Wii gets.
-          </Typography>
-          <Button variant="contained" startIcon={<FolderOpenIcon />} onClick={() => void pickFolder()}>
-            Choose folder
-          </Button>
-        </Paper>
+        <Welcome step="folder" clipper={clipper.state} onChooseFolder={() => void pickFolder()} />
+      ) : isEmpty ? (
+        <Welcome
+          step="first scenario"
+          clipper={clipper.state}
+          onFromReplays={() => setFromReplaysOpen(true)}
+          onAutoImproover={() => void clipper.setSavestates(true)}
+        />
       ) : (
         <>
           <PlaylistBar

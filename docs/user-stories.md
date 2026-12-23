@@ -76,6 +76,8 @@ about.
 **Worked when:** Choose the scenarios folder, put the SD card in once, done. Anything else it needs
 it asks for in the place they would look.
 
+With no folder or no scenarios yet, the window shows what the app is for in three pictures of one real moment (play, press D-pad down, practice it) and one button for the next step.
+
 ### 11. No Wi-Fi where the Wii is
 **What happened:** Playing at a friend's or a venue where the Wii can't reach the Mac.
 **They want:** The card on the SD card before they leave.

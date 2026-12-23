@@ -40,7 +40,7 @@ let endGame: (() => void) | null = null
 function setStatus(s: ClipperStatus) {
   if (s === status) return
   endGame?.()
-  endGame = s === 'recording' ? beginActivity('Saving the game from the Wii') : null
+  endGame = s === 'recording' ? beginActivity("Saving the game you're playing on the Wii") : null
   if (s === 'recording') track('flow', 'Game mirrored from the Wii')
   status = s
   events.emit('changed')
@@ -93,7 +93,7 @@ async function savestatesFor(replay: string) {
       console.warn(`[clipper] savestates: no GCI folder chosen in the app, skipping ${name}`)
       return
     }
-    const { results, skipped } = await during('Making savestates', () => makeSavestates(replay, gciFolder, current))
+    const { results, skipped } = await during('Making savestates from your last game', () => makeSavestates(replay, gciFolder, current))
     if (skipped) console.log(`[clipper] savestates: nothing from ${name} (${skipped})`)
     const made = results.filter((r) => r.file)
     for (const r of results) {

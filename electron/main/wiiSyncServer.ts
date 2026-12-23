@@ -132,7 +132,7 @@ export async function startWiiSyncServer(opts: WiiSyncServerOptions): Promise<Wi
 
   const server = http.createServer((req, res) => {
     // Until the whole card is across, or the Wii hangs up.
-    res.once('close', beginActivity('Talking to the Wii'))
+    res.once('close', beginActivity('Syncing the card with the Wii'))
     void (async () => {
       const url = (req.url ?? '/').split('?')[0]
       const remote = req.socket.remoteAddress

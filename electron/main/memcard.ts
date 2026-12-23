@@ -106,7 +106,7 @@ function scheduleAutoBatch(rootDir: string, { isRecheck = false } = {}) {
     const prev = batchBuildTimers.get(rootDir)
     if (prev) clearTimeout(prev)
     const ms = Math.max(500, s.gciBatchDebounceMs)
-    if (!isRecheck && !endWaiting.has(rootDir)) endWaiting.set(rootDir, beginActivity('Updating the card'))
+    if (!isRecheck && !endWaiting.has(rootDir)) endWaiting.set(rootDir, beginActivity('Updating the card with your changes'))
     batchBuildTimers.set(
       rootDir,
       setTimeout(() => {
@@ -128,7 +128,7 @@ async function runBatchAndNotify(rootDir: string) {
   if (s.gciFolder !== rootDir || !s.autoBuildRaw) return
 
   batchBuildRunning = true
-  const endActivity = beginActivity('Building the card')
+  const endActivity = beginActivity('Building the card from your playlist')
   const startedAt = Date.now()
   const watchdog = setInterval(() => {
     log.warn(`[batch] still running after ${Math.round((Date.now() - startedAt) / 1000)} s; current step: ${batchStep}`)
@@ -387,7 +387,7 @@ function reconfigureVolumeWatcher() {
         const latest = await readUserSettings()
         const volName = path.basename(info.mountPath)
         await notifySdVolumeMountedMacos(latest, volName)
-        await during('Copying to the SD card', () => processSdTransfersForSavesDir(info.savesDir, latest))
+        await during('Copying the card to the SD card', () => processSdTransfersForSavesDir(info.savesDir, latest))
       },
       onUnmount: (mountPath) => {
         broadcast('memcard:volume-unmounted', { mountPath })

@@ -31,7 +31,7 @@ type AppHeaderProps = {
 export function AppHeader({ savestates, onSavestatesChange, onOpenSettings, onFromReplays, batchLabel }: AppHeaderProps) {
   return (
     <Box component="header" sx={{ flex: "none", height: 56, display: "flex", alignItems: "center", gap: "4px" }}>
-      <Box sx={{ flex: 1, display: "flex", alignItems: "center", gap: "12px" }}>
+      <Box sx={{ flex: 1, display: "flex", alignItems: "center" }}>
         <Typography component="h1" sx={{ fontSize: SIZE.title, fontWeight: 700, letterSpacing: "-0.02em" }}>
           Wii Memcard Manager
         </Typography>

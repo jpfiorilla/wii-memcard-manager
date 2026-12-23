@@ -243,7 +243,7 @@ export function registerBatchSavestatesIpc(getConfig: () => Config | null) {
     if (!p.todo.length) return { ok: false, error: 'No new replays in that folder.' }
     writeSetup({ base: req.base, sub: req.sub, includeSubfolders: req.includeSubfolders })
     const params: RunParams = { folder: p.folder, gciFolder: p.gciFolder, todo: p.todo, config, redo: req.redo }
-    during('Making savestates', () => run(params)).catch((e) => {
+    during('Making savestates from your replays', () => run(params)).catch((e) => {
       console.error(`[savestates] batch failed: ${e instanceof Error ? e.message : String(e)}`)
       if (progress) {
         progress.running = false

@@ -4,20 +4,22 @@
 # moved aside (never deleted), and it is put back if anything fails after that.
 #   bash scripts/install-release.sh            # latest release
 #   bash scripts/install-release.sh 1.5.0      # a specific version
+#   bash scripts/install-release.sh 1.5.0 x.zip   # that version, from a zip built on this Mac
 set -euo pipefail
 REPO=jpfiorilla/wii-memcard-manager
 APP="/Applications/Wii Memcard Manager.app"
 VERSION="${1:-}"
+LOCAL_ZIP="${2:-}"
 if [ -z "$VERSION" ]; then
   VERSION=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)
   [ -n "$VERSION" ] || { echo "FAILED: could not find the latest release"; exit 1; }
 fi
 URL="https://github.com/$REPO/releases/download/v$VERSION/Wii.Memcard.Manager_$VERSION.zip"
 WORK=$(mktemp -d /tmp/wmm-install.XXXXXX)
-echo "installing $VERSION from $URL"
+echo "installing $VERSION from ${LOCAL_ZIP:-$URL}"
 
 # 1. Download and unpack. Nothing installed is touched yet.
-curl -fsSL -o "$WORK/app.zip" "$URL" || { echo "FAILED: $VERSION is not published (download failed). Your current app was not touched."; exit 1; }
+if [ -n "$LOCAL_ZIP" ]; then cp "$LOCAL_ZIP" "$WORK/app.zip"; else curl -fsSL -o "$WORK/app.zip" "$URL"; fi || { echo "FAILED: $VERSION is not published (download failed). Your current app was not touched."; exit 1; }
 ditto -x -k "$WORK/app.zip" "$WORK/unzipped"
 NEW="$WORK/unzipped/Wii Memcard Manager.app"
 [ -d "$NEW" ] || { echo "FAILED: the download has no app in it. Your current app was not touched."; exit 1; }

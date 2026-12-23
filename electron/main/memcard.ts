@@ -1,5 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { log } from './log'
+import { beginActivity, during } from './activity'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
@@ -89,7 +90,10 @@ function debouncedEmitFolder(rootDir: string, payload: MemcardFolderEvent) {
 }
 
 let loggedAutoBatchSkip = false
-function scheduleAutoBatch(rootDir: string) {
+/** Folders with a change the card doesn't have yet: busy from the change until the card is built. */
+const endWaiting = new Map<string, () => void>()
+
+function scheduleAutoBatch(rootDir: string, { isRecheck = false } = {}) {
   void (async () => {
     const s = await readUserSettings()
     if (!s.autoBuildRaw || s.gciFolder !== rootDir) {
@@ -102,11 +106,14 @@ function scheduleAutoBatch(rootDir: string) {
     const prev = batchBuildTimers.get(rootDir)
     if (prev) clearTimeout(prev)
     const ms = Math.max(500, s.gciBatchDebounceMs)
+    if (!isRecheck && !endWaiting.has(rootDir)) endWaiting.set(rootDir, beginActivity('Updating the card with your changes'))
     batchBuildTimers.set(
       rootDir,
       setTimeout(() => {
         batchBuildTimers.delete(rootDir)
-        void runBatchAndNotify(rootDir)
+        const end = endWaiting.get(rootDir)
+        endWaiting.delete(rootDir)
+        void runBatchAndNotify(rootDir).finally(() => end?.())
       }, ms),
     )
   })()
@@ -121,6 +128,7 @@ async function runBatchAndNotify(rootDir: string) {
   if (s.gciFolder !== rootDir || !s.autoBuildRaw) return
 
   batchBuildRunning = true
+  const endActivity = beginActivity('Building the card from your playlist')
   const startedAt = Date.now()
   const watchdog = setInterval(() => {
     log.warn(`[batch] still running after ${Math.round((Date.now() - startedAt) / 1000)} s; current step: ${batchStep}`)
@@ -144,6 +152,7 @@ async function runBatchAndNotify(rootDir: string) {
     log.error('[batch] build failed', e)
   } finally {
     clearInterval(watchdog)
+    endActivity()
     batchBuildRunning = false
     const hadPending = pendingBatchRoots.size > 0
     pendingBatchRoots.clear()
@@ -378,7 +387,7 @@ function reconfigureVolumeWatcher() {
         const latest = await readUserSettings()
         const volName = path.basename(info.mountPath)
         await notifySdVolumeMountedMacos(latest, volName)
-        await processSdTransfersForSavesDir(info.savesDir, latest)
+        await during('Copying the card to the SD card', () => processSdTransfersForSavesDir(info.savesDir, latest))
       },
       onUnmount: (mountPath) => {
         broadcast('memcard:volume-unmounted', { mountPath })
@@ -421,7 +430,7 @@ let recheckTimer: ReturnType<typeof setInterval> | null = null
 function ensurePeriodicRecheck() {
   if (recheckTimer) return
   recheckTimer = setInterval(() => {
-    for (const rootDir of watchers.keys()) scheduleAutoBatch(rootDir)
+    for (const rootDir of watchers.keys()) scheduleAutoBatch(rootDir, { isRecheck: true })
   }, RECHECK_MS)
 }
 
@@ -449,7 +458,7 @@ export async function resumeMemcardSession() {
   }
   reconfigureVolumeWatcher()
   await reconfigureWiiSync(broadcast)
-  await processPendingSdOnAllVolumes()
+  await during('Checking for an SD card', () => processPendingSdOnAllVolumes())
 }
 
 export async function backupRawBeforeWrite(

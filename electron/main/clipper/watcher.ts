@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Config } from "./config";
+import { beginActivity } from "../activity";
 import { analyzeGame, type GameResult } from "./detect";
 import { ProcessedLedger, describe, writeResult } from "./output";
 
@@ -62,6 +63,7 @@ export function watch(config: Config, onResult: (result: GameResult) => void): (
       const idle = (now() - t.lastChange) / 1000;
       if (idle < config.settleSeconds || (t.triedAtSize === st.size && idle < config.stalledSeconds)) continue;
 
+      const endActivity = beginActivity("Looking for kill combos in your last game");
       try {
         const result = analyzeGame(file, config);
         t.triedAtSize = st.size;
@@ -78,6 +80,8 @@ export function watch(config: Config, onResult: (result: GameResult) => void): (
           tracked.delete(file);
           ignored.add(file);
         }
+      } finally {
+        endActivity();
       }
     }
   };

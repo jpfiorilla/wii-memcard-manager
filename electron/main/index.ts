@@ -12,6 +12,7 @@ import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
+import { registerActivityIpc } from './activityIpc'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
 const require = createRequire(import.meta.url)
@@ -119,8 +120,9 @@ async function createWindow(startHidden = false) {
 
 installConsoleLogging()
 log.info(`--- Wii Memcard Manager ${app.getVersion()} starting (packaged=${app.isPackaged}) ---`)
-// Usage metrics wrap ipcMain.handle, so this must come before any handler is registered.
+// These wrap ipcMain.handle, so they must come before any handler is registered.
 instrumentIpc()
+registerActivityIpc()
 registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()

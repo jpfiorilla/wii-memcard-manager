@@ -92,6 +92,8 @@ it asks for in the place they would look.
 **Worked when:** A notification after the game names what was made, and they can
 play them in the app to see it caught the right moment.
 
+A spinner beside the title turns while the app is doing anything, and hovering it says what.
+
 ### 14. Coming back after a break
 **What happened:** They haven't played in a month and the folder has hundreds of recordings.
 **They want:** A card that reflects what they're working on now.

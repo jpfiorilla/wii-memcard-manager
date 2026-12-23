@@ -17,6 +17,7 @@
  * UDP discovery (port 8643): a datagram starting with "TMSYNC_DISCOVER" gets the
  * reply "TMSYNC_HERE 1 <httpPort>\n" so the Wii can find the Mac without a fixed IP.
  */
+import { beginActivity } from './activity'
 import http from 'node:http'
 import dgram from 'node:dgram'
 import fs from 'node:fs/promises'
@@ -130,6 +131,8 @@ export async function startWiiSyncServer(opts: WiiSyncServerOptions): Promise<Wi
   }
 
   const server = http.createServer((req, res) => {
+    // Until the whole card is across, or the Wii hangs up.
+    res.once('close', beginActivity('Syncing the card with the Wii'))
     void (async () => {
       const url = (req.url ?? '/').split('?')[0]
       const remote = req.socket.remoteAddress

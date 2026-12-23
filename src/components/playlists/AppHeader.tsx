@@ -1,6 +1,7 @@
 import { Box, ButtonBase, Switch, Tooltip, Typography } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
+import { BusySpinner } from "./BusySpinner";
 import { CONTROL, FOCUS, HOVER, RADIUS, SIZE } from "@/theme/tokens";
 
 const quiet = { height: CONTROL, display: "flex", alignItems: "center", borderRadius: RADIUS.control, fontSize: SIZE.body, color: "text.secondary", "&:hover": { bgcolor: HOVER }, ...FOCUS };
@@ -30,9 +31,12 @@ type AppHeaderProps = {
 export function AppHeader({ savestates, onSavestatesChange, onOpenSettings, onFromReplays, batchLabel }: AppHeaderProps) {
   return (
     <Box component="header" sx={{ flex: "none", height: 56, display: "flex", alignItems: "center", gap: "4px" }}>
-      <Typography component="h1" sx={{ flex: 1, fontSize: SIZE.title, fontWeight: 700, letterSpacing: "-0.02em" }}>
-        Wii Memcard Manager
-      </Typography>
+      <Box sx={{ flex: 1, display: "flex", alignItems: "center" }}>
+        <Typography component="h1" sx={{ fontSize: SIZE.title, fontWeight: 700, letterSpacing: "-0.02em" }}>
+          Wii Memcard Manager
+        </Typography>
+        <BusySpinner />
+      </Box>
       {savestates !== null && <AutoImprooverToggle on={savestates} onChange={onSavestatesChange} />}
       {savestates !== null && (
         <Tooltip describeChild title="Make savestates from a folder of replays you already have">

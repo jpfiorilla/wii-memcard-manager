@@ -18,6 +18,7 @@ import {
 } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { DpadDown } from "@/components/controls/DpadDown";
 import { FolderRow } from "@/components/controls/FolderRow";
 import { SettingRow } from "@/components/controls/SettingRow";
 import { RADIUS, picked } from "@/theme/tokens";
@@ -32,13 +33,17 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 const TIPS = {
   title:
-    "Goes through Slippi replays you already have and makes a savestate for every D-pad down press, the same as Auto-Improover does when a game ends on the Wii. They go in with your other savestates, dated by when the game was played.",
+    <>
+      Goes through Slippi replays you already have and makes a scenario for every <DpadDown /> press, the same as Auto-Improover does when a game ends on the Wii. They go in with your other scenarios, dated by when the game was played.
+    </>,
   base: "Your base replays folder: the one your tournaments and sets live under. The app remembers it. Pick a folder inside it below.",
   includeSubfolders: "Also go through every folder inside the one you picked, e.g. every set in a tournament.",
-  redo: "Go through games that were already turned into savestates too. Brings back savestates you deleted.",
+  redo: "Go through games that were already turned into scenarios too. Brings back scenarios you deleted.",
   notYours:
-    "Online games go by your connect code. Offline games go by your nametag, port or character from clip settings, then by who pressed D-pad down.",
-  done: "Already made into savestates, or a savestate from that game is already in your folder. Deleting a savestate doesn't undo that.",
+    <>
+      Online games go by your connect code. Offline games go by your nametag, port or character from clip settings, then by who pressed <DpadDown />.
+    </>,
+  done: "Already made into scenarios, or a scenario from that game is already in your folder. Deleting a scenario doesn't undo that.",
 };
 
 type SavestatesFromReplaysDialogProps = {
@@ -163,9 +168,9 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="sm" aria-labelledby="from-replays-title">
       <DialogTitle id="from-replays-title" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        Savestates from replays
+        Scenarios from replays
         <Tooltip title={TIPS.title}>
-          <InfoOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} aria-label="About savestates from replays" />
+          <InfoOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} aria-label="About scenarios from replays" />
         </Tooltip>
       </DialogTitle>
       <DialogContent dividers>
@@ -206,7 +211,7 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
             <LinearProgress
               variant="determinate"
               value={run.games ? (run.processed / run.games) * 100 : 100}
-              aria-label="Making savestates"
+              aria-label="Making scenarios"
             />
             <Typography variant="body2">
               {run.running
@@ -217,12 +222,12 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
             </Typography>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
               {run.made.length
-                ? `${plural(run.made.length, "savestate")} made from ${plural(run.gamesWithPresses, "game")}`
+                ? `${plural(run.made.length, "scenario")} made from ${plural(run.gamesWithPresses, "game")}`
                 : run.running
-                  ? "No savestates yet"
+                  ? "No scenarios yet"
                   : run.notYours.length === run.processed
                     ? "None of these games were yours"
-                    : "No D-pad down presses in these games"}
+                    : <>No <DpadDown /> presses in these games</>}
             </Typography>
             {run.made.length > 0 && (
               <Box component="ul" sx={{ m: 0, pl: 2.5, maxHeight: 180, overflowY: "auto", color: "text.secondary" }}>

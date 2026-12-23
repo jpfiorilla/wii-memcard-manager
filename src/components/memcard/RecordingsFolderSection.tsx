@@ -14,8 +14,8 @@ export function RecordingsFolderSection({ view, onChangeFolder, onIncludeArchive
   if (!view.folder) return null;
   return (
     <>
-      <FolderRow path={view.folder} detail={`${view.recordingCount} savestates`} changeLabel="Change folder" onChange={onChangeFolder} />
-      <SettingRow label={`Include archive${view.archiveCount ? ` (${view.archiveCount})` : ""}`} about="Playlists also use the savestates in the folder's archive.">
+      <FolderRow path={view.folder} detail={`${view.recordingCount} scenarios`} changeLabel="Change folder" onChange={onChangeFolder} />
+      <SettingRow label={`Include archive${view.archiveCount ? ` (${view.archiveCount})` : ""}`} about="Playlists also use the scenarios in the folder's archive.">
         <Switch checked={view.includeArchive} onChange={(_, v) => onIncludeArchive(v)} />
       </SettingRow>
     </>

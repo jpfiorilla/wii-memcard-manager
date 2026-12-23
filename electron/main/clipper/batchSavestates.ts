@@ -147,7 +147,7 @@ function gciNames(gciFolder: string): string[] {
 
 function blockerFor(config: Config | null, gciFolder: string | null): string | null {
   if (!config) return 'Clip settings could not be read (menu bar → Edit Clip Settings…).'
-  if (!gciFolder) return 'Choose your recordings folder first.'
+  if (!gciFolder) return 'Choose your scenarios folder first.'
   return null
 }
 
@@ -236,14 +236,14 @@ export function registerBatchSavestatesIpc(getConfig: () => Config | null) {
     return { total: p.total, done: p.done, todo: p.todo.length, blocker: p.blocker }
   })
   ipcMain.handle('savestates:run', async (_e, req: BatchRequest) => {
-    if (progress?.running) return { ok: false, error: 'Already making savestates.' }
+    if (progress?.running) return { ok: false, error: 'Already making scenarios.' }
     const config = getConfig()
     const p = await plan(req, config)
-    if (p.blocker || !config || !p.gciFolder) return { ok: false, error: p.blocker ?? 'Choose your recordings folder first.' }
+    if (p.blocker || !config || !p.gciFolder) return { ok: false, error: p.blocker ?? 'Choose your scenarios folder first.' }
     if (!p.todo.length) return { ok: false, error: 'No new replays in that folder.' }
     writeSetup({ base: req.base, sub: req.sub, includeSubfolders: req.includeSubfolders })
     const params: RunParams = { folder: p.folder, gciFolder: p.gciFolder, todo: p.todo, config, redo: req.redo }
-    during('Making savestates from your replays', () => run(params)).catch((e) => {
+    during('Making scenarios from your replays', () => run(params)).catch((e) => {
       console.error(`[savestates] batch failed: ${e instanceof Error ? e.message : String(e)}`)
       if (progress) {
         progress.running = false

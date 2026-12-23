@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSnackbar } from "notistack";
+import { DpadDown } from "@/components/controls/DpadDown";
 import type { SavestateBatchProgress } from "@/vite-env";
 
 /** Progress of "Savestates from replays", which keeps running when its dialog is closed. */
@@ -14,7 +15,7 @@ export function useSavestateBatch() {
       setProgress(p);
       if (wasRunning.current && !p.running) {
         const n = p.made.length;
-        enqueueSnackbar(n ? `${n} savestate${n === 1 ? "" : "s"} made from replays` : "No D-pad down presses in those replays", {
+        enqueueSnackbar(n ? `${n} scenario${n === 1 ? "" : "s"} made from replays` : <span>No <DpadDown /> presses in those replays</span>, {
           variant: n ? "success" : "info",
         });
       }

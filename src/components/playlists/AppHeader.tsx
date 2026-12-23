@@ -2,6 +2,7 @@ import { Box, ButtonBase, Switch, Tooltip, Typography } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { BusySpinner } from "./BusySpinner";
+import { DpadDown } from "@/components/controls/DpadDown";
 import { CONTROL, FOCUS, HOVER, RADIUS, SIZE } from "@/theme/tokens";
 
 const quiet = { height: CONTROL, display: "flex", alignItems: "center", borderRadius: RADIUS.control, fontSize: SIZE.body, color: "text.secondary", "&:hover": { bgcolor: HOVER }, ...FOCUS };
@@ -9,7 +10,14 @@ const quiet = { height: CONTROL, display: "flex", alignItems: "center", borderRa
 /** On/off switch for Auto-Improover (D-pad-down savestates): the switch that matters most, so it lives in the header. */
 function AutoImprooverToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   return (
-    <Tooltip describeChild title="Press D-pad down during a game on the Wii. When the game ends, a TM:CE savestate of the moments before each press goes in with your other savestates and onto the card. Set how far back in Settings.">
+    <Tooltip
+      describeChild
+      title={
+        <>
+          Press <DpadDown /> during a game on the Wii. When the game ends, the seconds before each press become a scenario and go on the card. Set how many seconds in Settings.
+        </>
+      }
+    >
       <Box component="label" sx={{ ...quiet, px: "12px", gap: "10px", color: "text.primary", fontWeight: 600, cursor: "pointer" }}>
         Auto-Improover
         <Switch checked={on} onChange={(_, v) => onChange(v)} inputProps={{ role: "switch", "aria-label": "Auto-Improover" }} />
@@ -39,7 +47,7 @@ export function AppHeader({ savestates, onSavestatesChange, onOpenSettings, onFr
       </Box>
       {savestates !== null && <AutoImprooverToggle on={savestates} onChange={onSavestatesChange} />}
       {savestates !== null && (
-        <Tooltip describeChild title="Make savestates from a folder of replays you already have">
+        <Tooltip describeChild title="Make scenarios from a folder of replays you already have">
           <ButtonBase
             data-track="Savestates from replays"
             onClick={onFromReplays}

@@ -99,7 +99,7 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
                 </ButtonBase>
               );
             })}
-            {choices.length === 0 && <Typography color="text.secondary">No savestates with a readable matchup yet</Typography>}
+            {choices.length === 0 && <Typography color="text.secondary">No scenarios with a readable matchup yet</Typography>}
           </Box>
         </Field>
 
@@ -124,7 +124,7 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
 
         <Typography color="text.secondary">
           {matchups.length === 0 ? "Any opponent: " : ""}
-          {available} savestate{available === 1 ? "" : "s"}
+          {available} scenario{available === 1 ? "" : "s"}
           {available > onCard ? `, ${order === "shuffle" ? "a random" : "the newest"} ${onCard} on the card` : available > 0 ? ", all on the card" : ""}
         </Typography>
       </DialogContent>

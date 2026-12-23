@@ -53,7 +53,7 @@ export function useAppSettings() {
     setGciFolder(p);
     const r = await window.memcard.startWatch(p);
     await window.memcard.mergeUserSettings({ gciFolder: p, folderWatchEnabled: Boolean(r?.ok) });
-    if (!r?.ok) enqueueSnackbar("Could not watch that folder for new recordings", { variant: "error" });
+    if (!r?.ok) enqueueSnackbar("Could not watch that folder for new scenarios", { variant: "error" });
   }, [gciFolder, enqueueSnackbar]);
 
   return { hydrated, gciFolder, pipeline, updatePipeline, pickGciFolder };

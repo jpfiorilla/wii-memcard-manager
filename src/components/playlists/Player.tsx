@@ -73,7 +73,7 @@ type PlayerProps = {
 /** The picked savestate, big, with everything you do to one right under it. */
 export function Player({ recording, isPaused, undoName, onMenu, onMove, onRename, onDelete, onUndo }: PlayerProps) {
   return (
-    <Box component="section" aria-label="Savestate" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
+    <Box component="section" aria-label="Scenario" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
         role="group"
         onContextMenu={(e) => recording && onMenu(recording, e)}

@@ -93,7 +93,7 @@ async function savestatesFor(replay: string) {
       console.warn(`[clipper] savestates: no GCI folder chosen in the app, skipping ${name}`)
       return
     }
-    const { results, skipped } = await during('Making savestates from your last game', () => makeSavestates(replay, gciFolder, current))
+    const { results, skipped } = await during('Making scenarios from your last game', () => makeSavestates(replay, gciFolder, current))
     if (skipped) console.log(`[clipper] savestates: nothing from ${name} (${skipped})`)
     const made = results.filter((r) => r.file)
     for (const r of results) {
@@ -103,7 +103,7 @@ async function savestatesFor(replay: string) {
     if (results.length) track('flow', 'D-pad down savestates generated', `${made.length} of ${results.length}`)
     if (made.length) {
       void showMemcardNotification(
-        `${made.length} savestate${made.length === 1 ? '' : 's'} saved`,
+        `${made.length} scenario${made.length === 1 ? '' : 's'} saved`,
         made.map((r) => r.name).join(', '),
       )
     }

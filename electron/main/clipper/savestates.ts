@@ -87,7 +87,7 @@ export type SavestateOutcome = {
 export async function makeSavestates(replay: string, gciFolder: string, config: Config): Promise<SavestateOutcome> {
   const s = config.savestates
   const helper = savestateHelperPath()
-  if (!fs.existsSync(helper)) throw new Error(`savestate helper missing at ${helper}`)
+  if (!fs.existsSync(helper)) throw new Error(`scenario maker missing at ${helper}`)
   const { players, startAt } = readReplay(replay, s.button)
   const me = identifyMe(players, config.me)
   if ('error' in me) {

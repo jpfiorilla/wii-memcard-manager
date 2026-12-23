@@ -56,7 +56,7 @@ export async function renameRecordingFile(file: string, rawName: string) {
   const snapshot = await snapshotRecording(file)
   const oldName = decodeTmceExportHeader(snapshot.data)?.name.trim() ?? ''
   const after = renameTmceRecording(snapshot.data, name)
-  if (!after) throw new Error("it isn't a TM:CE savestate")
+  if (!after) throw new Error("it isn't a TM:CE scenario")
   await writeKeepingDates(file, { ...snapshot, data: after })
 
   const stem = path.basename(file, path.extname(file))

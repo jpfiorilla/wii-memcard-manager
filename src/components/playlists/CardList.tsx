@@ -81,14 +81,14 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
   return (
     <Box
       component="aside"
-      aria-label="On the card"
-      data-track-area="On the card"
-      data-track-view={`On the card: ${cardView}`}
-      sx={{ flex: "none", width: isStills ? "clamp(420px, 38vw, 640px)" : 270, minHeight: 0, display: "flex", flexDirection: "column" }}
+      aria-label="Scenarios on the card"
+      data-track-area="Scenarios on the card"
+      data-track-view={`Scenarios on the card: ${cardView}`}
+      sx={{ flex: "none", width: isStills ? "clamp(420px, 38vw, 640px)" : 292, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
       <Box sx={{ flex: "none", height: 42, display: "flex", alignItems: "flex-start", lineHeight: "34px" }}>
         <Typography component="h2" sx={{ fontSize: SIZE.body, lineHeight: "inherit", fontWeight: 600 }}>
-          On the card
+          Scenarios on the card
         </Typography>
         <Box sx={{ flex: 1, pl: "8px" }}>
           <Tooltip describeChild title={about}>

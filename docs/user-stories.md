@@ -65,7 +65,7 @@ next one. Re-running From replays doesn't bring them back.
 A wrong delete is easy to take back.
 
 ### 9. The window is too short
-**What happened:** Six seconds before the press doesn't include how the situation started.
+**What happened:** Seven seconds before the press doesn't include how the situation started.
 **They want:** Longer savestates from now on, and the recent ones redone.
 **Worked when:** They change the length in Settings (not a JSON file) and redo the games they care
 about.
@@ -110,10 +110,12 @@ recordings folder on its own, somewhere they can still get them back from.
 what any of them are.
 **They want:** To see the situation without loading it on the Wii.
 **Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.
-If it came from a replay that's still on the Mac, the whole clip plays. Pointing at a name or a
-still pops up its clip beside the list, without changing what's in the player.
+If it came from a replay that's still on the Mac, the whole clip plays. Pointing at a still plays
+it right there, without changing what's in the player and without anything popping up over it.
 **Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
 enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
+
+Each preview uses the real stage's colors, dimmed: blue sky and brick for Yoshi's Story, blue sky, grass and brown for Dream Land. They know the stage before reading the name.
 
 ### 17. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.

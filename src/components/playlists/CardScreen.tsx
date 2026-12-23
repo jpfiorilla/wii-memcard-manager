@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box } from "@mui/material";
-import { CardList, type Peek } from "./CardList";
+import { CardList } from "./CardList";
 import { Player } from "./Player";
 import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
 import type { CardRecording } from "@/vite-env";
@@ -21,17 +21,17 @@ type CardScreenProps = {
 /** One savestate playing big beside everything on the card. */
 export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardScreenProps) {
   const [picked, setPicked] = useState<string | null>(null);
-  const [peek, setPeek] = useState<Peek | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const card = view.card;
   const at = Math.max(0, card.findIndex((r) => r.path === picked));
   const selected = card[at] ?? null;
   // The list can change under the pointer: a new playlist, or one deleted on the Wii.
-  const shownPeek = peek && peek.recording.path !== selected?.path && card.some((r) => r.path === peek.recording.path) ? peek : null;
+  const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
 
   const select = (path: string | null) => {
     setPicked(path);
-    setPeek(null);
+    setHovered(null);
   };
   const move = (by: 1 | -1) => card.length && select(card[(at + by + card.length) % card.length].path);
   /** Deleting the one in the player moves on to the next; deleting any other leaves the player alone. */
@@ -43,7 +43,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
   };
   const openMenu = (recording: CardRecording, e: React.MouseEvent) => {
     e.preventDefault();
-    setPeek(null);
+    setHovered(null);
     setMenu({ recording, x: e.clientX, y: e.clientY });
   };
   const rename = async (name: string) => {
@@ -74,10 +74,10 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
   });
 
   return (
-    <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "16px" }}>
+    <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        isCovered={shownPeek !== null}
+        isPaused={hoveredPath !== null}
         undoName={undoName}
         onMove={move}
         onRename={(name) => void rename(name)}
@@ -85,7 +85,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
         onMenu={openMenu}
         onUndo={() => void undo()}
       />
-      <CardList view={view} selected={selected} peek={shownPeek} onPeek={setPeek} onSelect={select} menuPath={menu?.recording.path ?? null} onMenu={openMenu} />
+      <CardList view={view} selected={selected} hoveredPath={hoveredPath} onHover={setHovered} onSelect={select} menuPath={menu?.recording.path ?? null} onMenu={openMenu} />
       <RecordingMenu target={menu} onClose={() => setMenu(null)} onDelete={remove} />
     </Box>
   );

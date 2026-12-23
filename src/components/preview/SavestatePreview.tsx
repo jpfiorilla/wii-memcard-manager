@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Box } from "@mui/material";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Box, ButtonBase } from "@mui/material";
+import PauseIcon from "@mui/icons-material/Pause";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
-import { STAGES } from "./stages";
+import { PINK, PINK_TEXT, RADIUS, SIZE } from "@/theme/tokens";
+import { STAGES, type StageShape } from "./stages";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -13,10 +15,12 @@ const FPS = 60;
 /** Hold the first and last moments so the loop reads as start → finish. */
 const HOLD_START_MS = 500;
 const HOLD_END_MS = 700;
+/** A still starts moving as soon as you point at it; its first moment was already on screen. */
+const STILL_HOLD_START_MS = 100;
+/** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
+const STILL_EASE = 20;
 
-const YOU = "#ff3d9a";
-/** A lighter pink, readable as text. */
-const YOU_TEXT = "#ff6eb5";
+const YOU = PINK;
 const THEM = "#7cc4ff";
 const OUTLINE = "#0b0716";
 
@@ -56,24 +60,36 @@ function cameraFor(frames: SceneFrame[], aspect: number): string[] {
   });
 }
 
+/** The clip's cameras, starting from how the still was framed. */
+function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
+  const [still] = cameraFor(frames.slice(0, 1), aspect);
+  const from = still.split(" ").map(Number);
+  return cameraFor(frames, aspect).map((camera, i) => {
+    if (i >= STILL_EASE) return camera;
+    const t = i / STILL_EASE;
+    const eased = t * t * (3 - 2 * t);
+    return camera.split(" ").map((to, k) => (from[k] + (Number(to) - from[k]) * eased).toFixed(2)).join(" ");
+  });
+}
+
 /** The frame to show now. Pausing holds it there; it carries on from the same frame afterwards. */
-function useLoop(count: number, isPaused: boolean) {
+function useLoop(count: number, isPaused: boolean, holdStartMs: number) {
   const [frame, setFrame] = useState(0);
   const elapsed = useRef(0);
   useEffect(() => {
     if (isPaused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const loopMs = HOLD_START_MS + (count / FPS) * 1000 + HOLD_END_MS;
+    const loopMs = holdStartMs + (count / FPS) * 1000 + HOLD_END_MS;
     const start = performance.now() - elapsed.current;
     let raf = 0;
     const tick = (now: number) => {
       elapsed.current = Math.max(0, now - start) % loopMs;
-      const at = Math.floor(((elapsed.current - HOLD_START_MS) / 1000) * FPS);
+      const at = Math.floor(((elapsed.current - holdStartMs) / 1000) * FPS);
       setFrame(Math.max(0, Math.min(count - 1, at)));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [count, isPaused]);
+  }, [count, isPaused, holdStartMs]);
   return frame;
 }
 
@@ -92,58 +108,87 @@ function useAspect() {
   return [ref, aspect] as const;
 }
 
-type Size = "still" | "small" | "large";
-const PERCENT = {
-  small: { icon: 22, font: 17, gap: "7px", side: 12, bottom: 10 },
-  large: { icon: 30, font: 26, gap: "9px", side: 18, bottom: 16 },
-};
+/** Sits over any stage, whatever color it is there. */
+const ON_STAGE = { height: 40, borderRadius: RADIUS.control, bgcolor: "rgba(13, 2, 33, 0.72)" };
 
-function Percent({ ckind, value, color, size }: { ckind: number; value: number; color: string; size: "small" | "large" }) {
-  const p = PERCENT[size];
+/** How far through the clip it is. */
+function Progress({ done }: { done: number }) {
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: p.gap }}>
-      <CharacterIcon ckind={ckind} size={p.icon} />
-      <Box component="span" sx={{ color, fontSize: `${p.font}px`, lineHeight: 1.2, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+    <Box sx={{ width: "100%", height: 3, borderRadius: 2, overflow: "hidden", bgcolor: "rgba(255, 255, 255, 0.18)" }}>
+      <Box sx={{ height: "100%", borderRadius: 2, bgcolor: "text.secondary" }} style={{ width: `${done * 100}%` }} />
+    </Box>
+  );
+}
+
+function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
+  return (
+    <Box sx={{ ...ON_STAGE, pl: "8px", pr: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+      <CharacterIcon ckind={ckind} size={26} />
+      <Box component="span" sx={{ color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
         {value}%
       </Box>
     </Box>
   );
 }
 
+/** How deep the surface goes, and the depth below which it's all body (so no surface shows down the sides). */
+const SURFACE_DEPTH = 3.5;
+const BODY_FROM = 8;
+
+/** Seven dashes that start and end on a whole one, whatever the platform's width. */
+const DASHES = { pathLength: 26, strokeDasharray: "2 2" };
+
+function Stage({ stage }: { stage: StageShape }) {
+  const id = useId();
+  const { surface, body, platforms } = stage.colors;
+  return (
+    <>
+      <clipPath id={`${id}top`}>
+        <rect x={-200} y={-BODY_FROM - 4} width={400} height={200} />
+      </clipPath>
+      <clipPath id={`${id}ground`}>
+        <polygon points={stage.ground} />
+      </clipPath>
+      <polygon points={stage.ground} fill={surface} clipPath={`url(#${id}top)`} />
+      <g clipPath={`url(#${id}ground)`} fill={body}>
+        <polygon points={stage.ground} transform={`translate(0 ${-SURFACE_DEPTH})`} />
+        <rect x={-200} y={-200} width={400} height={200 - BODY_FROM} />
+      </g>
+      {stage.platforms.map(([l, r, y]) => (
+        <line key={`${l}`} x1={l} x2={r} y1={y} y2={y} stroke={platforms} strokeWidth={1.2} {...(stage.moving && y < 40 && DASHES)} />
+      ))}
+    </>
+  );
+}
+
 type SavestatePreviewProps = {
   scene: Scene;
-  /** "still" is a list thumbnail: just the first moment, no percents. */
-  size: Size;
+  /** "still" is a list thumbnail: no percents, and nothing to click. */
+  size: "still" | "large";
+  /** Holds it from outside, on top of the pause you get by clicking a large one. */
   isPaused?: boolean;
-  /** Fades the picture back while something is shown on top of it. */
-  isDimmed?: boolean;
 };
 
 /**
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, isPaused = false, isDimmed = false }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, isPaused = false }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
-  const at = useLoop(isStill ? 1 : scene.frames.length, isPaused);
+  const [isHeld, setIsHeld] = useState(false);
+  const at = useLoop(scene.frames.length, isPaused || isHeld, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
   const frame = scene.frames[at];
-  const camera = useMemo(() => cameraFor(isStill ? scene.frames.slice(0, 1) : scene.frames, aspect), [scene, aspect, isStill]);
+  const camera = useMemo(() => (isStill ? easedFromStill : cameraFor)(scene.frames, aspect), [scene, aspect, isStill]);
   const stage = STAGES[scene.stage];
-  const isLoop = !isStill && scene.frames.length > 1;
+  const isLoop = scene.frames.length > 1;
+  const done = (at + 1) / scene.frames.length;
 
   return (
-    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} sx={{ position: "absolute", inset: 0 }}>
-      <svg width="100%" height="100%" viewBox={camera[at]} style={{ display: "block", opacity: isDimmed ? 0.3 : 1 }} aria-hidden>
+    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} sx={{ position: "absolute", inset: 0, bgcolor: stage?.colors.sky }}>
+      <svg width="100%" height="100%" viewBox={camera[at]} style={{ display: "block" }} aria-hidden>
         <g transform="scale(1 -1)">
-          {stage && (
-            <>
-              <polygon points={stage.ground} fill="#3b3850" />
-              {stage.platforms.map(([l, r, y]) => (
-                <line key={`${l}`} x1={l} x2={r} y1={y} y2={y} stroke="#a9a4c4" strokeWidth={1.2} strokeDasharray={stage.moving && y < 40 ? "2 2" : undefined} />
-              ))}
-            </>
-          )}
+          {stage && <Stage stage={stage} />}
           {frame.sprites.map((s, i) => {
             const color = s.you ? YOU : THEM;
             return (
@@ -160,14 +205,32 @@ export function SavestatePreview({ scene, size, isPaused = false, isDimmed = fal
           {frame.items?.map((it, i) => <circle key={i} cx={it.x} cy={it.y} r={1.6} fill="#ffe28a" />)}
         </g>
       </svg>
-      {size !== "still" && (
-        <Box sx={{ position: "absolute", left: PERCENT[size].side, right: PERCENT[size].side, bottom: PERCENT[size].bottom, display: "flex", justifyContent: "space-between" }}>
-          <Percent ckind={scene.hmn} value={frame.percents[0]} color={YOU_TEXT} size={size} />
-          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} size={size} />
+      {!isStill && (
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "16px" }}>
+          <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
+          <Box sx={{ flex: 1 }}>{isLoop && <Progress done={done} />}</Box>
+          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
         </Box>
       )}
-      {isLoop && (
-        <Box sx={{ position: "absolute", left: 0, bottom: 0, height: 3, bgcolor: YOU }} style={{ width: `${((at + 1) / scene.frames.length) * 100}%` }} />
+      {isLoop && !isStill && (
+        <ButtonBase
+          disableRipple
+          aria-label={isHeld ? "Play" : "Pause"}
+          data-track="Pause or play preview"
+          onClick={() => setIsHeld((held) => !held)}
+          sx={{ position: "absolute", inset: 0, borderRadius: "13px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
+        >
+          {isHeld && (
+            <Box data-testid="paused" sx={{ ...ON_STAGE, position: "absolute", top: 12, right: 12, width: 40, display: "grid", placeItems: "center" }}>
+              <PauseIcon sx={{ fontSize: 24 }} />
+            </Box>
+          )}
+        </ButtonBase>
+      )}
+      {isLoop && isStill && (
+        <Box sx={{ position: "absolute", left: 6, right: 6, bottom: 6 }}>
+          <Progress done={done} />
+        </Box>
       )}
     </Box>
   );

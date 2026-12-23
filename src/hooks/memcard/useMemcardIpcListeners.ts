@@ -20,7 +20,7 @@ export function useMemcardIpcListeners(enqueueSnackbar: Enqueue) {
     const u2 = window.memcard.onBatchBuildError(async ({ error }) => {
       const s = await window.memcard.getUserSettings();
       if (!s.notificationsEnabled) return;
-      enqueueSnackbar(`Auto-build failed: ${error}`, { variant: "error" });
+      enqueueSnackbar(`Could not build the card: ${error}`, { variant: "error" });
     });
     const u3 = window.memcard.onVolumeMounted(async ({ mountPath, savesDir }) => {
       const s = await window.memcard.getUserSettings();
@@ -46,11 +46,11 @@ export function useMemcardIpcListeners(enqueueSnackbar: Enqueue) {
         variant: "error",
       });
     });
-    const u7 = window.memcard.onWiiSyncDelivered(async ({ fileName, remoteAddress, bytes }) => {
+    const u7 = window.memcard.onWiiSyncDelivered(async ({ remoteAddress }) => {
       const s = await window.memcard.getUserSettings();
       if (!s.notificationsEnabled) return;
       const who = remoteAddress?.replace(/^::ffff:/, "") ?? "Wii";
-      enqueueSnackbar(`Wii (${who}) pulled ${fileName} — ${Math.round(bytes / 1024)} KB`, {
+      enqueueSnackbar(`Sent the card to the Wii (${who})`, {
         variant: "success",
       });
     });

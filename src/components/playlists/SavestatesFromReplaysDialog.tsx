@@ -3,13 +3,10 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
-  IconButton,
   LinearProgress,
   List,
   ListItemButton,
@@ -19,9 +16,11 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import DriveFolderUploadOutlinedIcon from "@mui/icons-material/DriveFolderUploadOutlined";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import { FolderRow } from "@/components/controls/FolderRow";
+import { SettingRow } from "@/components/controls/SettingRow";
+import { RADIUS, picked } from "@/theme/tokens";
 import type {
   SavestateBatchProgress,
   SavestateBatchScan,
@@ -33,13 +32,13 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 const TIPS = {
   title:
-    "Goes through Slippi replays you already have and makes a savestate for every D-pad down press, the same as Auto-Improover does when a game ends on the Wii. They go into your recordings, dated by when the game was played.",
+    "Goes through Slippi replays you already have and makes a savestate for every D-pad down press, the same as Auto-Improover does when a game ends on the Wii. They go in with your other savestates, dated by when the game was played.",
   base: "Your base replays folder: the one your tournaments and sets live under. The app remembers it. Pick a folder inside it below.",
   includeSubfolders: "Also go through every folder inside the one you picked, e.g. every set in a tournament.",
   redo: "Go through games that were already turned into savestates too. Brings back savestates you deleted.",
   notYours:
     "Online games go by your connect code. Offline games go by your nametag, port or character from clip settings, then by who pressed D-pad down.",
-  done: "Already made into savestates, or a savestate from that game is in your recordings. Deleting a savestate doesn't make its game new again.",
+  done: "Already made into savestates, or a savestate from that game is already in your folder. Deleting a savestate doesn't undo that.",
 };
 
 type SavestatesFromReplaysDialogProps = {
@@ -62,7 +61,7 @@ function FolderList({ nodes, selected, isIncludingSubfolders, onSelect }: Folder
       dense
       disablePadding
       aria-label="Replay folders"
-      sx={{ maxHeight: 280, overflowY: "auto", border: "1px solid", borderColor: "divider", borderRadius: 1 }}
+      sx={{ maxHeight: 280, overflowY: "auto", border: "1px solid", borderColor: "divider", borderRadius: RADIUS.control, p: "4px" }}
     >
       {nodes.map((n) => {
         const count = isIncludingSubfolders ? n.total : n.direct;
@@ -74,7 +73,7 @@ function FolderList({ nodes, selected, isIncludingSubfolders, onSelect }: Folder
             onClick={() => onSelect(n.rel)}
             data-track="Savestates from replays > pick folder"
             data-track-detail={String(n.depth)}
-            sx={{ pl: 1.5 + n.depth * 2.5, py: 0.25 }}
+            sx={{ pl: `${8 + n.depth * 20}px`, pr: "10px", py: 0, minHeight: 32, borderRadius: RADIUS.small, "&&": picked(n.rel === selected) }}
           >
             <FolderOutlinedIcon fontSize="small" sx={{ mr: 1, color: "text.secondary" }} />
             <ListItemText
@@ -172,25 +171,7 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
       <DialogContent dividers>
         {!run ? (
           <Stack useFlexGap sx={{ gap: 1.5 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <Tooltip title={TIPS.base}>
-                <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                  Base
-                </Typography>
-              </Tooltip>
-              <Typography
-                variant="body2"
-                title={base}
-                sx={{ flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", direction: "rtl", textAlign: "left", fontFamily: "monospace" }}
-              >
-                <span dir="ltr">{base ?? "…"}</span>
-              </Typography>
-              <Tooltip title="Change base folder">
-                <IconButton size="small" onClick={changeBase} aria-label="Change base folder">
-                  <DriveFolderUploadOutlinedIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            </Box>
+            <FolderRow path={base} about={TIPS.base} changeLabel="Change base folder" onChange={() => void changeBase()} />
 
             {setup && (
               <FolderList
@@ -201,34 +182,21 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
               />
             )}
 
-            <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 2 }}>
-              <Tooltip title={TIPS.includeSubfolders}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      size="small"
-                      checked={setup?.includeSubfolders ?? true}
-                      onChange={(e) => setup && setSetup({ ...setup, includeSubfolders: e.target.checked })}
-                    />
-                  }
-                  label={<Typography variant="body2">Include subfolders</Typography>}
-                />
-              </Tooltip>
-              <Tooltip title={TIPS.redo}>
-                <FormControlLabel
-                  control={<Checkbox size="small" checked={isRedo} onChange={(e) => setIsRedo(e.target.checked)} />}
-                  label={<Typography variant="body2">Redo done games</Typography>}
-                />
-              </Tooltip>
-              <Box sx={{ flexGrow: 1 }} />
-              {scan && !isScanning && scan.total > 0 && (
-                <Tooltip title={TIPS.done}>
-                  <Typography variant="body2" color="text.secondary" data-track-view="Savestates from replays: scanned">
-                    {isRedo ? plural(scan.todo, "game") : `${scan.todo} new · ${scan.done} done`}
-                  </Typography>
-                </Tooltip>
-              )}
+            <Box>
+              <SettingRow label="Include subfolders" about={TIPS.includeSubfolders}>
+                <Switch checked={setup?.includeSubfolders ?? true} onChange={(_, v) => setup && setSetup({ ...setup, includeSubfolders: v })} />
+              </SettingRow>
+              <SettingRow label="Redo done games" about={TIPS.redo}>
+                <Switch checked={isRedo} onChange={(_, v) => setIsRedo(v)} />
+              </SettingRow>
             </Box>
+            {scan && !isScanning && scan.total > 0 && (
+              <Tooltip title={TIPS.done} placement="top-start">
+                <Typography color="text.secondary" data-track-view="Savestates from replays: scanned" sx={{ alignSelf: "flex-start" }}>
+                  {isRedo ? plural(scan.todo, "game") : `${plural(scan.todo, "game")} to go through, ${scan.done} done`}
+                </Typography>
+              </Tooltip>
+            )}
             {isScanning && <LinearProgress aria-label="Looking for replays" />}
             {scan?.blocker && <Alert severity="warning">{scan.blocker}</Alert>}
             {error && <Alert severity="error">{error}</Alert>}
@@ -312,7 +280,7 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
               disabled={!scan || isScanning || Boolean(scan.blocker) || scan.todo === 0 || isRunning}
               onClick={start}
             >
-              {scan && scan.todo > 0 ? `Go through ${plural(scan.todo, "game")}` : "Nothing new"}
+              {scan && scan.todo > 0 ? `Go through ${plural(scan.todo, "game")}` : "Nothing to do"}
             </Button>
           </>
         ) : run.running ? (

@@ -1,17 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from "@mui/material";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from "@mui/material";
+import { NumberField } from "@/components/controls/NumberField";
+import { Segmented } from "@/components/controls/Segmented";
+import { FOCUS, LINE, RADIUS, picked } from "@/theme/tokens";
 import type { CustomPlaylist, PlaylistView } from "./types";
 import { CharacterIcon, characterLabel } from "@/components/memcard/CharacterIcon";
 
@@ -24,6 +15,17 @@ type PlaylistDialogProps = {
   onSave: (p: Omit<CustomPlaylist, "id"> & { id?: string }) => Promise<boolean>;
   onDelete: (id: string) => Promise<void>;
 };
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
+      <Typography variant="subtitle2" component="h3">
+        {label}
+      </Typography>
+      {children}
+    </Box>
+  );
+}
 
 export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete }: PlaylistDialogProps) {
   const [name, setName] = useState("");
@@ -74,90 +76,59 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="playlist-dialog-title">
       <DialogTitle id="playlist-dialog-title">{editing ? "Edit playlist" : "New playlist"}</DialogTitle>
-      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        <TextField
-          label="Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-          inputProps={{ maxLength: 40 }}
-          placeholder="Spacies"
-        />
+      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <Field label="Name">
+          <TextField fullWidth value={name} onChange={(e) => setName(e.target.value)} autoFocus inputProps={{ maxLength: 40, "aria-label": "Name" }} placeholder="Spacies" />
+        </Field>
 
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            Matchup{" "}
-            <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
-              · any if none picked
-            </Box>
-          </Typography>
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+        <Field label="Opponents">
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {choices.map((ckind) => {
-              const on = matchups.includes(ckind);
+              const isOn = matchups.includes(ckind);
               return (
-                <Chip
+                <ButtonBase
                   key={ckind}
-                  icon={<CharacterIcon ckind={ckind} size={18} />}
-                  label={characterLabel(ckind) ?? ckind}
                   onClick={() => toggle(ckind)}
                   data-track="Toggle matchup"
                   data-track-detail={characterLabel(ckind) ?? String(ckind)}
-                  color={on ? "primary" : "default"}
-                  variant={on ? "filled" : "outlined"}
-                  aria-pressed={on}
-                  sx={{ pl: 0.5 }}
-                />
+                  aria-pressed={isOn}
+                  sx={{ height: 36, px: "10px", gap: "8px", borderRadius: RADIUS.control, fontSize: "inherit", ...picked(isOn), ...(!isOn && { boxShadow: `inset 0 0 0 1px ${LINE}` }), ...FOCUS }}
+                >
+                  <CharacterIcon ckind={ckind} size={18} />
+                  {characterLabel(ckind) ?? ckind}
+                </ButtonBase>
               );
             })}
-            {choices.length === 0 && (
-              <Typography variant="body2" color="text.secondary">
-                No recordings with a readable matchup yet.
-              </Typography>
-            )}
+            {choices.length === 0 && <Typography color="text.secondary">No savestates with a readable matchup yet</Typography>}
           </Box>
-        </Box>
+        </Field>
 
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2.5, alignItems: "flex-start" }}>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <Typography variant="body2" sx={{ fontWeight: 500 }} id="playlist-order-label">
-              Order
-            </Typography>
-            <ToggleButtonGroup
-              exclusive
-              size="small"
+        <Box sx={{ display: "flex", gap: "32px" }}>
+          <Field label="Order">
+            <Segmented
+              label="Order"
               value={order}
-              onChange={(_, v) => v && setOrder(v)}
-              aria-labelledby="playlist-order-label"
-            >
-              <ToggleButton value="newest">Newest first</ToggleButton>
-              <ToggleButton value="shuffle">Shuffle each sync</ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
-          <TextField
-            label="How many"
-            type="number"
-            size="small"
-            value={count}
-            onChange={(e) => setCount(e.target.value)}
-            error={!countValid}
-            helperText={`Card fits ${view.cap}`}
-            inputProps={{ min: 1, max: view.cap }}
-            sx={{ width: 140 }}
-          />
+              onChange={setOrder}
+              options={[
+                { value: "newest", label: "Newest first" },
+                { value: "shuffle", label: "Shuffle each sync" },
+              ]}
+            />
+          </Field>
+          <Field label={`How many (up to ${view.cap})`}>
+            <Box component="label" aria-label="How many">
+              <NumberField value={count} min={1} max={view.cap} onChange={setCount} error={!countValid} />
+            </Box>
+          </Field>
         </Box>
 
-        <Typography variant="body2" color="text.secondary">
-          {available} recording{available === 1 ? "" : "s"} match.{" "}
-          {available > onCard
-            ? order === "shuffle"
-              ? `A random ${onCard} go on the card.`
-              : `The newest ${onCard} go on the card.`
-            : available > 0
-              ? "All of them go on the card."
-              : ""}
+        <Typography color="text.secondary">
+          {matchups.length === 0 ? "Any opponent: " : ""}
+          {available} savestate{available === 1 ? "" : "s"}
+          {available > onCard ? `, ${order === "shuffle" ? "a random" : "the newest"} ${onCard} on the card` : available > 0 ? ", all on the card" : ""}
         </Typography>
       </DialogContent>
-      <DialogActions sx={{ gap: 1 }}>
+      <DialogActions>
         {editing && (
           <Button
             color="error"

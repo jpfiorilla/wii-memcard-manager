@@ -14,6 +14,7 @@ import { PlaylistBar } from "@/components/playlists/PlaylistBar";
 import { CardScreen } from "@/components/playlists/CardScreen";
 import { RecordingsFolderSection } from "@/components/memcard/RecordingsFolderSection";
 import { PlaylistDialog } from "@/components/playlists/PlaylistDialog";
+import { RADIUS } from "@/theme/tokens";
 import type { CustomPlaylist } from "@/components/playlists/types";
 
 export default function App() {
@@ -39,8 +40,8 @@ export default function App() {
   };
 
   return (
-    <Box sx={{ height: "100vh", boxSizing: "border-box", overflow: "hidden", bgcolor: "background.default", px: "20px", pb: "18px", display: "flex", flexDirection: "column", fontSize: 14 }}>
-      {playlists.loading && view && <LinearProgress aria-label="Reading recordings" sx={{ position: "fixed", inset: "0 0 auto", height: 2, zIndex: 5 }} />}
+    <Box sx={{ height: "100vh", boxSizing: "border-box", overflow: "hidden", bgcolor: "background.default", px: "20px", pb: "20px", display: "flex", flexDirection: "column", fontSize: 14 }}>
+      {playlists.loading && view && <LinearProgress aria-label="Reading savestates" sx={{ position: "fixed", inset: "0 0 auto", height: 2, zIndex: 5 }} />}
       <AppHeader
         savestates={clipper.state ? clipper.state.savestates : null}
         onSavestatesChange={(on) => void clipper.setSavestates(on)}
@@ -70,7 +71,7 @@ export default function App() {
       )}
 
       {!settings.hydrated || !view ? (
-        <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) 270px", gap: "16px", pt: "54px" }}>
+        <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) 270px", gap: "24px", pt: "56px" }}>
           <Skeleton variant="rounded" height="100%" />
           <Skeleton variant="rounded" height="100%" />
         </Box>
@@ -78,14 +79,13 @@ export default function App() {
         <Paper
           elevation={0}
           data-track-view="Setup: choose recordings folder"
-          sx={{ p: 4, border: "1px solid", borderColor: "divider", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, maxWidth: 560 }}
+          sx={{ m: "auto", p: "24px", border: "1px solid", borderColor: "divider", borderRadius: RADIUS.panel, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px", maxWidth: 480 }}
         >
           <Typography variant="h6" component="h2">
-            Where do your recordings sync to?
+            Where do your savestates go?
           </Typography>
           <Typography color="text.secondary">
-            Pick the folder your TM:CE .gci recordings land in (for example a Google Drive folder). Playlists choose
-            which of them go on the card the Wii downloads.
+            Pick the folder TM:CE&apos;s .gci files land in, like one in Google Drive. Playlists choose which of them the Wii gets.
           </Typography>
           <Button variant="contained" startIcon={<FolderOpenIcon />} onClick={() => void pickFolder()}>
             Choose folder

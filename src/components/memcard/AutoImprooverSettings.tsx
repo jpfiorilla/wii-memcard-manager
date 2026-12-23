@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Stack, TextField, Tooltip, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
+import { NumberField } from "@/components/controls/NumberField";
+import { SettingRow } from "@/components/controls/SettingRow";
 
 const MIN_SECONDS = 2;
 const MAX_SECONDS = 20;
@@ -28,23 +30,16 @@ export function AutoImprooverSettings() {
   };
 
   return (
-    <Stack useFlexGap sx={{ gap: 1.5 }}>
-      <Typography variant="subtitle2">Auto-Improover</Typography>
-      <Tooltip
-        title="Each savestate starts this many seconds before you pressed D-pad down. Applies to new savestates; tick Redo done games in From replays to remake old ones."
-        placement="right"
+    <Box>
+      <Typography variant="subtitle2" component="h3">
+        Auto-Improover
+      </Typography>
+      <SettingRow
+        label="Seconds before each press"
+        about="Each savestate starts this many seconds before you pressed D-pad down. Applies from now on. To remake old ones, use Redo done games in From replays."
       >
-        <TextField
-          label="Seconds before each press"
-          type="number"
-          size="small"
-          disabled={saved === null}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          inputProps={{ min: MIN_SECONDS, max: MAX_SECONDS, step: 1 }}
-        />
-      </Tooltip>
-    </Stack>
+        <NumberField value={draft} min={MIN_SECONDS} max={MAX_SECONDS} disabled={saved === null} onChange={setDraft} onBlur={() => void commit()} />
+      </SettingRow>
+    </Box>
   );
 }

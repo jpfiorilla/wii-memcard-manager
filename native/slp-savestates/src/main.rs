@@ -5,9 +5,10 @@
 //!
 //! Usage: slp-savestates --slp <replay.slp> --out <folder> (--port <0-3> | --code <CONNECT#123>)
 //!                       [--frames 360] [--slots 2] [--button dpad-down|dpad-left|dpad-right]
-//!                       [--stamp 2026.12.18]
+//!                       [--stamp 2026.12.18] [--time 2026-12-18T21:40:05]
 //! --port picks you by port (the app works it out for offline games with no connect codes).
 //! --stamp ends each file name, e.g. "falco FoD 2.22 - 2026.12.18.gci".
+//! --time is when the game started on your clock. Replays keep it in UTC, which TM-CE would show as is.
 //! Prints one JSON object per press: {"frame":..,"file":..,"name":..} or {"frame":..,"error":..}.
 
 use slp_parser::*;
@@ -92,6 +93,23 @@ fn opponent_name(c: Option<CharacterColour>) -> &'static str {
     }
 }
 
+/// "2026-12-18T21:40:05"
+fn parse_time(s: &str) -> Option<Time> {
+    let n: Vec<u16> = s.split(['-', 'T', ':']).map(|p| p.parse().ok()).collect::<Option<_>>()?;
+    let [year, month, day, hour, minute, second] = n[..] else { return None };
+    let in_range = (1..=12).contains(&month) && (1..=31).contains(&day) && hour < 24 && minute < 60 && second < 60;
+    in_range.then(|| {
+        Time::from(TimeFields {
+            year,
+            month: month as u8,
+            day: day as u8,
+            hour: hour as u8,
+            minute: minute as u8,
+            second: second as u8,
+        })
+    })
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
@@ -113,7 +131,10 @@ fn run() -> Result<(), String> {
         other => return Err(format!("unknown --button {other}")),
     };
 
-    let game = read_game(Path::new(&slp)).map_err(|e| format!("could not read replay: {e:?}"))?;
+    let mut game = read_game(Path::new(&slp)).map_err(|e| format!("could not read replay: {e:?}"))?;
+    if let Some(time) = opt("--time") {
+        game.info.start_time = parse_time(&time).ok_or("bad --time")?;
+    }
     let (lo, hi) = game.info.low_high_ports().ok_or("not a 1v1 game")?;
     let code_of = |p: usize| connect_code(&game.info.connect_codes[p]).to_uppercase();
     let is_me = |p: usize| match (port, &code) {
@@ -142,6 +163,11 @@ fn run() -> Result<(), String> {
     let base = Path::new(&slp).file_stem().and_then(|s| s.to_str()).unwrap_or("game").to_string();
     let theirs = opponent_name(game.info.starting_character_colours[opp]);
     let stage = stage_short(game.info.stage);
+    // The day the game was played, so savestates from different days can be told apart in the list.
+    let day = match game.info.start_time.fields() {
+        TimeFields { month: 0, .. } => String::new(),
+        t => format!(" {:02}-{:02}", t.month, t.day),
+    };
 
     for (n, &press) in presses.iter().enumerate() {
         let start = press.saturating_sub(window);
@@ -151,16 +177,17 @@ fn run() -> Result<(), String> {
         // TM-CE only allows letters, digits, spaces and - , . ! % ^ ( ) in names, so no colon.
         // Opponent first, like John's own names; then only facts from the replay (stage, game clock),
         // never a description of the situation.
-        let mut name = format!("{theirs} {stage} {}.{:02}", secs / 60, secs % 60);
+        let moment = format!("{theirs} {stage} {}.{:02}", secs / 60, secs % 60);
+        let mut name = format!("{moment}{day}");
         name.retain(valid_filename_char);
         name.truncate(31);
         match construct_tm_replay_from_slp_slots(&game, human, start, duration, &name, 0, slots) {
             Ok(bytes) => {
-                // Readable in the GCI folder: the savestate's name and the day it was made, or the
+                // Readable in the GCI folder: the moment and the day it was made, or the
                 // replay's name when no stamp is given. " (2)" etc. keeps it unique.
                 let stem = match &stamp {
-                    Some(st) => format!("{name} - {st}"),
-                    None => format!("{name} - {base}-{}", n + 1),
+                    Some(st) => format!("{moment} - {st}"),
+                    None => format!("{moment} - {base}-{}", n + 1),
                 };
                 let mut file = out.join(format!("{stem}.gci"));
                 let mut copy = 2;

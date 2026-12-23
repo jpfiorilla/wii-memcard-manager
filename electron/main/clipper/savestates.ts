@@ -15,6 +15,7 @@ import { rememberMotion } from '../preview'
 import { characters } from '@slippi/slippi-js'
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { identifyMe, type ReplayPlayer } from './identify'
+import { localTime } from './localTime'
 
 export type SavestateResult = { frame: number; file?: string; name?: string; error?: string }
 
@@ -41,14 +42,14 @@ const BUTTON_BITS: Record<Config['savestates']['button'], number> = {
   'dpad-down': 0x0004,
 }
 
-/** The two players in a replay, with how often each pressed the clip button. */
-function readPlayers(replay: string, button: Config['savestates']['button']): ReplayPlayer[] {
+/** The two players in a replay, with how often each pressed the clip button, and when it was played. */
+function readReplay(replay: string, button: Config['savestates']['button']): { players: ReplayPlayer[]; startAt: string | null } {
   const game = new SlippiGame(replay)
   const players = game.getSettings()?.players ?? []
   const frames = game.getFrames()
   const last = game.getLatestFrame()?.frame ?? -123
   const bit = BUTTON_BITS[button]
-  return players.map((p) => {
+  const read = players.map((p) => {
     let presses = 0
     let wasDown = false
     for (let i = -123; i <= last; i++) {
@@ -64,6 +65,7 @@ function readPlayers(replay: string, button: Config['savestates']['button']): Re
       presses,
     }
   })
+  return { players: read, startAt: game.getMetadata()?.startAt ?? null }
 }
 
 /** The day a savestate was made, for its file name. TM-CE and file names both rule out "/". */
@@ -86,7 +88,8 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
   const s = config.savestates
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`savestate helper missing at ${helper}`)
-  const me = identifyMe(readPlayers(replay, s.button), config.me)
+  const { players, startAt } = readReplay(replay, s.button)
+  const me = identifyMe(players, config.me)
   if ('error' in me) {
     recordInLedger(replay, 0)
     return { results: [], skipped: me.error }
@@ -95,6 +98,8 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
     '--slp', replay, '--out', gciFolder, '--port', String(me.playerIndex),
     '--frames', String(s.frames), '--slots', String(s.slots), '--button', s.button, '--stamp', stampFor(new Date()),
   ]
+  const playedAt = startAt && localTime(startAt)
+  if (playedAt) args.push('--time', playedAt)
   const r = await runHelper(args)
   if (!r.ok) throw new Error(r.msg)
   const results: SavestateResult[] = []

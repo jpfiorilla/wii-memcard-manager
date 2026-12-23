@@ -3,6 +3,7 @@
  * Runs before electron-builder. Builds the slp-savestates helper (native/slp-savestates, Rust) that
  * turns D-pad-down presses in a replay into TM-CE savestates, and copies it into
  * build/slp-savestates, which electron-builder ships as Resources/slp-savestates.
+ * MAC_ARCH=arm64 builds it for Apple silicon on an Intel Mac.
  * In CI a failed build is fatal; locally a missing cargo is a warning (savestates are then off).
  */
 import fs from 'node:fs'
@@ -19,10 +20,15 @@ const exe = process.platform === 'win32' ? 'slp-savestates.exe' : 'slp-savestate
 fs.rmSync(outDir, { recursive: true, force: true })
 fs.mkdirSync(outDir, { recursive: true })
 
+const target = process.platform === 'darwin' && process.env.MAC_ARCH === 'arm64' ? 'aarch64-apple-darwin' : null
+
 try {
-  execFileSync('cargo', ['build', '--release', '--locked', '--manifest-path', path.join(crate, 'Cargo.toml')], {
-    stdio: 'inherit',
-  })
+  if (target) execFileSync('rustup', ['target', 'add', target], { stdio: 'inherit' })
+  execFileSync(
+    'cargo',
+    ['build', '--release', '--locked', '--manifest-path', path.join(crate, 'Cargo.toml'), ...(target ? ['--target', target] : [])],
+    { stdio: 'inherit' },
+  )
 } catch (e) {
   const msg = `could not build slp-savestates (${e.message}); D-pad-down savestates will be unavailable`
   if (ci) {
@@ -33,6 +39,6 @@ try {
   process.exit(0)
 }
 
-fs.copyFileSync(path.join(crate, 'target/release', exe), path.join(outDir, exe))
+fs.copyFileSync(path.join(crate, 'target', target ?? '', 'release', exe), path.join(outDir, exe))
 fs.chmodSync(path.join(outDir, exe), 0o755)
 console.log(`prepare-savestates: ${path.join(outDir, exe)}`)

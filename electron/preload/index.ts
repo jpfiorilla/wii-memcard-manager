@@ -60,6 +60,15 @@ contextBridge.exposeInMainWorld('clipper', {
   },
 })
 
+contextBridge.exposeInMainWorld('activity', {
+  get: (): Promise<string | null> => ipcRenderer.invoke('activity:get'),
+  onChanged: (callback: (what: string | null) => void) => {
+    const listener = (_e: unknown, what: string | null) => callback(what)
+    ipcRenderer.on('activity:changed', listener)
+    return () => ipcRenderer.removeListener('activity:changed', listener)
+  },
+})
+
 contextBridge.exposeInMainWorld('preview', {
   get: (gciPath: string, still?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still),
 })

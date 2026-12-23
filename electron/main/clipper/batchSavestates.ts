@@ -5,6 +5,7 @@
  * New .gci files go into the GCI folder, where the folder watch puts them on the card. Replays
  * already done are skipped (see replayBatch.ts).
  */
+import { during } from '../activity'
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain } from 'electron'
@@ -241,7 +242,8 @@ export function registerBatchSavestatesIpc(getConfig: () => Config | null) {
     if (p.blocker || !config || !p.gciFolder) return { ok: false, error: p.blocker ?? 'Choose your recordings folder first.' }
     if (!p.todo.length) return { ok: false, error: 'No new replays in that folder.' }
     writeSetup({ base: req.base, sub: req.sub, includeSubfolders: req.includeSubfolders })
-    run({ folder: p.folder, gciFolder: p.gciFolder, todo: p.todo, config, redo: req.redo }).catch((e) => {
+    const params: RunParams = { folder: p.folder, gciFolder: p.gciFolder, todo: p.todo, config, redo: req.redo }
+    during('Making savestates', () => run(params)).catch((e) => {
       console.error(`[savestates] batch failed: ${e instanceof Error ? e.message : String(e)}`)
       if (progress) {
         progress.running = false

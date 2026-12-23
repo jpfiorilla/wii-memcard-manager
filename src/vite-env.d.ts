@@ -229,6 +229,12 @@ export type SceneSprite = {
 }
 export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[] }
 export type Scene = { stage: number; hmn: number; cpu: number; outlines: string[]; frames: SceneFrame[] }
+/** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
+export type ActivityApi = {
+  get: () => Promise<string | null>
+  onChanged: (callback: (what: string | null) => void) => () => void
+}
+
 export type PreviewApi = {
   /** `still`: just the first moment, without looking for its movement. */
   get: (gciPath: string, still?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
@@ -238,6 +244,7 @@ declare global {
   interface Window {
     savestates: SavestatesApi
     preview: PreviewApi
+    activity: ActivityApi
     ipcRenderer: import('electron').IpcRenderer
     memcard: MemcardApi
     clipper: ClipperApi

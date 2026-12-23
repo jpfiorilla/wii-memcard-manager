@@ -8,23 +8,19 @@ const FOLDER_REFRESH_DEBOUNCE_MS = 1000;
 export function usePlaylists() {
   const { enqueueSnackbar } = useSnackbar();
   const [view, setView] = useState<PlaylistView | null>(null);
-  const [loading, setLoading] = useState(true);
   /** Deleted since the window opened, oldest first. */
   const [deleted, setDeleted] = useState<{ path: string; name: string }[]>([]);
   const seq = useRef(0);
 
   const refresh = useCallback(async () => {
     const mine = ++seq.current;
-    setLoading(true);
     try {
       const v = await window.memcard.getPlaylistView();
       if (mine === seq.current) setView(v);
     } catch (e) {
-      enqueueSnackbar(`Could not read the recordings folder: ${e instanceof Error ? e.message : String(e)}`, {
+      enqueueSnackbar(`Could not read the savestates folder: ${e instanceof Error ? e.message : String(e)}`, {
         variant: "error",
       });
-    } finally {
-      if (mine === seq.current) setLoading(false);
     }
   }, [enqueueSnackbar]);
 
@@ -112,5 +108,5 @@ export function usePlaylists() {
     await window.memcard.mergeUserSettings({ includeArchive });
   }, []);
 
-  return { view, loading, refresh, select, save, remove, trash, undoTrash, undoName: deleted.at(-1)?.name ?? null, rename, setIncludeArchive };
+  return { view, refresh, select, save, remove, trash, undoTrash, undoName: deleted.at(-1)?.name ?? null, rename, setIncludeArchive };
 }

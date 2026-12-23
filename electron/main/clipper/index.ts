@@ -18,6 +18,7 @@ import { readUserSettings } from '../userSettings'
 import { makeSavestates } from './savestates'
 import { registerBatchSavestatesIpc } from './batchSavestates'
 import { track } from '../usage'
+import { beginActivity, during } from '../activity'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
 
@@ -34,8 +35,12 @@ export function onClipperChanged(fn: () => void) {
   events.on('changed', fn)
 }
 
+let endGame: (() => void) | null = null
+
 function setStatus(s: ClipperStatus) {
   if (s === status) return
+  endGame?.()
+  endGame = s === 'recording' ? beginActivity('Saving the game from the Wii') : null
   if (s === 'recording') track('flow', 'Game mirrored from the Wii')
   status = s
   events.emit('changed')
@@ -79,7 +84,8 @@ function start() {
 
 /** D-pad-down presses in a finished game become savestates in the GCI folder (the folder watch puts them on the card). */
 async function savestatesFor(replay: string) {
-  if (!config?.savestates.enabled) return
+  const current = config
+  if (!current?.savestates.enabled) return
   const name = path.basename(replay)
   try {
     const { gciFolder } = await readUserSettings()
@@ -87,7 +93,7 @@ async function savestatesFor(replay: string) {
       console.warn(`[clipper] savestates: no GCI folder chosen in the app, skipping ${name}`)
       return
     }
-    const { results, skipped } = await makeSavestates(replay, gciFolder, config)
+    const { results, skipped } = await during('Making savestates', () => makeSavestates(replay, gciFolder, current))
     if (skipped) console.log(`[clipper] savestates: nothing from ${name} (${skipped})`)
     const made = results.filter((r) => r.file)
     for (const r of results) {

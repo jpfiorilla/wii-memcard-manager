@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Button, LinearProgress, Paper, Skeleton, Typography } from "@mui/material";
+import { Box, Button, Paper, Skeleton, Typography } from "@mui/material";
 import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 import { useSnackbar } from "notistack";
 import { useAppSettings } from "@/hooks/useAppSettings";
@@ -41,7 +41,6 @@ export default function App() {
 
   return (
     <Box sx={{ height: "100vh", boxSizing: "border-box", overflow: "hidden", bgcolor: "background.default", px: "20px", pb: "20px", display: "flex", flexDirection: "column", fontSize: 14 }}>
-      {playlists.loading && view && <LinearProgress aria-label="Reading savestates" sx={{ position: "fixed", inset: "0 0 auto", height: 2, zIndex: 5 }} />}
       <AppHeader
         savestates={clipper.state ? clipper.state.savestates : null}
         onSavestatesChange={(on) => void clipper.setSavestates(on)}

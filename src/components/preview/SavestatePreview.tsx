@@ -1,10 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Box, ButtonBase } from "@mui/material";
+import { Box, ButtonBase, Tooltip } from "@mui/material";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PauseIcon from "@mui/icons-material/Pause";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
-import { PINK, PINK_TEXT, RADIUS, SIZE } from "@/theme/tokens";
+import { FOCUS, PINK, PINK_TEXT, RADIUS, SIZE, picked } from "@/theme/tokens";
 import { STAGES, type StageShape } from "./stages";
+import { useShowHitboxes } from "./useShowHitboxes";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -23,6 +26,7 @@ const STILL_EASE = 20;
 const YOU = PINK;
 const THEM = "#7cc4ff";
 const OUTLINE = "#0b0716";
+const HITBOX = "#ffc145";
 
 type Bounds = [left: number, right: number, bottom: number, top: number];
 
@@ -72,17 +76,25 @@ function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
   });
 }
 
-/** The frame to show now. Pausing holds it there; it carries on from the same frame afterwards. */
+/** The frame to show now, and a way to jump to another. Pausing holds it there; it carries on from the same frame afterwards. */
 function useLoop(count: number, isPaused: boolean, holdStartMs: number) {
   const [frame, setFrame] = useState(0);
   const elapsed = useRef(0);
+  const start = useRef(0);
+  const seek = (to: number) => {
+    const next = Math.max(0, Math.min(count - 1, to));
+    // Half a frame in, so carrying on from here shows this frame first.
+    elapsed.current = holdStartMs + ((next + 0.5) / FPS) * 1000;
+    start.current = performance.now() - elapsed.current;
+    setFrame(next);
+  };
   useEffect(() => {
     if (isPaused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const loopMs = holdStartMs + (count / FPS) * 1000 + HOLD_END_MS;
-    const start = performance.now() - elapsed.current;
+    start.current = performance.now() - elapsed.current;
     let raf = 0;
     const tick = (now: number) => {
-      elapsed.current = Math.max(0, now - start) % loopMs;
+      elapsed.current = Math.max(0, now - start.current) % loopMs;
       const at = Math.floor(((elapsed.current - holdStartMs) / 1000) * FPS);
       setFrame(Math.max(0, Math.min(count - 1, at)));
       raf = requestAnimationFrame(tick);
@@ -90,7 +102,7 @@ function useLoop(count: number, isPaused: boolean, holdStartMs: number) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [count, isPaused, holdStartMs]);
-  return frame;
+  return [frame, seek] as const;
 }
 
 function useAspect() {
@@ -120,12 +132,96 @@ function Progress({ done }: { done: number }) {
   );
 }
 
+/** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. */
+function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; onSeek: (frame: number) => void; onHold: (isHolding: boolean) => void }) {
+  const seekTo = (e: React.PointerEvent<HTMLElement>) => {
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    onSeek(Math.round(((e.clientX - left) / width) * (count - 1)));
+  };
+  const release = () => onHold(false);
+  return (
+    <Box
+      role="slider"
+      aria-label="Timeline"
+      aria-valuemin={1}
+      aria-valuemax={count}
+      aria-valuenow={at + 1}
+      data-track="Scrub preview"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        onHold(true);
+        seekTo(e);
+      }}
+      onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && seekTo(e)}
+      onLostPointerCapture={release}
+      sx={{
+        position: "relative",
+        flex: 1,
+        minWidth: 0,
+        height: 40,
+        display: "flex",
+        alignItems: "center",
+        cursor: "pointer",
+        touchAction: "none",
+        "&:hover .knob, &:active .knob": { opacity: 1 },
+      }}
+    >
+      <Progress done={at / (count - 1)} />
+      <Box
+        className="knob"
+        sx={{ position: "absolute", width: 14, height: 14, ml: "-7px", borderRadius: "50%", bgcolor: "text.primary", opacity: 0, transition: "opacity 120ms" }}
+        style={{ left: `${(at / (count - 1)) * 100}%` }}
+      />
+    </Box>
+  );
+}
+
+type StageButtonProps = { label: string; hint?: string; track: string; isOn?: boolean; onClick: () => void; children: React.ReactNode };
+
+function StageButton({ label, hint, track, isOn, onClick, children }: StageButtonProps) {
+  return (
+    <Tooltip describeChild title={hint ?? label}>
+      <ButtonBase
+        aria-label={label}
+        aria-pressed={isOn}
+        data-track={track}
+        onClick={onClick}
+        sx={{ ...ON_STAGE, flex: "none", width: 40, "&:hover": { bgcolor: "rgba(48, 34, 80, 0.85)" }, ...(isOn && picked(true)), ...FOCUS }}
+      >
+        {children}
+      </ButtonBase>
+    </Tooltip>
+  );
+}
+
+/** A fighter's swing with its hitboxes on it. */
+function HitboxIcon() {
+  return (
+    <svg width={22} height={22} viewBox="0 0 22 22" aria-hidden>
+      {[
+        [6, 15, 3.6],
+        [11.2, 10.4, 4],
+        [16, 5.8, 3.4],
+      ].map(([cx, cy, r]) => (
+        <circle key={cx} cx={cx} cy={cy} r={r} fill={HITBOX} fillOpacity={0.35} stroke={HITBOX} strokeWidth={1.4} />
+      ))}
+    </svg>
+  );
+}
+
 function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
   return (
-    <Box sx={{ ...ON_STAGE, pl: "8px", pr: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+    <Box sx={{ ...ON_STAGE, flex: "none", pointerEvents: "none", pl: "8px", pr: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
       <CharacterIcon ckind={ckind} size={26} />
-      <Box component="span" sx={{ color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-        {value}%
+      <Box component="span" sx={{ color, display: "grid", fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+        {/* Always as wide as three digits, so nothing beside it moves. */}
+        <Box component="span" aria-hidden sx={{ gridArea: "1 / 1", visibility: "hidden" }}>
+          000%
+        </Box>
+        <Box component="span" sx={{ gridArea: "1 / 1" }}>
+          {value}%
+        </Box>
       </Box>
     </Box>
   );
@@ -177,12 +273,29 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
-  const at = useLoop(scene.frames.length, isPaused || isHeld, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [showsHitboxes, setShowsHitboxes] = useShowHitboxes();
+  const [at, seek] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
   const frame = scene.frames[at];
   const camera = useMemo(() => (isStill ? easedFromStill : cameraFor)(scene.frames, aspect), [scene, aspect, isStill]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
-  const done = (at + 1) / scene.frames.length;
+
+  const step = (by: 1 | -1) => {
+    setIsHeld(true);
+    seek(at + by);
+  };
+  useEffect(() => {
+    if (isStill || !isLoop) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+      e.preventDefault();
+      step(e.key === "ArrowLeft" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} sx={{ position: "absolute", inset: 0, bgcolor: stage?.colors.sky }}>
@@ -202,16 +315,16 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
               </g>
             );
           })}
+          {!isStill &&
+            showsHitboxes &&
+            frame.sprites.flatMap((s, i) =>
+              (s.hitboxes ?? []).map(([x, y, r], k) => (
+                <circle key={`${i}-${k}`} data-testid="hitbox" cx={x} cy={y} r={r} fill={HITBOX} fillOpacity={0.4} stroke={HITBOX} strokeWidth={0.5} />
+              )),
+            )}
           {frame.items?.map((it, i) => <circle key={i} cx={it.x} cy={it.y} r={1.6} fill="#ffe28a" />)}
         </g>
       </svg>
-      {!isStill && (
-        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "16px" }}>
-          <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
-          <Box sx={{ flex: 1 }}>{isLoop && <Progress done={done} />}</Box>
-          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
-        </Box>
-      )}
       {isLoop && !isStill && (
         <ButtonBase
           disableRipple
@@ -227,9 +340,32 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           )}
         </ButtonBase>
       )}
+      {!isStill && (
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}>
+          <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
+          {isLoop && (
+            <>
+              <StageButton label="Back one frame" hint="Back one frame (left arrow)" track="Back one frame" onClick={() => step(-1)}>
+                <ChevronLeftIcon />
+              </StageButton>
+              <StageButton label="Forward one frame" hint="Forward one frame (right arrow)" track="Forward one frame" onClick={() => step(1)}>
+                <ChevronRightIcon />
+              </StageButton>
+              <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
+                <Scrubber at={at} count={scene.frames.length} onSeek={seek} onHold={setIsScrubbing} />
+              </Box>
+            </>
+          )}
+          {!isLoop && <Box sx={{ flex: 1 }} />}
+          <StageButton label="Show hitboxes" hint={showsHitboxes ? "Hide hitboxes" : "Show hitboxes (not projectiles)"} track="Toggle hitboxes" isOn={showsHitboxes} onClick={() => setShowsHitboxes(!showsHitboxes)}>
+            <HitboxIcon />
+          </StageButton>
+          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
+        </Box>
+      )}
       {isLoop && isStill && (
         <Box sx={{ position: "absolute", left: 6, right: 6, bottom: 6 }}>
-          <Progress done={done} />
+          <Progress done={(at + 1) / scene.frames.length} />
         </Box>
       )}
     </Box>

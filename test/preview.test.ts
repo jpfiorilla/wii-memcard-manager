@@ -4,6 +4,7 @@ import path from 'node:path'
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, describe, expect, it } from 'vitest'
 import { animationName, ArtStore } from '../electron/main/preview/art'
+import { hitboxesOf } from '../electron/main/preview/hitboxes'
 import { likelyReplays } from '../electron/main/preview/likelyReplays'
 import { motionFromFrames, type ReplayFrames } from '../electron/main/preview/motion'
 import { decompress, parseExportBuffer, readExportBuffer, readSavestate } from '../electron/main/preview/readSavestate'
@@ -135,5 +136,22 @@ describe('art and scenes', () => {
     expect(downloads).toBe(1)
     expect(scene.outlines).toEqual(['M0 0', 'M1 1'])
     expect(scene.frames[2].sprites.find((s) => s.you)).toMatchObject({ o: 1, x: 2 })
+  })
+})
+
+describe('hitboxes', () => {
+  const FAIR = 66
+  const at = (animFrame: number, facing = 1) => hitboxesOf({ ...pose(MARTH, 10), y: 5, action: FAIR, animFrame }, facing)
+
+  it("Marth's forward air hits on frames 4 to 7", () => {
+    expect([3, 4, 7, 8].map((f) => at(f).length > 0)).toEqual([false, true, true, false])
+  })
+
+  it('are where the character is, on the side they face', () => {
+    const [[x, y]] = at(4)
+    const [[flipped]] = at(4, -1)
+    expect(x).toBeGreaterThan(10)
+    expect(y).toBeGreaterThan(5)
+    expect(flipped - 10).toBeCloseTo(10 - x)
   })
 })

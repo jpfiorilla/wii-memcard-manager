@@ -13,26 +13,26 @@ Add a story whenever a real session turns up something new. Keep them about life
 **What happened:** They played a weekend tournament. The TO's setups saved Slippi replays, and they
 copied their sets onto the Mac, one folder per tournament with a folder per set inside.
 **They want:** Practice the spots they marked or lost, on the Wii, this week.
-**Worked when:** They pick the tournament folder, the app makes savestates from those games, and
+**Worked when:** They pick the tournament folder, the app makes scenarios from those games, and
 the next TM Sync puts them on the card without any other step.
 **Watch out for:** Offline setups have no connect codes. The opponent may be the same character.
 They may not have pressed D-pad down mid-set.
 
 ### 2. One set they want to drill
 **What happened:** They lost a close set to a particular player and want only those games.
-**They want:** Savestates from that one set, not the whole bracket.
+**They want:** Scenarios from that one set, not the whole bracket.
 **Worked when:** They pick the set's folder with subfolders off, and only those games are used.
 
 ### 3. A normal night of SlippWii
 **What happened:** They played online on the Wii and pressed D-pad down at moments they want to
 practice.
 **They want:** Those moments waiting in TM:CE next time they boot TM Sync.
-**Worked when:** Nothing to do on the Mac. Auto-Improover is on, the savestates appear, the card
+**Worked when:** Nothing to do on the Mac. Auto-Improover is on, the scenarios appear, the card
 updates.
 
 ### 4. Forgot Auto-Improover was off
 **What happened:** They played a session with the switch off, then noticed.
-**They want:** The savestates from that session anyway.
+**They want:** The scenarios from that session anyway.
 **Worked when:** From replays on the Wii mirror folder shows only that session's games as new, and
 running it makes them.
 
@@ -45,19 +45,19 @@ looking like nothing worked.
 ### 6. Coach sent replays
 **What happened:** A coach reviewed their games and sent back replays, or the files are in a shared
 Drive folder, not in the mirror folder.
-**They want:** Savestates from the moments in those files.
+**They want:** Scenarios from the moments in those files.
 **Worked when:** They point the base folder somewhere else once, pick the folder, run it.
 
 ### 7. Prepping for one matchup
 **What happened:** Their next bracket is full of Falcos.
 **They want:** The card full of Falco situations.
-**Worked when:** One click on the Falco tile puts the newest Falco recordings on the card.
+**Worked when:** One click on the Falco tile puts the newest Falco scenarios on the card.
 **Watch out for:** Latest and the matchups are what gets used nearly every time. Other playlists stay
 out of the way.
 
-### 8. Half the savestates are junk
+### 8. Half the scenarios are junk
 **What happened:** They pressed D-pad down too eagerly, or tm_replay caught a bad moment, and many
-savestates are useless.
+scenarios are useless.
 **They want:** Clear them out quickly, including ones not on the card right now, without them
 coming back.
 **Worked when:** They can tell it's junk by watching it, delete it from right there, and land on the
@@ -66,14 +66,14 @@ A wrong delete is easy to take back.
 
 ### 9. The window is too short
 **What happened:** Seven seconds before the press doesn't include how the situation started.
-**They want:** Longer savestates from now on, and the recent ones redone.
+**They want:** Longer scenarios from now on, and the recent ones redone.
 **Worked when:** They change the length in Settings (not a JSON file) and redo the games they care
 about.
 
 ### 10. Fresh setup on a new Mac
 **What happened:** New machine, or first time using the app.
-**They want:** Get to "the Wii gets my recordings" with as little reading as possible.
-**Worked when:** Choose the recordings folder, put the SD card in once, done. Anything else it needs
+**They want:** Get to "the Wii gets my scenarios" with as little reading as possible.
+**Worked when:** Choose the scenarios folder, put the SD card in once, done. Anything else it needs
 it asks for in the place they would look.
 
 ### 11. No Wi-Fi where the Wii is
@@ -95,20 +95,20 @@ play them in the app to see it caught the right moment.
 A spinner beside the title turns while the app is doing anything, and hovering it says what.
 
 ### 14. Coming back after a break
-**What happened:** They haven't played in a month and the folder has hundreds of recordings.
+**What happened:** They haven't played in a month and the folder has hundreds of scenarios.
 **They want:** A card that reflects what they're working on now.
 **Worked when:** Latest still means what they made most recently, older ones are filed away, and
 nothing was deleted.
 
-### 15. Deleted junk savestates on the Wii
-**What happened:** While practicing in TM:CE they deleted savestates that turned out useless.
-**They want:** Those gone from the recordings folder too, so the next sync doesn't put them back.
+### 15. Deleted junk scenarios on the Wii
+**What happened:** While practicing in TM:CE they deleted scenarios that turned out useless.
+**They want:** Those gone from the scenarios folder too, so the next sync doesn't put them back.
 **Worked when:** The next TM Sync (or putting the SD card in the Mac) takes them out of the
-recordings folder on its own, somewhere they can still get them back from.
+scenarios folder on its own, somewhere they can still get them back from.
 **Watch out for:** A formatted or swapped SD card looks like "everything was deleted".
 
 ### 16. Which one is this again?
-**What happened:** The card lists 25 savestates with names like `fox DL 1.12`, and they don't remember
+**What happened:** The card lists 25 scenarios with names like `fox DL 1.12`, and they don't remember
 what any of them are.
 **They want:** To see the situation without loading it on the Wii.
 **Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.

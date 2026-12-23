@@ -18,7 +18,7 @@ export function usePlaylists() {
       const v = await window.memcard.getPlaylistView();
       if (mine === seq.current) setView(v);
     } catch (e) {
-      enqueueSnackbar(`Could not read the savestates folder: ${e instanceof Error ? e.message : String(e)}`, {
+      enqueueSnackbar(`Could not read the scenarios folder: ${e instanceof Error ? e.message : String(e)}`, {
         variant: "error",
       });
     }

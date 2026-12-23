@@ -43,7 +43,7 @@ export function PipelineSettingsDialog({
         <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           {recordingsFolder}
           <Divider sx={{ my: "4px" }} />
-          <SettingRow label="Savestates on the card" about="The most a playlist puts on the card.">
+          <SettingRow label="Scenarios on the card" about="The most a playlist puts on the card.">
             <NumberField value={capDraft} min={1} max={60} onChange={setCapDraft} onBlur={commitCap} />
           </SettingRow>
           <SettingRow label="You play">
@@ -65,8 +65,8 @@ export function PipelineSettingsDialog({
             </TextField>
           </SettingRow>
           <SettingRow
-            label="File older savestates by opponent"
-            about="Savestates that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."
+            label="File older scenarios by opponent"
+            about="Scenarios that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."
           >
             <Switch checked={pipeline.autoOrganizeGcis} onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })} />
           </SettingRow>

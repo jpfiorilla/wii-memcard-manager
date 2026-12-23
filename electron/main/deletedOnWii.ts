@@ -105,7 +105,7 @@ export async function applyWiiCardDirectory(dir: Buffer, etag: string): Promise<
     await fs.appendFile(path.join(target, '.deleted-on-wii-log.jsonl'), logLines.join('\n') + '\n').catch(() => null)
     track('flow', 'Deleted on Wii: moved', String(moved.length))
     await showMemcardNotification(
-      `${moved.length} recording${moved.length === 1 ? '' : 's'} deleted on the Wii`,
+      `${moved.length} scenario${moved.length === 1 ? '' : 's'} deleted on the Wii`,
       `Moved to ${DELETED_ON_WII_DIR}: ${moved.join(', ')}`,
     )
   }

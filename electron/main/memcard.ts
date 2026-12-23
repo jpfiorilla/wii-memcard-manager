@@ -624,7 +624,7 @@ async function recordingIn(filePath: string): Promise<{ gciFolder: string; resol
   const { gciFolder } = await readUserSettings()
   const resolved = path.resolve(filePath)
   if (!gciFolder || !isPathInsideRoot(gciFolder, resolved) || path.extname(resolved).toLowerCase() !== '.gci') {
-    throw new Error("it isn't in the recordings folder")
+    throw new Error("it isn't in the scenarios folder")
   }
   return { gciFolder, resolved }
 }

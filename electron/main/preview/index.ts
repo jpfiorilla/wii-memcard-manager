@@ -84,11 +84,11 @@ async function preview(gciPath: string, still: boolean): Promise<PreviewResult> 
     const { gciFolder } = await readUserSettings()
     const resolved = path.resolve(gciPath)
     if (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci') {
-      return { ok: false, error: 'Not in the recordings folder' }
+      return { ok: false, error: 'Not in the scenarios folder' }
     }
     const gci = await fs.readFile(resolved)
     const save = readSavestate(gci)
-    if (!save) return { ok: false, error: "Can't read this savestate" }
+    if (!save) return { ok: false, error: "Can't read this scenario" }
     const motion = still ? null : await findMotion(gci, resolved, save)
     const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu }]
     const base = { stage: save.stage, hmn: save.hmn[0].ckind, cpu: save.cpu[0].ckind }

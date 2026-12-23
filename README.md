@@ -1,18 +1,19 @@
 # Wii Memcard Manager
 
-Keeps a **Training Mode CE** memory card on a real Wii stocked with the recordings you want to practice.
-Export `.gci` recordings from TM:CE to a folder; the next time the Wii starts **TM Sync**, it pulls the
-updated card over Wi-Fi and boots TM:CE.
+Keeps a **Training Mode CE** memory card on a real Wii stocked with the scenarios you want to practice.
+A **scenario** is a few seconds from a real game that you can play again on the Wii. TM:CE calls it a
+recording and keeps it in a `.gci` file; the app says "scenario" everywhere. Put them in a folder, and the
+next time the Wii starts **TM Sync**, it pulls the updated card over Wi-Fi and boots TM:CE.
 
 Two programs, released together with one version number:
 
 - **Wii Memcard Manager** (Mac menu bar app) watches your `.gci` folder, builds `GTME.raw` (the game's
-  save + up to 25 recordings chosen by a playlist: Latest, Latest of each, Shuffle, per-matchup, or
+  save + up to 25 scenarios chosen by a playlist: Latest, Latest of each, Shuffle, per-matchup, or
   custom), and serves it on your network.
 - **TM Sync** (Wii, Homebrew Channel) downloads that card if it changed, then boots regular Nintendont.
   Press **START** to skip the sync. The Mac app installs it for you.
 
-![How a recording gets to the Wii](docs/data-flow.svg)
+![How a scenario gets to the Wii](docs/data-flow.svg)
 
 ## Wii mirror and clips
 
@@ -27,9 +28,9 @@ Settings…**, which opens `clipper.json` in the app's data folder (Wii address,
 clip rules, padding). Saving the file applies it, waiting for any game in progress to end. On first
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
-**Auto-Improover (savestates on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
-TM-CE savestate of the 7 seconds before each press into your GCI folder (you as the human, your
-opponent as the CPU replaying their inputs), named like `falco FoD 2.22` (opponent first, then stage and game clock), in a file ending in the day it was made (`falco FoD 2.22 - 2026.12.18.gci`). The folder watch
+**Auto-Improover (scenarios on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
+scenario of the 7 seconds before each press into your scenarios folder (you as the human, your
+opponent as the CPU replaying their inputs), named like `falco FoD 2.22 12-18` (opponent first, then stage, game clock and day), in a file ending in the day it was made (`falco FoD 2.22 - 2026.12.18.gci`). The folder watch
 puts it on the card, so the next TM Sync has it. Built on Aitch's
 [tm_replay](https://github.com/AlexanderHarrison/tm_replay), the library Melee Improover uses
 (`native/slp-savestates`). Turn it off in the header or menu bar; Settings sets how many seconds
@@ -37,8 +38,8 @@ before each press it starts. **From replays…** does the same for replays you a
 tournament or set under your base replays folder. Offline games without connect codes find you by
 nametag, port or character from clip settings, then by who pressed D-pad down.
 
-**Deleted on the Wii:** delete a recording in TM:CE and, the next time TM Sync starts (or the SD
-card goes into the Mac), it moves out of your recordings folder into `Deleted on Wii/` so it
+**Deleted on the Wii:** delete a scenario in TM:CE and, the next time TM Sync starts (or the SD
+card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
 
 Real-world scenarios the app is designed around are in [`docs/user-stories.md`](docs/user-stories.md).

@@ -5,13 +5,13 @@ import { currentActivity, during, onActivityChanged } from './activity'
 const NOT_WORK = /^(usage:|activity:|open-win$|check-update$|memcard:pick|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
 
 const WORDS: Record<string, string> = {
-  'memcard:getPlaylistView': 'Reading your savestates folder',
-  'memcard:renameRecording': 'Renaming a savestate',
-  'memcard:trashRecording': 'Deleting a savestate',
-  'memcard:undoTrash': 'Putting a savestate back',
-  'preview:get': 'Loading savestate previews',
+  'memcard:getPlaylistView': 'Reading your scenarios folder',
+  'memcard:renameRecording': 'Renaming a scenario',
+  'memcard:trashRecording': 'Deleting a scenario',
+  'memcard:undoTrash': 'Putting a scenario back',
+  'preview:get': 'Loading scenario previews',
   'savestates:tree': 'Looking through your replay folders',
-  'savestates:scan': 'Checking which replays still need savestates',
+  'savestates:scan': 'Checking which replays still need scenarios',
 }
 
 /**

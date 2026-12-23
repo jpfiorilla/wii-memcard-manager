@@ -70,7 +70,7 @@ export default function App() {
       )}
 
       {!settings.hydrated || !view ? (
-        <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) 270px", gap: "24px", pt: "56px" }}>
+        <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) 292px", gap: "24px", pt: "56px" }}>
           <Skeleton variant="rounded" height="100%" />
           <Skeleton variant="rounded" height="100%" />
         </Box>
@@ -81,7 +81,7 @@ export default function App() {
           sx={{ m: "auto", p: "24px", border: "1px solid", borderColor: "divider", borderRadius: RADIUS.panel, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px", maxWidth: 480 }}
         >
           <Typography variant="h6" component="h2">
-            Where do your savestates go?
+            Where do your scenarios go?
           </Typography>
           <Typography color="text.secondary">
             Pick the folder TM:CE&apos;s .gci files land in, like one in Google Drive. Playlists choose which of them the Wii gets.

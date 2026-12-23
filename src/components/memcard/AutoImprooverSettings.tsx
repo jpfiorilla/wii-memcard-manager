@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
+import { DpadDown } from "@/components/controls/DpadDown";
 import { NumberField } from "@/components/controls/NumberField";
 import { SettingRow } from "@/components/controls/SettingRow";
 
@@ -36,7 +37,11 @@ export function AutoImprooverSettings() {
       </Typography>
       <SettingRow
         label="Seconds before each press"
-        about="Each savestate starts this many seconds before you pressed D-pad down. Applies from now on. To remake old ones, use Redo done games in From replays."
+        about={
+          <>
+            Each scenario starts this many seconds before you pressed <DpadDown />. Applies from now on. To remake old ones, use Redo done games in From replays.
+          </>
+        }
       >
         <NumberField value={draft} min={MIN_SECONDS} max={MAX_SECONDS} disabled={saved === null} onChange={setDraft} onBlur={() => void commit()} />
       </SettingRow>

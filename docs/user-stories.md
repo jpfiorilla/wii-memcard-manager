@@ -110,8 +110,8 @@ recordings folder on its own, somewhere they can still get them back from.
 what any of them are.
 **They want:** To see the situation without loading it on the Wii.
 **Worked when:** The situation is on screen without hunting for it: stage, both characters, percents.
-If it came from a replay that's still on the Mac, the whole clip plays. Pointing at a name or a
-still pops up its clip beside the list, without changing what's in the player.
+If it came from a replay that's still on the Mac, the whole clip plays. Pointing at a still plays
+it right there, without changing what's in the player and without anything popping up over it.
 **Watch out for:** Ones made by hand in TM:CE only have a first moment to show, so a still has to be
 enough. A screen full of moving clips is too much to take in: one plays at a time, any others are stills.
 

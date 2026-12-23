@@ -59,8 +59,8 @@ function NameField({ name, onRename }: { name: string; onRename: (name: string) 
 
 type PlayerProps = {
   recording: CardRecording | null;
-  /** Something is previewing on top of it: hold still and step back. */
-  isCovered: boolean;
+  /** A still in the list is playing, and only one clip moves at a time. */
+  isPaused: boolean;
   /** Name of the last deleted one that can still be brought back. */
   undoName: string | null;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
@@ -71,7 +71,7 @@ type PlayerProps = {
 };
 
 /** The picked savestate, big, with everything you do to one right under it. */
-export function Player({ recording, isCovered, undoName, onMenu, onMove, onRename, onDelete, onUndo }: PlayerProps) {
+export function Player({ recording, isPaused, undoName, onMenu, onMove, onRename, onDelete, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label="Savestate" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -81,7 +81,7 @@ export function Player({ recording, isCovered, undoName, onMenu, onMove, onRenam
         sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", borderRadius: "12px", bgcolor: STAGE, border: `1px solid ${LINE}` }}
       >
         {recording ? (
-          <PreviewBox recording={recording} size="large" isPaused={isCovered} isDimmed={isCovered} />
+          <PreviewBox recording={recording} isPaused={isPaused} />
         ) : (
           <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>Nothing matches this playlist yet</Typography>
         )}

@@ -14,6 +14,10 @@ const FPS = 60;
 /** Hold the first and last moments so the loop reads as start → finish. */
 const HOLD_START_MS = 500;
 const HOLD_END_MS = 700;
+/** A still starts moving as soon as you point at it; its first moment was already on screen. */
+const STILL_HOLD_START_MS = 100;
+/** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
+const STILL_EASE = 20;
 
 const YOU = "#ff3d9a";
 /** A lighter pink, readable as text. */
@@ -57,24 +61,36 @@ function cameraFor(frames: SceneFrame[], aspect: number): string[] {
   });
 }
 
+/** The clip's cameras, starting from how the still was framed. */
+function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
+  const [still] = cameraFor(frames.slice(0, 1), aspect);
+  const from = still.split(" ").map(Number);
+  return cameraFor(frames, aspect).map((camera, i) => {
+    if (i >= STILL_EASE) return camera;
+    const t = i / STILL_EASE;
+    const eased = t * t * (3 - 2 * t);
+    return camera.split(" ").map((to, k) => (from[k] + (Number(to) - from[k]) * eased).toFixed(2)).join(" ");
+  });
+}
+
 /** The frame to show now. Pausing holds it there; it carries on from the same frame afterwards. */
-function useLoop(count: number, isPaused: boolean) {
+function useLoop(count: number, isPaused: boolean, holdStartMs: number) {
   const [frame, setFrame] = useState(0);
   const elapsed = useRef(0);
   useEffect(() => {
     if (isPaused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const loopMs = HOLD_START_MS + (count / FPS) * 1000 + HOLD_END_MS;
+    const loopMs = holdStartMs + (count / FPS) * 1000 + HOLD_END_MS;
     const start = performance.now() - elapsed.current;
     let raf = 0;
     const tick = (now: number) => {
       elapsed.current = Math.max(0, now - start) % loopMs;
-      const at = Math.floor(((elapsed.current - HOLD_START_MS) / 1000) * FPS);
+      const at = Math.floor(((elapsed.current - holdStartMs) / 1000) * FPS);
       setFrame(Math.max(0, Math.min(count - 1, at)));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [count, isPaused]);
+  }, [count, isPaused, holdStartMs]);
   return frame;
 }
 
@@ -93,18 +109,11 @@ function useAspect() {
   return [ref, aspect] as const;
 }
 
-type Size = "still" | "small" | "large";
-const PERCENT = {
-  small: { icon: 22, font: 17, gap: "7px", side: 12, bottom: 10 },
-  large: { icon: 30, font: 26, gap: "9px", side: 18, bottom: 16 },
-};
-
-function Percent({ ckind, value, color, size }: { ckind: number; value: number; color: string; size: "small" | "large" }) {
-  const p = PERCENT[size];
+function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: p.gap }}>
-      <CharacterIcon ckind={ckind} size={p.icon} />
-      <Box component="span" sx={{ color, fontSize: `${p.font}px`, lineHeight: 1.2, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+    <Box sx={{ display: "flex", alignItems: "center", gap: "9px" }}>
+      <CharacterIcon ckind={ckind} size={30} />
+      <Box component="span" sx={{ color, fontSize: "26px", lineHeight: 1.2, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
         {value}%
       </Box>
     </Box>
@@ -113,31 +122,29 @@ function Percent({ ckind, value, color, size }: { ckind: number; value: number; 
 
 type SavestatePreviewProps = {
   scene: Scene;
-  /** "still" is a list thumbnail: just the first moment, no percents. */
-  size: Size;
+  /** "still" is a list thumbnail: no percents, and nothing to click. */
+  size: "still" | "large";
   /** Holds it from outside, on top of the pause you get by clicking a large one. */
   isPaused?: boolean;
-  /** Fades the picture back while something is shown on top of it. */
-  isDimmed?: boolean;
 };
 
 /**
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, isPaused = false, isDimmed = false }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, isPaused = false }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
-  const at = useLoop(isStill ? 1 : scene.frames.length, isPaused || isHeld);
+  const at = useLoop(scene.frames.length, isPaused || isHeld, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
   const frame = scene.frames[at];
-  const camera = useMemo(() => cameraFor(isStill ? scene.frames.slice(0, 1) : scene.frames, aspect), [scene, aspect, isStill]);
+  const camera = useMemo(() => (isStill ? easedFromStill : cameraFor)(scene.frames, aspect), [scene, aspect, isStill]);
   const stage = STAGES[scene.stage];
-  const isLoop = !isStill && scene.frames.length > 1;
+  const isLoop = scene.frames.length > 1;
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} sx={{ position: "absolute", inset: 0 }}>
-      <svg width="100%" height="100%" viewBox={camera[at]} style={{ display: "block", opacity: isDimmed ? 0.3 : 1 }} aria-hidden>
+      <svg width="100%" height="100%" viewBox={camera[at]} style={{ display: "block" }} aria-hidden>
         <g transform="scale(1 -1)">
           {stage && (
             <>
@@ -163,13 +170,13 @@ export function SavestatePreview({ scene, size, isPaused = false, isDimmed = fal
           {frame.items?.map((it, i) => <circle key={i} cx={it.x} cy={it.y} r={1.6} fill="#ffe28a" />)}
         </g>
       </svg>
-      {size !== "still" && (
-        <Box sx={{ position: "absolute", left: PERCENT[size].side, right: PERCENT[size].side, bottom: PERCENT[size].bottom, display: "flex", justifyContent: "space-between" }}>
-          <Percent ckind={scene.hmn} value={frame.percents[0]} color={YOU_TEXT} size={size} />
-          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} size={size} />
+      {!isStill && (
+        <Box sx={{ position: "absolute", left: 18, right: 18, bottom: 16, display: "flex", justifyContent: "space-between" }}>
+          <Percent ckind={scene.hmn} value={frame.percents[0]} color={YOU_TEXT} />
+          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
         </Box>
       )}
-      {isLoop && size === "large" && (
+      {isLoop && !isStill && (
         <ButtonBase
           disableRipple
           aria-label={isHeld ? "Play" : "Pause"}
@@ -177,11 +184,11 @@ export function SavestatePreview({ scene, size, isPaused = false, isDimmed = fal
           onClick={() => setIsHeld((held) => !held)}
           sx={{ position: "absolute", inset: 0, borderRadius: "11px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
         >
-          {isHeld && !isDimmed && <PauseIcon data-testid="paused" sx={{ position: "absolute", top: 16, right: 18, fontSize: 28, color: "text.secondary" }} />}
+          {isHeld && <PauseIcon data-testid="paused" sx={{ position: "absolute", top: 16, right: 18, fontSize: 28, color: "text.secondary" }} />}
         </ButtonBase>
       )}
       {isLoop && (
-        <Box sx={{ position: "absolute", left: 0, bottom: 0, height: 3, bgcolor: YOU }} style={{ width: `${((at + 1) / scene.frames.length) * 100}%` }} />
+        <Box sx={{ position: "absolute", left: 0, bottom: 0, height: isStill ? 2 : 3, bgcolor: YOU }} style={{ width: `${((at + 1) / scene.frames.length) * 100}%` }} />
       )}
     </Box>
   );

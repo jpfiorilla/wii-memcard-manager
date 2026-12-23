@@ -3,7 +3,7 @@ import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import GridViewIcon from "@mui/icons-material/GridView";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
-import { PreviewBox } from "@/components/preview/PreviewBox";
+import { StillPreview } from "@/components/preview/StillPreview";
 import type { CardRecording } from "@/vite-env";
 import { FOCUS, PICKED, RAISED, RAISED_ON, STAGE } from "./styles";
 import type { PlaylistView } from "./types";
@@ -12,49 +12,8 @@ type CardView = "names" | "stills";
 const VIEW_KEY = "card-view";
 const savedView = (): CardView => (localStorage.getItem(VIEW_KEY) === "stills" ? "stills" : "names");
 
-/** Keeps a passing pointer from flickering previews. */
+/** Keeps a passing pointer from setting off every still it crosses. */
 const HOVER_DELAY_MS = 120;
-const POPUP = { width: 440, height: 260 };
-/** Clear space between the popup and every edge of the player under it. */
-const INSET = 24;
-const GAP = 16;
-/** The player ends this far above the bottom of the list: its buttons and the space over them. */
-const UNDER_PLAYER = 56;
-const BEAK = 16;
-
-/** `beak` is null for rows below the player, which the popup can't sit level with. */
-export type Peek = { recording: CardRecording; top: number; beak: number | null };
-
-/** Where the popup goes for a row, and where its pointer sits to line up with that row. */
-function placeBeside(row: HTMLElement, list: HTMLElement): { top: number; beak: number | null } {
-  const r = row.getBoundingClientRect();
-  const l = list.getBoundingClientRect();
-  const middle = r.top + r.height / 2 - l.top;
-  const lowest = l.height - UNDER_PLAYER - INSET - POPUP.height;
-  const top = Math.max(INSET, Math.min(lowest, middle - POPUP.height / 2));
-  const beak = middle - top - BEAK / 2;
-  const fits = beak >= 8 && beak <= POPUP.height - BEAK - 8;
-  return { top, beak: fits ? beak : null };
-}
-
-function PreviewPopup({ peek }: { peek: Peek }) {
-  const edge = { bgcolor: "#221a38", border: "1px solid #8b7aad", boxSizing: "border-box" };
-  return (
-    <Box
-      data-testid="hover-preview"
-      sx={{ position: "absolute", right: `calc(100% + ${GAP + INSET}px)`, zIndex: 4, ...POPUP, borderRadius: "10px", boxShadow: "0 20px 56px #05010d", pointerEvents: "none" }}
-      style={{ top: peek.top }}
-    >
-      {peek.beak !== null && (
-        <Box data-testid="beak" sx={{ ...edge, position: "absolute", right: -BEAK / 2, width: BEAK, height: BEAK, transform: "rotate(45deg)", borderRadius: "3px" }} style={{ top: peek.beak }} />
-      )}
-      <Box sx={{ ...edge, position: "absolute", inset: 0, borderRadius: "10px", overflow: "hidden" }}>
-        <PreviewBox recording={peek.recording} size="small" />
-      </Box>
-    </Box>
-  );
-}
-
 function ViewButton({ label, isOn, onClick, children }: { label: string; isOn: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <Tooltip title={label}>
@@ -75,18 +34,18 @@ const nameSx = { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellips
 type CardListProps = {
   view: PlaylistView;
   selected: CardRecording | null;
-  peek: Peek | null;
-  onPeek: (peek: Peek | null) => void;
+  /** The still playing in place because the pointer is on it. */
+  hoveredPath: string | null;
+  onHover: (path: string | null) => void;
   onSelect: (path: string) => void;
   /** The one whose right-click menu is open. */
   menuPath: string | null;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
 };
 
-/** What's on the card, by name or by first moment. Pointing at one pops up its clip beside the list. */
-export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onMenu }: CardListProps) {
+/** What's on the card, by name or by first moment. Pointing at a still plays it in place. */
+export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuPath, onMenu }: CardListProps) {
   const [cardView, setCardView] = useState(savedView);
-  const listRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isStills = cardView === "stills";
@@ -97,14 +56,12 @@ export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onM
   const show = (next: CardView) => {
     localStorage.setItem(VIEW_KEY, next);
     setCardView(next);
-    onPeek(null);
+    onHover(null);
   };
-  const peekAt = (recording: CardRecording | null, row?: HTMLElement) => {
+  const hover = (path: string | null) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const list = listRef.current;
-      onPeek(recording && recording.path !== selected?.path && row && list ? { recording, ...placeBeside(row, list) } : null);
-    }, HOVER_DELAY_MS);
+    // The selected one is already playing big.
+    timer.current = setTimeout(() => onHover(path === selected?.path ? null : path), HOVER_DELAY_MS);
   };
 
   const rowProps = (r: CardRecording) => {
@@ -123,9 +80,11 @@ export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onM
         onMenu(r, e);
       },
       style: r.path === menuPath ? { boxShadow: "inset 0 0 0 1.5px #8b7aad" } : undefined,
-      onMouseEnter: (e: React.MouseEvent<HTMLElement>) => peekAt(r, e.currentTarget),
-      onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(":focus-visible") && peekAt(r, e.currentTarget),
-      onBlur: () => peekAt(null),
+      ...(isStills && {
+        onMouseEnter: () => hover(r.path),
+        onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(":focus-visible") && hover(r.path),
+        onBlur: () => hover(null),
+      }),
     };
   };
 
@@ -134,12 +93,11 @@ export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onM
 
   return (
     <Box
-      ref={listRef}
       component="aside"
       aria-label="On the card"
       data-track-area="On the card"
       data-track-view={`On the card: ${cardView}`}
-      sx={{ position: "relative", flex: "none", width: isStills ? "clamp(364px, 38vw, 640px)" : 270, minHeight: 0, display: "flex", flexDirection: "column" }}
+      sx={{ flex: "none", width: isStills ? "clamp(364px, 38vw, 640px)" : 270, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
       <Box sx={{ flex: "none", height: 38, display: "flex", alignItems: "flex-start", pl: "10px", lineHeight: "32px" }}>
         <Typography component="h2" sx={{ fontSize: 14, lineHeight: "inherit", fontWeight: 600 }}>
@@ -163,7 +121,7 @@ export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onM
       </Box>
 
       <Box
-        onMouseLeave={() => peekAt(null)}
+        onMouseLeave={() => hover(null)}
         sx={{
           flex: 1,
           minHeight: 0,
@@ -197,7 +155,7 @@ export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onM
               }}
             >
               <Box sx={{ position: "relative", width: "100%", aspectRatio: "440 / 260", borderRadius: "6px", overflow: "hidden", bgcolor: STAGE }}>
-                <PreviewBox recording={r} size="still" />
+                <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
               </Box>
               <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: 13, lineHeight: "18px", fontWeight: 600, textAlign: "left" }}>
                 {r.opponent !== null && <CharacterIcon ckind={r.opponent} size={16} />}
@@ -235,7 +193,6 @@ export function CardList({ view, selected, peek, onPeek, onSelect, menuPath, onM
           );
         })}
       </Box>
-      {peek && <PreviewPopup peek={peek} />}
     </Box>
   );
 }

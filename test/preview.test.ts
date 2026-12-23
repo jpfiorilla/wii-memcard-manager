@@ -5,6 +5,7 @@ import { strToU8, zipSync } from 'fflate'
 import { afterEach, describe, expect, it } from 'vitest'
 import { animationName, ArtStore } from '../electron/main/preview/art'
 import { hitboxesOf } from '../electron/main/preview/hitboxes'
+import { readInputs } from '../electron/main/preview/inputs'
 import { likelyReplays } from '../electron/main/preview/likelyReplays'
 import { motionFromFrames, type ReplayFrames } from '../electron/main/preview/motion'
 import { decompress, parseExportBuffer, readExportBuffer, readSavestate } from '../electron/main/preview/readSavestate'
@@ -153,5 +154,24 @@ describe('hitboxes', () => {
     expect(x).toBeGreaterThan(10)
     expect(y).toBeGreaterThan(5)
     expect(flipped - 10).toBeCloseTo(10 - x)
+  })
+})
+
+describe('controller inputs', () => {
+  it('reads both players from a recording', () => {
+    const inputs = readInputs(fs.readFileSync(GOLDEN_DK_HIGH_UPB_GCI_PATH))!
+    const { length } = readSavestate(fs.readFileSync(GOLDEN_DK_HIGH_UPB_GCI_PATH))!
+    expect([inputs.hmn.length, inputs.cpu.length]).toEqual([length, length])
+    expect(inputs.hmn.every(([, x, y]) => Math.abs(x) <= 80 && Math.abs(y) <= 80)).toBe(true)
+    expect(inputs.hmn.some(([buttons]) => buttons !== 0)).toBe(true)
+    expect(readInputs(Buffer.alloc(100))).toBeNull()
+  })
+
+  it('line up with the frame they lead to', async () => {
+    const frames = [0, 1, 2].map((n) => ({ hmn: [pose(MARTH, n)], cpu: [pose(DK, 9)] }))
+    const A = 0x40
+    const scene = await buildScene({ stage: BATTLEFIELD, hmn: MARTH, cpu: DK }, frames, { load: async () => new Map() }, { hmn: [[A, 0, 0, 0, 0, 0], [0, 80, 0, 0, 0, 0]], cpu: [] })
+    expect(scene.frames.map((f) => f.inputs?.[0]?.slice(0, 2))).toEqual([[0, 0], [A, 0], [0, 80]])
+    expect(scene.frames[1].inputs?.[1]).toBeNull()
   })
 })

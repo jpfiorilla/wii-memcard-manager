@@ -139,3 +139,9 @@ other.
 **They want:** To call it what it is, in their own words.
 **Worked when:** They rename it while it's playing, and the Wii shows the new name too.
 **Watch out for:** TM:CE names are at most 31 characters and only allow some punctuation.
+
+### 21. What did I actually press?
+**What happened:** They missed a punish they thought they had, and want to know why.
+**They want:** To see their own inputs, and the opponent's, on the frame they happened.
+**Worked when:** They turn on controller inputs, step to the moment frame by frame, and see the late press.
+**Watch out for:** The controllers can't cover someone recovering low, which is often the moment that matters.

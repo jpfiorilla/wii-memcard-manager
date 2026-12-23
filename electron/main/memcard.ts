@@ -523,6 +523,13 @@ async function rebuildAndWait(maxMs = 30_000) {
   while (batchBuildRunning && Date.now() < until) await new Promise((r) => setTimeout(r, 250))
 }
 
+/** Every scenario in the folder; null until one is chosen. */
+export async function readLibrary() {
+  const s = await readUserSettings()
+  if (!s.gciFolder) return null
+  return scanLibrary(s.gciFolder, { includeArchive: s.includeArchive, mainCharacter: s.mainCharacter, gameCode: 'GTME' })
+}
+
 export async function getPlaylistView(): Promise<PlaylistView> {
   const s = await readUserSettings()
   const cap = Math.max(1, s.maxReplaysPerCard)
@@ -538,11 +545,7 @@ export async function getPlaylistView(): Promise<PlaylistView> {
   if (!s.gciFolder) {
     return { ...base, playlists: summarizePlaylists([], s.customPlaylists, cap, ckindName), card: [], gameSaves: 0, recordingCount: 0, archiveCount: 0 }
   }
-  const lib = await scanLibrary(s.gciFolder, {
-    includeArchive: s.includeArchive,
-    mainCharacter: s.mainCharacter,
-    gameCode: 'GTME',
-  })
+  const lib = (await readLibrary())!
   const picked = selectRecordings(lib.recordings, active, s.customPlaylists, cap, s.shuffleSeed)
   return {
     ...base,
@@ -632,7 +635,7 @@ async function recordingIn(filePath: string): Promise<{ gciFolder: string; resol
 /** What was deleted since the app started, so Undo doesn't have to find it in the Trash. */
 const trashed = new Map<string, TrashedRecording>()
 
-async function undoTrash(filePath: string): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+export async function putBackRecording(filePath: string): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
   try {
     const { gciFolder, resolved } = await recordingIn(filePath)
     const snapshot = trashed.get(resolved)
@@ -648,7 +651,7 @@ async function undoTrash(filePath: string): Promise<{ ok: true; path: string } |
   }
 }
 
-async function renameRecording(
+export async function renameRecording(
   filePath: string,
   rawName: string,
 ): Promise<{ ok: true; path: string; name: string } | { ok: false; error: string }> {
@@ -671,7 +674,7 @@ async function renameRecording(
  * Moves a recording (.gci in the GCI folder) to the Trash, so it can still be put back from there,
  * then rebuilds the card without it. Only files inside the GCI folder are accepted.
  */
-async function trashRecording(filePath: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function trashRecording(filePath: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const { gciFolder, resolved } = await recordingIn(filePath)
     const snapshot = await snapshotRecording(resolved)
@@ -688,7 +691,7 @@ async function trashRecording(filePath: string): Promise<{ ok: true } | { ok: fa
 
 export function registerMemcardIpc() {
   ipcMain.handle('memcard:trashRecording', async (_e, filePath: string) => trashRecording(filePath))
-  ipcMain.handle('memcard:undoTrash', async (_e, filePath: string) => undoTrash(filePath))
+  ipcMain.handle('memcard:undoTrash', async (_e, filePath: string) => putBackRecording(filePath))
   ipcMain.handle('memcard:renameRecording', async (_e, filePath: string, name: string) => renameRecording(filePath, name))
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))

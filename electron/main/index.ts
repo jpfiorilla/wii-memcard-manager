@@ -13,6 +13,7 @@ import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
 import { registerActivityIpc } from './activityIpc'
+import { registerAssistantIpc, startAssistant } from './assistant'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
 const require = createRequire(import.meta.url)
@@ -126,6 +127,7 @@ registerActivityIpc()
 registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
+registerAssistantIpc()
 
 /**
  * Packaged macOS builds run as a background menu-bar app: registered as a login item the first
@@ -160,6 +162,7 @@ app.whenReady().then(async () => {
   createWindow(startHidden)
   await resumeMemcardSession()
   startClipper()
+  startAssistant()
   if (process.platform === 'darwin') {
     const img = createTrayMenuBarImage(process.env.APP_ROOT, process.env.VITE_PUBLIC)
     if (img.isEmpty()) {

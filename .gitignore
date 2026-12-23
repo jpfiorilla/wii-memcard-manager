@@ -34,3 +34,6 @@ release
 # slp-savestates build output
 native/slp-savestates/target
 /build/slp-savestates/
+
+# AI app connection, built by scripts/prepare-mcp.mjs
+/build/mcp/

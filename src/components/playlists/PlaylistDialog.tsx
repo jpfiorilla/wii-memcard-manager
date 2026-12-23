@@ -55,6 +55,8 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
       .reduce((n, p) => n + p.available, 0);
   }, [view, matchups]);
 
+  /** Hand-picked (by an AI app): only its name can change here, the scenarios stay as they are. */
+  const handPicked = editing?.scenarios;
   const n = Number(count);
   const countValid = Number.isInteger(n) && n >= 1 && n <= view.cap;
   const onCard = Math.min(available, countValid ? n : view.cap);
@@ -66,7 +68,7 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
   const save = async () => {
     setSaving(true);
     try {
-      const ok = await onSave({ id: editing?.id, name: name.trim(), matchups, order, count: n });
+      const ok = await onSave({ id: editing?.id, name: name.trim(), matchups, order, count: n, ...(handPicked && { scenarios: handPicked }) });
       if (ok) onClose();
     } finally {
       setSaving(false);
@@ -81,52 +83,60 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
           <TextField fullWidth value={name} onChange={(e) => setName(e.target.value)} autoFocus inputProps={{ maxLength: 40, "aria-label": "Name" }} placeholder="Spacies" />
         </Field>
 
-        <Field label="Opponents">
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {choices.map((ckind) => {
-              const isOn = matchups.includes(ckind);
-              return (
-                <ButtonBase
-                  key={ckind}
-                  onClick={() => toggle(ckind)}
-                  data-track="Toggle matchup"
-                  data-track-detail={characterLabel(ckind) ?? String(ckind)}
-                  aria-pressed={isOn}
-                  sx={{ height: 36, px: "10px", gap: "8px", borderRadius: RADIUS.control, fontSize: "inherit", ...picked(isOn), ...(!isOn && { boxShadow: `inset 0 0 0 1px ${LINE}` }), ...FOCUS }}
-                >
-                  <CharacterIcon ckind={ckind} size={18} />
-                  {characterLabel(ckind) ?? ckind}
-                </ButtonBase>
-              );
-            })}
-            {choices.length === 0 && <Typography color="text.secondary">No scenarios with a readable matchup yet</Typography>}
-          </Box>
-        </Field>
+        {handPicked ? (
+          <Typography color="text.secondary">
+            {handPicked.length} hand-picked scenario{handPicked.length === 1 ? "" : "s"}
+          </Typography>
+        ) : (
+          <>
+            <Field label="Opponents">
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                {choices.map((ckind) => {
+                  const isOn = matchups.includes(ckind);
+                  return (
+                    <ButtonBase
+                      key={ckind}
+                      onClick={() => toggle(ckind)}
+                      data-track="Toggle matchup"
+                      data-track-detail={characterLabel(ckind) ?? String(ckind)}
+                      aria-pressed={isOn}
+                      sx={{ height: 36, px: "10px", gap: "8px", borderRadius: RADIUS.control, fontSize: "inherit", ...picked(isOn), ...(!isOn && { boxShadow: `inset 0 0 0 1px ${LINE}` }), ...FOCUS }}
+                    >
+                      <CharacterIcon ckind={ckind} size={18} />
+                      {characterLabel(ckind) ?? ckind}
+                    </ButtonBase>
+                  );
+                })}
+                {choices.length === 0 && <Typography color="text.secondary">No scenarios with a readable matchup yet</Typography>}
+              </Box>
+            </Field>
 
-        <Box sx={{ display: "flex", gap: "32px" }}>
-          <Field label="Order">
-            <Segmented
-              label="Order"
-              value={order}
-              onChange={setOrder}
-              options={[
-                { value: "newest", label: "Newest first" },
-                { value: "shuffle", label: "Shuffle each sync" },
-              ]}
-            />
-          </Field>
-          <Field label={`How many (up to ${view.cap})`}>
-            <Box component="label" aria-label="How many">
-              <NumberField value={count} min={1} max={view.cap} onChange={setCount} error={!countValid} />
+            <Box sx={{ display: "flex", gap: "32px" }}>
+              <Field label="Order">
+                <Segmented
+                  label="Order"
+                  value={order}
+                  onChange={setOrder}
+                  options={[
+                    { value: "newest", label: "Newest first" },
+                    { value: "shuffle", label: "Shuffle each sync" },
+                  ]}
+                />
+              </Field>
+              <Field label={`How many (up to ${view.cap})`}>
+                <Box component="label" aria-label="How many">
+                  <NumberField value={count} min={1} max={view.cap} onChange={setCount} error={!countValid} />
+                </Box>
+              </Field>
             </Box>
-          </Field>
-        </Box>
 
-        <Typography color="text.secondary">
-          {matchups.length === 0 ? "Any opponent: " : ""}
-          {available} scenario{available === 1 ? "" : "s"}
-          {available > onCard ? `, ${order === "shuffle" ? "a random" : "the newest"} ${onCard} on the card` : available > 0 ? ", all on the card" : ""}
-        </Typography>
+            <Typography color="text.secondary">
+              {matchups.length === 0 ? "Any opponent: " : ""}
+              {available} scenario{available === 1 ? "" : "s"}
+              {available > onCard ? `, ${order === "shuffle" ? "a random" : "the newest"} ${onCard} on the card` : available > 0 ? ", all on the card" : ""}
+            </Typography>
+          </>
+        )}
       </DialogContent>
       <DialogActions>
         {editing && (

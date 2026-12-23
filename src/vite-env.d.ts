@@ -43,6 +43,8 @@ export type CustomPlaylist = {
   matchups: number[]
   order: PlaylistOrder
   count: number
+  /** Hand-picked scenarios, instead of the rules above. */
+  scenarios?: string[]
 }
 
 export type PlaylistSummary = {
@@ -246,6 +248,7 @@ declare global {
     savestates: SavestatesApi
     preview: PreviewApi
     activity: ActivityApi
+    assistant: { connectClaude: () => Promise<boolean>; copyConfig: () => Promise<void> }
     ipcRenderer: import('electron').IpcRenderer
     memcard: MemcardApi
     clipper: ClipperApi

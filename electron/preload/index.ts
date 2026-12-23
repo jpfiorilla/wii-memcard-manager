@@ -69,6 +69,11 @@ contextBridge.exposeInMainWorld('activity', {
   },
 })
 
+contextBridge.exposeInMainWorld('assistant', {
+  connectClaude: (): Promise<boolean> => ipcRenderer.invoke('assistant:connectClaude'),
+  copyConfig: (): Promise<void> => ipcRenderer.invoke('assistant:copyConfig'),
+})
+
 contextBridge.exposeInMainWorld('preview', {
   get: (gciPath: string, still?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still),
 })

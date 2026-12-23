@@ -139,3 +139,10 @@ other.
 **They want:** To call it what it is, in their own words.
 **Worked when:** They rename it while it's playing, and the Wii shows the new name too.
 **Watch out for:** TM:CE names are at most 31 characters and only allow some punctuation.
+
+### 20. Sorting a pile by asking
+**What happened:** Weeks of Auto-Improover left 200 scenarios named `fox DL 1.14 2026-12-23`.
+**They want:** To say "put my last ten Fox ones on Dream Land in a playlist and put it on the card".
+**Worked when:** They ask Claude, it shows what it will change, and the window and the card follow.
+**Watch out for:** The AI only knows where each scenario starts, not how it plays out, so it can't name
+a situation nobody described to it. Deleting has to be undoable.

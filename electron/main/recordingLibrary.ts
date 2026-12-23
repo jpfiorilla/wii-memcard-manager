@@ -10,8 +10,9 @@ import path from 'node:path'
 import { app } from 'electron'
 import { dentryGameCodeString, filenameString } from './gcmemcard/dentry'
 import { parseGciFile } from './gcmemcard/gci'
-import { decodeTmceExportHeader, opponentOf } from './gcmemcard/tmceExportHeader'
-import type { Recording } from './playlists'
+import { ckindName, decodeTmceExportHeader, opponentOf } from './gcmemcard/tmceExportHeader'
+import { readSavestate, type FighterPose } from './preview/readSavestate'
+import type { Recording, StartPose } from './playlists'
 
 type Indexed = {
   mtimeMs: number
@@ -22,6 +23,8 @@ type Indexed = {
   cpu: number | null
   /** Name in TM:CE's list; missing in indexes written before it was kept. */
   tmName?: string
+  /** Missing in indexes written before AI apps could ask about them. */
+  about?: { stage: number; date: string | null; hmn: StartPose | null; cpu: StartPose | null } | null
 }
 
 export type GameSave = { path: string; mtimeMs: number; saveName: string }
@@ -81,10 +84,30 @@ async function listGcis(dir: string, depth: number, inArchive: boolean, out: { p
   }
 }
 
+const pose = (p: FighterPose): StartPose => ({
+  character: ckindName(p.ckind),
+  percent: Math.round(p.percent),
+  x: Math.round(p.x),
+  y: Math.round(p.y),
+})
+
+function readAbout(buf: Buffer): Indexed['about'] {
+  const h = decodeTmceExportHeader(buf)
+  if (!h) return null
+  const two = (n: number) => String(n).padStart(2, '0')
+  const save = readSavestate(buf)
+  return {
+    stage: h.stageExternal,
+    date: h.date.month ? `${h.date.year}-${two(h.date.month)}-${two(h.date.day)}` : null,
+    hmn: save ? pose(save.hmn[0]) : null,
+    cpu: save ? pose(save.cpu[0]) : null,
+  }
+}
+
 async function describe(file: string, mtimeMs: number): Promise<Indexed> {
   const buf = await fs.readFile(file)
   const parsed = parseGciFile(buf)
-  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null, tmName: '' }
+  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null, tmName: '', about: null }
   const h = decodeTmceExportHeader(buf)
   return {
     mtimeMs,
@@ -93,6 +116,7 @@ async function describe(file: string, mtimeMs: number): Promise<Indexed> {
     hmn: h?.hmn ?? null,
     cpu: h?.cpu ?? null,
     tmName: h?.name.trim() ?? '',
+    about: readAbout(buf),
   }
 }
 
@@ -116,7 +140,7 @@ export async function scanLibrary(
       continue
     }
     let info = idx.get(f.path)
-    if (!info || info.mtimeMs !== st.mtimeMs || info.tmName === undefined) {
+    if (!info || info.mtimeMs !== st.mtimeMs || info.tmName === undefined || info.about === undefined) {
       opts.onStep?.(`reading ${path.basename(f.path)} (${++read} new)`)
       try {
         info = await describe(f.path, st.mtimeMs)
@@ -140,7 +164,18 @@ export async function scanLibrary(
       info.hmn === null || info.cpu === null
         ? null
         : opponentOf({ hmn: info.hmn, cpu: info.cpu }, opts.mainCharacter)
-    recordings.push({ path: f.path, name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''), mtimeMs: st.mtimeMs, opponent })
+    const { hmn, cpu } = info.about ?? {}
+    const isCpuYou = info.cpu === opts.mainCharacter && info.hmn !== opts.mainCharacter
+    recordings.push({
+      id: info.saveName,
+      path: f.path,
+      name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''),
+      mtimeMs: st.mtimeMs,
+      opponent,
+      stage: info.about?.stage ?? null,
+      date: info.about?.date ?? null,
+      start: hmn && cpu ? (isCpuYou ? { you: cpu, them: hmn } : { you: hmn, them: cpu }) : null,
+    })
   }
 
   // Forget files that are gone so the index doesn't grow forever.

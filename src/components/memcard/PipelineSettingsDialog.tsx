@@ -5,6 +5,7 @@ import { SettingRow } from "@/components/controls/SettingRow";
 import type { PipelineSettingsState } from "@/types/memcard";
 import { CharacterIcon, characterLabel } from "./CharacterIcon";
 import { WiiSyncSection } from "./WiiSyncSection";
+import { AiAppSettings } from "./AiAppSettings";
 import { AutoImprooverSettings } from "./AutoImprooverSettings";
 
 type PipelineSettingsDialogProps = {
@@ -73,6 +74,7 @@ export function PipelineSettingsDialog({
           <Divider sx={{ my: "4px" }} />
           <AutoImprooverSettings />
           <Divider sx={{ my: "4px" }} />
+          <AiAppSettings />
           <WiiSyncSection />
         </Box>
       </DialogContent>

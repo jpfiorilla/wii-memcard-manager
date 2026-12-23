@@ -42,6 +42,13 @@ nametag, port or character from clip settings, then by who pressed D-pad down.
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
 
+**Organize with AI:** Settings > Connect Claude adds the app to the Claude desktop app, so you can sort
+scenarios by talking: find them by opponent, stage, date or name, rename or delete them (to the Trash),
+make playlists, including hand-picked ones, and choose what goes on the card. **Other apps** copies the
+same connection for any AI app that supports [MCP](https://modelcontextprotocol.io). It's a local
+connection only you can use (`electron/mcp`, `electron/main/assistant`), and this app has to be open.
+What you ask, and the scenario names and details it reads to answer, go to the AI app you connected.
+
 Real-world scenarios the app is designed around are in [`docs/user-stories.md`](docs/user-stories.md).
 
 ## Set up

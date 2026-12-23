@@ -15,15 +15,27 @@ export type CustomPlaylist = {
   order: PlaylistOrder
   /** How many recordings; also capped by the card limit. */
   count: number
+  /** Hand-picked: these scenarios (`Recording.id`) in this order, instead of the rules above. */
+  scenarios?: string[]
 }
 
+/** `percent`, and where they stand in game units. */
+export type StartPose = { character: string | null; percent: number; x: number; y: number }
+
 export type Recording = {
+  /** The save's own id, which stays the same when it's renamed or filed away. */
+  id: string
   path: string
   /** The name in TM:CE's list, or the file name when it can't be read. */
   name: string
   mtimeMs: number
   /** Opponent character id (CKIND), or null when the recording's header can't be read. */
   opponent: number | null
+  /** Melee's external stage id. */
+  stage?: number | null
+  /** The day in the save, YYYY-MM-DD. */
+  date?: string | null
+  start?: { you: StartPose; them: StartPose } | null
 }
 
 export type PlaylistGroup = 'recent' | 'matchup' | 'yours'
@@ -79,6 +91,12 @@ export function seededShuffle<T>(list: T[], seed: number): T[] {
   return a
 }
 
+/** The scenarios of a hand-picked playlist that still exist, in its order. */
+function handPicked(recs: Recording[], ids: string[]): Recording[] {
+  const byId = new Map(recs.map((r) => [r.id, r]))
+  return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
 function latestOfEach(sorted: Recording[]): Recording[] {
   const seen = new Map<number, number>()
   return sorted.filter((r) => {
@@ -115,6 +133,7 @@ export function selectRecordings(
   if (opp !== null) return sorted.filter((r) => r.opponent === opp).slice(0, limit)
 
   const p = custom.find((c) => c.id === id)!
+  if (p.scenarios) return handPicked(recs, p.scenarios).slice(0, limit)
   const pool = p.matchups.length ? sorted.filter((r) => r.opponent !== null && p.matchups.includes(r.opponent)) : sorted
   const n = Math.min(limit, Math.max(1, p.count))
   return (p.order === 'shuffle' ? seededShuffle(pool, seed) : pool).slice(0, n)
@@ -171,6 +190,10 @@ export function summarizePlaylists(
     })
   }
   for (const p of custom) {
+    if (p.scenarios) {
+      out.push({ id: p.id, name: p.name, group: 'yours', description: 'Hand-picked', available: handPicked(recs, p.scenarios).length, shuffles: false })
+      continue
+    }
     const pool = p.matchups.length ? recs.filter((r) => r.opponent !== null && p.matchups.includes(r.opponent)) : recs
     const who = p.matchups.length ? p.matchups.map((m) => characterName(m) ?? String(m)).join(' + ') : 'Any matchup'
     const how = p.order === 'shuffle' ? `shuffle ${p.count}` : `newest ${p.count}`
@@ -191,5 +214,7 @@ export function sanitizeCustomPlaylist(raw: unknown): CustomPlaylist | null {
     : []
   const order: PlaylistOrder = o.order === 'shuffle' ? 'shuffle' : 'newest'
   const count = Number.isInteger(o.count) && (o.count as number) >= 1 && (o.count as number) <= 60 ? (o.count as number) : 25
+  const scenarios = Array.isArray(o.scenarios) ? [...new Set(o.scenarios.filter((x): x is string => typeof x === 'string'))] : null
+  if (scenarios?.length) return { id: o.id, name, matchups: [], order: 'newest', count, scenarios }
   return { id: o.id, name, matchups, order, count }
 }

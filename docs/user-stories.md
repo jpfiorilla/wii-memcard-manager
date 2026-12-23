@@ -122,7 +122,7 @@ Each preview uses the real stage's colors, dimmed: blue sky and brick for Yoshi'
 ### 17. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.
 **They want:** To find it by what it looks like.
-**Worked when:** They narrow to the matchup, switch the list from names to stills, recognize it, and
+**Worked when:** They narrow to the matchup, switch from List to Grid, recognize it, and
 read off the name to pick in TM:CE's list on the Wii.
 **Watch out for:** The name shown has to be the one TM:CE shows, not the file name.
 

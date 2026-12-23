@@ -210,19 +210,24 @@ function HitboxIcon() {
   );
 }
 
+/** Always as wide as three digits, so nothing beside it moves; what it shows is centered in that. */
 function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
-  return (
-    <Box sx={{ ...ON_STAGE, flex: "none", pointerEvents: "none", pl: "8px", pr: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
+  const content = (text: string) => (
+    <>
       <CharacterIcon ckind={ckind} size={26} />
-      <Box component="span" sx={{ color, display: "grid", fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-        {/* Always as wide as three digits, so nothing beside it moves. */}
-        <Box component="span" aria-hidden sx={{ gridArea: "1 / 1", visibility: "hidden" }}>
-          000%
-        </Box>
-        <Box component="span" sx={{ gridArea: "1 / 1" }}>
-          {value}%
-        </Box>
+      <span>{text}%</span>
+    </>
+  );
+  const row = { gridArea: "1 / 1", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" };
+  return (
+    <Box
+      data-testid="percent"
+      sx={{ ...ON_STAGE, flex: "none", pointerEvents: "none", px: "10px", display: "grid", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+    >
+      <Box aria-hidden sx={{ ...row, visibility: "hidden" }}>
+        {content("000")}
       </Box>
+      <Box sx={row}>{content(String(value))}</Box>
     </Box>
   );
 }

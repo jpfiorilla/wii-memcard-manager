@@ -76,6 +76,7 @@ contextBridge.exposeInMainWorld('preview', {
 contextBridge.exposeInMainWorld('savestates', {
   getSetup: () => ipcRenderer.invoke('savestates:getSetup'),
   setBase: (base: string) => ipcRenderer.invoke('savestates:setBase', base),
+  setTag: (tag: string) => ipcRenderer.invoke('savestates:setTag', tag),
   tree: (base: string) => ipcRenderer.invoke('savestates:tree', base),
   scan: (req: unknown) => ipcRenderer.invoke('savestates:scan', req),
   run: (req: unknown) => ipcRenderer.invoke('savestates:run', req),

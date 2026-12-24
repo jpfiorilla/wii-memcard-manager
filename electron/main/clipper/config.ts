@@ -38,6 +38,8 @@ export type Config = {
   /** Which player is you. A player matches if any non-empty list matches. All empty = every player. */
   me: {
     characters: string[];
+    /** Your tag in brackets, for tournament replays. */
+    tag?: string;
     nametags: string[];
     connectCodes: string[];
     ports: number[];

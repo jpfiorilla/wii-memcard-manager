@@ -200,6 +200,7 @@ export type ClipperApi = {
 /** Make savestates from a folder of old replays (main process: electron/main/clipper/batchSavestates.ts). */
 export type SavestateBatchSetup = { base: string; sub: string; includeSubfolders: boolean }
 export type SavestateBatchRequest = SavestateBatchSetup & { redo: boolean }
+export type SavestateBatchSetupWithTag = SavestateBatchSetup & { tag: string }
 export type SavestateFolderNode = { rel: string; name: string; depth: number; direct: number; total: number }
 export type SavestateBatchScan = { total: number; done: number; todo: number; blocker: string | null }
 export type SavestateBatchProgress = {
@@ -215,8 +216,10 @@ export type SavestateBatchProgress = {
   cancelled: boolean
 }
 export type SavestatesApi = {
-  getSetup: () => Promise<SavestateBatchSetup>
-  setBase: (base: string) => Promise<SavestateBatchSetup>
+  getSetup: () => Promise<SavestateBatchSetupWithTag>
+  setBase: (base: string) => Promise<SavestateBatchSetupWithTag>
+  /** Your tag in brackets, to find you in tournament replays. */
+  setTag: (tag: string) => Promise<void>
   tree: (base: string) => Promise<SavestateFolderNode[]>
   scan: (req: SavestateBatchRequest) => Promise<SavestateBatchScan>
   run: (req: SavestateBatchRequest) => Promise<{ ok: true } | { ok: false; error: string }>

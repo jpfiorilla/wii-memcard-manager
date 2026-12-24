@@ -160,3 +160,12 @@ feature: it lives in menus, not on the main screen.
 **They want:** It out of the pile, but not gone.
 **Worked when:** They untick the playlist in the same menu, and the scenario is still in Latest and its matchup.
 **Watch out for:** Taking it out of a playlist and deleting it must never look like the same thing.
+
+### 24. A set they played as someone else
+**What happened:** They download a tournament set from Lucky Stats. They played Roy against a Marth, and
+the Marth pressed D-pad down once.
+**They want:** Only their own moments, and to know later who each one was against.
+**Worked when:** Their tag, entered once in "From replays…", finds them in every set, and each scenario
+remembers the opponent's tag.
+**Watch out for:** Tournament replays have no connect codes and cut tags to 15 characters. A Slippi
+username says the least about who someone is.

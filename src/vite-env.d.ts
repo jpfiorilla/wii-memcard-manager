@@ -57,6 +57,8 @@ export type PlaylistSummary = {
   shuffles: boolean
   /** Hand-picked playlists: ids of what's in it. */
   scenarios?: string[]
+  /** When it was last changed or put on the card. */
+  usedAt?: number
 }
 
 /** `name` is the one TM:CE's list shows. */

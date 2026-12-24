@@ -47,6 +47,7 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
       <ListSubheader sx={{ bgcolor: "transparent", color: "text.secondary", fontSize: 12, lineHeight: "28px", px: "12px" }}>Add to playlist</ListSubheader>
       {playlists
         .filter((p) => p.scenarios)
+        .sort((a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0))
         .map((p) => {
           const isIn = p.scenarios!.includes(recording.id);
           return (

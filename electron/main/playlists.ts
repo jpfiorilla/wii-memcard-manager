@@ -17,6 +17,8 @@ export type CustomPlaylist = {
   count: number
   /** Hand-picked: these scenarios (`Recording.id`) in this order, instead of the rules above. */
   scenarios?: string[]
+  /** When it was last changed or put on the card. */
+  usedAt?: number
 }
 
 export type Recording = {
@@ -48,6 +50,7 @@ export type PlaylistSummary = {
   shuffles: boolean
   /** Hand-picked playlists: the ids in it, deleted ones included so Undo puts them back. */
   scenarios?: string[]
+  usedAt?: number
 }
 
 export const LATEST = 'latest'
@@ -194,7 +197,7 @@ export function summarizePlaylists(
   for (const p of custom) {
     if (p.scenarios) {
       const { length } = handPicked(recs, p.scenarios)
-      out.push({ id: p.id, name: p.name, group: 'yours', description: `${length} scenario${length === 1 ? '' : 's'} you picked`, available: length, shuffles: false, scenarios: p.scenarios })
+      out.push({ id: p.id, name: p.name, group: 'yours', description: `${length} scenario${length === 1 ? '' : 's'} you picked`, available: length, shuffles: false, scenarios: p.scenarios, usedAt: p.usedAt })
       continue
     }
     const pool = p.matchups.length ? recs.filter((r) => r.opponent !== null && p.matchups.includes(r.opponent)) : recs
@@ -217,9 +220,10 @@ export function sanitizeCustomPlaylist(raw: unknown): CustomPlaylist | null {
     : []
   const order: PlaylistOrder = o.order === 'shuffle' ? 'shuffle' : 'newest'
   const count = Number.isInteger(o.count) && (o.count as number) >= 1 && (o.count as number) <= 60 ? (o.count as number) : 25
+  const used = typeof o.usedAt === 'number' ? { usedAt: o.usedAt } : {}
   if (Array.isArray(o.scenarios)) {
     const scenarios = [...new Set(o.scenarios.filter((x): x is string => typeof x === 'string'))]
-    return { id: o.id, name, matchups: [], order: 'newest', count, scenarios }
+    return { id: o.id, name, matchups: [], order: 'newest', count, scenarios, ...used }
   }
-  return { id: o.id, name, matchups, order, count }
+  return { id: o.id, name, matchups, order, count, ...used }
 }

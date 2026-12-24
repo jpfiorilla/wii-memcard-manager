@@ -559,14 +559,15 @@ export async function setActivePlaylist(id: string): Promise<void> {
   const s = await readUserSettings()
   const resolved = resolvePlaylistId(id, s.customPlaylists)
   log.info(`[playlist] now "${playlistName(resolved, s.customPlaylists, ckindName)}" (${resolved})`)
-  await mergeUserSettings({ activePlaylist: resolved })
+  const customPlaylists = s.customPlaylists.map((c) => (c.id === resolved ? { ...c, usedAt: Date.now() } : c))
+  await mergeUserSettings({ activePlaylist: resolved, customPlaylists })
   playlistsChanged()
   void rebuildNow()
 }
 
 export async function savePlaylist(raw: Partial<CustomPlaylist>): Promise<{ ok: true; playlist: CustomPlaylist } | { ok: false; error: string }> {
   const s = await readUserSettings()
-  const p = sanitizeCustomPlaylist({ ...raw, id: raw.id || `yours:${randomUUID().slice(0, 8)}` })
+  const p = sanitizeCustomPlaylist({ ...raw, id: raw.id || `yours:${randomUUID().slice(0, 8)}`, usedAt: Date.now() })
   if (!p) return { ok: false, error: 'A playlist needs a name.' }
   const exists = s.customPlaylists.some((c) => c.id === p.id)
   const customPlaylists = exists ? s.customPlaylists.map((c) => (c.id === p.id ? p : c)) : [...s.customPlaylists, p]

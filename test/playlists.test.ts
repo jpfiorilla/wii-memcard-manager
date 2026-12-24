@@ -124,6 +124,11 @@ describe('hand-picked playlists', () => {
     expect(selectRecordings(recs, emptied.id, [emptied], 25, 1)).toEqual([])
   })
 
+  it('keep when they were last used', () => {
+    const p = sanitizeCustomPlaylist({ ...picks(['id1']), usedAt: 5 })!
+    expect(summarizePlaylists(recs, [p], 25, charName).at(-1)?.usedAt).toBe(5)
+  })
+
   it('survive being saved', () => {
     expect(sanitizeCustomPlaylist(picks(['id1', 'id1', 'id2']))?.scenarios).toEqual(['id1', 'id2'])
   })

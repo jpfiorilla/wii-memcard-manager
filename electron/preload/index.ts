@@ -116,6 +116,7 @@ contextBridge.exposeInMainWorld('memcard', {
   getPlaylistView: () => ipcRenderer.invoke('memcard:getPlaylistView'),
   setActivePlaylist: (id: string) => ipcRenderer.invoke('memcard:setActivePlaylist', id),
   savePlaylist: (p: unknown) => ipcRenderer.invoke('memcard:savePlaylist', p),
+  setInPlaylist: (id: string, scenario: string, isIn: boolean) => ipcRenderer.invoke('memcard:setInPlaylist', id, scenario, isIn),
   deletePlaylist: (id: string) => ipcRenderer.invoke('memcard:deletePlaylist', id),
   trashRecording: (filePath: string) => ipcRenderer.invoke('memcard:trashRecording', filePath),
   undoTrash: (filePath: string) => ipcRenderer.invoke('memcard:undoTrash', filePath),

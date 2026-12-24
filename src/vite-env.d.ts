@@ -43,6 +43,8 @@ export type CustomPlaylist = {
   matchups: number[]
   order: PlaylistOrder
   count: number
+  /** Hand-picked scenarios, instead of the rules above. */
+  scenarios?: string[]
 }
 
 export type PlaylistSummary = {
@@ -53,10 +55,12 @@ export type PlaylistSummary = {
   opponent?: number
   available: number
   shuffles: boolean
+  /** Hand-picked playlists: ids of what's in it. */
+  scenarios?: string[]
 }
 
 /** `name` is the one TM:CE's list shows. */
-export type CardRecording = { path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }
+export type CardRecording = { id: string; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }
 
 export type PlaylistView = {
   folder: string | null
@@ -129,6 +133,8 @@ export type MemcardApi = {
   savePlaylist: (
     p: Omit<CustomPlaylist, 'id'> & { id?: string },
   ) => Promise<{ ok: true; playlist: CustomPlaylist } | { ok: false; error: string }>
+  /** Puts a scenario in a hand-picked playlist or takes it out. */
+  setInPlaylist: (id: string, scenario: string, isIn: boolean) => Promise<{ ok: true } | { ok: false; error: string }>
   deletePlaylist: (id: string) => Promise<void>
   /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. */
   trashRecording: (filePath: string) => Promise<{ ok: true } | { ok: false; error: string }>

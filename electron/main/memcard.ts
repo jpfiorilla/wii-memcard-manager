@@ -39,6 +39,7 @@ import {
   sanitizeCustomPlaylist,
   selectRecordings,
   summarizePlaylists,
+  withScenario,
   type CustomPlaylist,
   type PlaylistSummary,
 } from './playlists'
@@ -493,7 +494,7 @@ export type PlaylistView = {
   shuffles: boolean
   playlists: PlaylistSummary[]
   /** Recordings the active playlist puts on the card, in card order. */
-  card: { path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }[]
+  card: { id: string; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }[]
   gameSaves: number
   recordingCount: number
   archiveCount: number
@@ -547,7 +548,7 @@ export async function getPlaylistView(): Promise<PlaylistView> {
   return {
     ...base,
     playlists: summarizePlaylists(lib.recordings, s.customPlaylists, cap, ckindName),
-    card: picked.map((r) => ({ path: r.path, name: r.name, opponent: r.opponent, opponentCostume: r.opponentCostume, mtimeMs: r.mtimeMs })),
+    card: picked.map((r) => ({ id: r.id, path: r.path, name: r.name, opponent: r.opponent, opponentCostume: r.opponentCostume, mtimeMs: r.mtimeMs })),
     gameSaves: lib.gameSaves.length,
     recordingCount: lib.recordings.length,
     archiveCount: lib.archiveCount,
@@ -574,6 +575,13 @@ export async function savePlaylist(raw: Partial<CustomPlaylist>): Promise<{ ok: 
   playlistsChanged()
   if (s.activePlaylist === p.id) void rebuildNow()
   return { ok: true, playlist: p }
+}
+
+/** Puts a scenario in a hand-picked playlist or takes it out. */
+export async function setInPlaylist(id: string, scenario: string, isIn: boolean) {
+  const p = (await readUserSettings()).customPlaylists.find((c) => c.id === id)
+  if (!p?.scenarios) return { ok: false as const, error: "That playlist isn't there anymore." }
+  return savePlaylist(withScenario(p, scenario, isIn))
 }
 
 export async function deletePlaylist(id: string): Promise<void> {
@@ -693,6 +701,7 @@ export function registerMemcardIpc() {
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))
   ipcMain.handle('memcard:savePlaylist', async (_e, p: Partial<CustomPlaylist>) => savePlaylist(p))
+  ipcMain.handle('memcard:setInPlaylist', async (_e, id: string, scenario: string, isIn: boolean) => setInPlaylist(id, scenario, isIn === true))
   ipcMain.handle('memcard:deletePlaylist', async (_e, id: string) => deletePlaylist(id))
 
   ipcMain.handle('memcard:pickDirectory', async (event, defaultPath?: string | null) => {

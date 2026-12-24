@@ -8,6 +8,7 @@ import {
   playlistShuffles,
   resolvePlaylistId,
   sanitizeCustomPlaylist,
+  withScenario,
   selectRecordings,
   summarizePlaylists,
   type CustomPlaylist,
@@ -21,7 +22,7 @@ const names: Record<number, string> = { [FALCO]: 'Falco', [FOX]: 'Fox', [SHEIK]:
 const charName = (n: number) => names[n] ?? null
 
 // rec(i) is newer the higher i is.
-const rec = (i: number, opponent: number | null): Recording => ({ path: `/r/${i}.gci`, name: `r${i}`, mtimeMs: i * 1000, opponent })
+const rec = (i: number, opponent: number | null): Recording => ({ id: `id${i}`, path: `/r/${i}.gci`, name: `r${i}`, mtimeMs: i * 1000, opponent })
 const recs: Recording[] = [
   ...[1, 2, 3, 4, 5].map((i) => rec(i, FALCO)),
   ...[6, 7, 8, 9].map((i) => rec(i, FOX)),
@@ -93,5 +94,37 @@ describe('sanitizeCustomPlaylist', () => {
       order: 'newest',
       count: 25,
     })
+  })
+})
+
+describe('hand-picked playlists', () => {
+  const picks = (scenarios: string[]): CustomPlaylist => ({ id: 'yours:p', name: 'Edgeguards', matchups: [], order: 'newest', count: 5, scenarios })
+
+  it('put exactly those on the card, in that order, up to the cap', () => {
+    const p = picks(['id2', 'id9', 'id5'])
+    expect(selectRecordings(recs, p.id, [p], 25, 1).map((r) => r.name)).toEqual(['r2', 'r9', 'r5'])
+    expect(selectRecordings(recs, p.id, [p], 2, 1)).toHaveLength(2)
+  })
+
+  it('skip deleted scenarios, and never fall back to other ones', () => {
+    const p = picks(['gone', 'id3'])
+    expect(selectRecordings(recs, p.id, [p], 25, 1).map((r) => r.name)).toEqual(['r3'])
+    expect(summarizePlaylists(recs, [p], 25, charName).at(-1)).toMatchObject({ name: 'Edgeguards', available: 1 })
+    const empty = picks(['gone'])
+    expect(selectRecordings(recs, empty.id, [empty], 25, 1)).toEqual([])
+  })
+
+  it('put a new one first, and never twice', () => {
+    expect(withScenario(picks(['id1', 'id2']), 'id2', true).scenarios).toEqual(['id2', 'id1'])
+    expect(withScenario(picks(['id1', 'id2']), 'id1', false).scenarios).toEqual(['id2'])
+  })
+
+  it('stay hand-picked when the last one is taken out', () => {
+    const emptied = sanitizeCustomPlaylist(withScenario(picks(['id1']), 'id1', false))!
+    expect(selectRecordings(recs, emptied.id, [emptied], 25, 1)).toEqual([])
+  })
+
+  it('survive being saved', () => {
+    expect(sanitizeCustomPlaylist(picks(['id1', 'id1', 'id2']))?.scenarios).toEqual(['id1', 'id2'])
   })
 })

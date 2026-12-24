@@ -56,6 +56,15 @@ export function usePlaylists() {
     [enqueueSnackbar],
   );
 
+  /** Puts a scenario in a hand-picked playlist or takes it out. */
+  const setInPlaylist = useCallback(
+    async (id: string, recording: CardRecording, isIn: boolean) => {
+      const r = await window.memcard.setInPlaylist(id, recording.id, isIn);
+      if (!r.ok) enqueueSnackbar(r.error, { variant: "error" });
+    },
+    [enqueueSnackbar],
+  );
+
   const remove = useCallback(async (id: string) => {
     await window.memcard.deletePlaylist(id);
   }, []);
@@ -108,5 +117,5 @@ export function usePlaylists() {
     await window.memcard.mergeUserSettings({ includeArchive });
   }, []);
 
-  return { view, refresh, select, save, remove, trash, undoTrash, undoName: deleted.at(-1)?.name ?? null, rename, setIncludeArchive };
+  return { view, refresh, select, save, setInPlaylist, remove, trash, undoTrash, undoName: deleted.at(-1)?.name ?? null, rename, setIncludeArchive };
 }

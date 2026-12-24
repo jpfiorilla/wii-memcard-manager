@@ -145,3 +145,18 @@ other.
 **They want:** To see their own inputs, and the opponent's, on the frame they happened.
 **Worked when:** They turn on controller inputs, step to the moment frame by frame, and see the late press.
 **Watch out for:** The controllers can't cover someone recovering low, which is often the moment that matters.
+
+### 22. Keeping the good ones
+**What happened:** They hit an edgeguard on Peach they want to practice for weeks. By Friday, 25 newer
+scenarios have pushed it off Latest.
+**They want:** It in a pile with the other edgeguards, whoever they were against.
+**Worked when:** They right-click it, pick "Edgeguards", and keep going through the list. Another day,
+they pick Edgeguards from the "…" menu and it's on the card.
+**Watch out for:** Adding must not change what's on the card or which scenario is playing. This is a side
+feature: it lives in menus, not on the main screen.
+
+### 23. Got it down
+**What happened:** They've practiced one of the edgeguards until it's automatic.
+**They want:** It out of the pile, but not gone.
+**Worked when:** They untick the playlist in the same menu, and the scenario is still in Latest and its matchup.
+**Watch out for:** Taking it out of a playlist and deleting it must never look like the same thing.

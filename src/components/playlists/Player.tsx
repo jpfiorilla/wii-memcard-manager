@@ -81,7 +81,7 @@ export function Player({ recording, isPaused, undoName, onMenu, onRename, onDele
         {recording ? (
           <PreviewBox recording={recording} isPaused={isPaused} />
         ) : (
-          <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>Nothing matches this playlist yet</Typography>
+          <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>No scenarios in this playlist yet</Typography>
         )}
       </Box>
 

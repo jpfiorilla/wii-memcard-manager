@@ -15,10 +15,13 @@ type CardScreenProps = {
   onRename: (path: string, name: string) => Promise<string | null>;
   onUndo: () => Promise<string | null>;
   onDelete: (path: string, name: string) => void;
+  onSetInPlaylist: (id: string, recording: CardRecording, isIn: boolean) => void;
+  /** A new playlist with this in it. */
+  onNewPlaylist: (recording: CardRecording) => void;
 };
 
 /** One savestate playing big beside everything on the card. */
-export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardScreenProps) {
+export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetInPlaylist, onNewPlaylist }: CardScreenProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
@@ -78,7 +81,14 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
         onUndo={() => void undo()}
       />
       <CardList view={view} selected={selected} hoveredPath={hoveredPath} onHover={setHovered} onSelect={select} menuPath={menu?.recording.path ?? null} onMenu={openMenu} />
-      <RecordingMenu target={menu} onClose={() => setMenu(null)} onDelete={remove} />
+      <RecordingMenu
+        target={menu}
+        playlists={view.playlists}
+        onClose={() => setMenu(null)}
+        onDelete={remove}
+        onSetInPlaylist={onSetInPlaylist}
+        onNewPlaylist={onNewPlaylist}
+      />
     </Box>
   );
 }

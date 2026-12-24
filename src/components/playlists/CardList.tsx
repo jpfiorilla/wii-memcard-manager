@@ -146,7 +146,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
                 <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
               </Box>
               <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: SIZE.body, lineHeight: "18px", fontWeight: isSelected ? 500 : 400, textAlign: "left" }}>
-                {r.opponent !== null && <CharacterIcon ckind={r.opponent} size={16} />}
+                {r.opponent !== null && <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={16} />}
                 <Box component="span" sx={nameSx}>
                   {r.name}
                 </Box>
@@ -172,7 +172,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
                 "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >
-              {r.opponent !== null ? <CharacterIcon ckind={r.opponent} size={18} /> : <Box sx={{ width: 18, flex: "none" }} />}
+              {r.opponent !== null ? <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={18} /> : <Box sx={{ width: 18, flex: "none" }} />}
               <Box component="span" sx={nameSx}>
                 {r.name}
               </Box>

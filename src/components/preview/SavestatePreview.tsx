@@ -242,13 +242,13 @@ function HitboxIcon() {
 /** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
 const PERCENT_WIDTH = 120;
 
-function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
+function Percent({ ckind, costume, value, color }: { ckind: number; costume: number; value: number; color: string }) {
   return (
     <Box
       data-testid="percent"
       sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
     >
-      <CharacterIcon ckind={ckind} size={26} />
+      <CharacterIcon ckind={ckind} costume={costume} size={26} />
       <span>{value}%</span>
     </Box>
   );
@@ -388,7 +388,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
       )}
       {!isStill && (
         <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}>
-          <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
+          <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} />
           {isLoop && (
             <>
               <StageButton label="Back one frame" hint="Back one frame (, or left arrow). Hold to keep going." track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
@@ -416,7 +416,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           >
             <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
           </StageButton>
-          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
+          <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} />
         </Box>
       )}
       {isLoop && isStill && (

@@ -37,13 +37,13 @@ const TIPS = {
     <>
       Goes through Slippi replays you already have and makes a scenario for every <DpadDown /> press, the same as Auto-Improover does when a game ends on the Wii. They go in with your other scenarios, dated by when the game was played.
     </>,
-  tag: "Your name in brackets. Tournament replays have both players' tags, so this is how the app knows which one is you.",
+  tag: "Your name in brackets. Tournament replays have both players' tags, so this skips sets you weren't in and tells you apart in dittos.",
   base: "Your base replays folder: the one your tournaments and sets live under. The app remembers it. Pick a folder inside it below.",
   includeSubfolders: "Also go through every folder inside the one you picked, e.g. every set in a tournament.",
   redo: "Go through games that were already turned into scenarios too. Brings back scenarios you deleted.",
   notYours:
     <>
-      Online games go by your connect code, and tournament replays by your tag. Other offline games go by your nametag, port or character from clip settings, then by who pressed <DpadDown />.
+      Online games go by your connect code. Offline games go by your main, then your tag, then who pressed <DpadDown />.
     </>,
   done: "Already made into scenarios, or a scenario from that game is already in your folder. Deleting a scenario doesn't undo that.",
 };

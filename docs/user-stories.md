@@ -161,11 +161,11 @@ feature: it lives in menus, not on the main screen.
 **Worked when:** They untick the playlist in the same menu, and the scenario is still in Latest and its matchup.
 **Watch out for:** Taking it out of a playlist and deleting it must never look like the same thing.
 
-### 24. A set they played as someone else
-**What happened:** They download a tournament set from Lucky Stats. They played Roy against a Marth, and
-the Marth pressed D-pad down once.
-**They want:** Only their own moments, and to know later who each one was against.
-**Worked when:** Their tag, entered once in "From replays…", finds them in every set, and each scenario
-remembers the opponent's tag.
-**Watch out for:** Tournament replays have no connect codes and cut tags to 15 characters. A Slippi
-username says the least about who someone is.
+### 24. A set with the tags swapped
+**What happened:** They download a tournament set from Lucky Stats. They played Marth against a Roy, but
+the set was reported wrong, so its files say they were the Roy.
+**They want:** Their own moments, and to know later who each one was against.
+**Worked when:** The app goes by their main, so the scenario is from the Marth's side and remembers the
+Roy player's tag as the opponent.
+**Watch out for:** What the files say about who played what can be wrong. Their tag settles dittos, and
+says whether they were in the set at all.

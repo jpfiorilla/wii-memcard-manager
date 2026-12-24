@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { identifyMe } from '../electron/main/clipper/identify'
-import { isSameTag, tagsFromContext, tagsFromFileName } from '../electron/main/clipper/playerTags'
+import { isSameTag, tagsFromContext, tagsFromFileName, tagsWithYou } from '../electron/main/clipper/playerTags'
 
 const ROY = 23, MARTH = 9, PEACH = 12, FOX = 2
 const slot = (name: string, port: number) => ({ displayNames: [name], ports: [port] })
@@ -50,9 +50,23 @@ it('knows a tag the replay cut short', () => {
   expect(isSameTag('', '')).toBe(false)
 })
 
-it('your tag beats your main and the clip button', () => {
-  const me = { characters: ['Marth'], nametags: [], connectCodes: ['HORSE#0'], ports: [], tag: horse }
+describe('finding you in a tournament replay', () => {
+  const me = { characters: [], nametags: [], connectCodes: ['HORSE#0'], ports: [], tag: horse }
   const p = (playerIndex: number, character: string, tag: string, presses: number) => ({ playerIndex, character, tag, presses, nametag: '', connectCode: '' })
-  expect(identifyMe([p(2, 'Roy', horse, 0), p(3, 'Marth', 'wcbq', 1)], me)).toEqual({ playerIndex: 2 })
-  expect(identifyMe([p(2, 'Fox', 'Zain', 0), p(3, 'Marth', 'wcbq', 1)], me)).toEqual({ error: 'you are not in this game' })
+
+  it('goes by your main, even when the tags are swapped or only the other player pressed', () => {
+    expect(identifyMe([p(2, 'Roy', horse, 0), p(3, 'Marth', 'wcbq', 1)], me, 'Marth')).toEqual({ playerIndex: 3 })
+    expect(identifyMe([p(2, 'Roy', '', 1), p(3, 'Marth', '', 0)], me, 'Marth')).toEqual({ playerIndex: 3 })
+    expect(tagsWithYou({ 2: horse, 3: 'wcbq' }, 3, horse)).toEqual({ 3: horse, 2: 'wcbq' })
+    expect(tagsWithYou({ 2: 'Guava', 3: horse }, 3, horse)).toEqual({ 2: 'Guava', 3: horse })
+  })
+
+  it('goes by your tag when the character does not settle it', () => {
+    expect(identifyMe([p(2, 'Marth', horse, 0), p(3, 'Marth', 'wcbq', 1)], me, 'Marth')).toEqual({ playerIndex: 2 })
+    expect(identifyMe([p(2, 'Fox', horse, 0), p(3, 'Falco', 'wcbq', 1)], me, 'Marth')).toEqual({ playerIndex: 2 })
+  })
+
+  it("skips other people's sets, also when one of them plays your main", () => {
+    expect(identifyMe([p(2, 'Fox', 'Zain', 0), p(3, 'Marth', 'wcbq', 1)], me, 'Marth')).toEqual({ error: 'you are not in this game' })
+  })
 })

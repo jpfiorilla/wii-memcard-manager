@@ -16,7 +16,8 @@ import { characters } from '@slippi/slippi-js'
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { identifyMe, type ReplayPlayer } from './identify'
 import { localTime } from './localTime'
-import { readTags } from './playerTags'
+import { readUserSettings } from '../userSettings'
+import { readTags, tagsWithYou } from './playerTags'
 import { rememberPlayers } from './scenarioPlayers'
 import { whoPlayed, type WhoPlayed } from './whoPlayed'
 
@@ -46,7 +47,7 @@ const BUTTON_BITS: Record<Config['savestates']['button'], number> = {
 }
 
 /** The two players in a replay, with how often each pressed the clip button, and when it was played. */
-function readReplay(replay: string, button: Config['savestates']['button']): {
+function readReplay(replay: string, button: Config['savestates']['button'], myTag: string | undefined): {
   players: ReplayPlayer[]
   startAt: string | null
   whoPlayed: (you: number) => WhoPlayed | null
@@ -75,7 +76,7 @@ function readReplay(replay: string, button: Config['savestates']['button']): {
     }
   })
   const metadata = game.getMetadata()
-  return { players: read, startAt: metadata?.startAt ?? null, whoPlayed: (you) => whoPlayed(players, metadata?.players, you, tags) }
+  return { players: read, startAt: metadata?.startAt ?? null, whoPlayed: (you) => whoPlayed(players, metadata?.players, you, tagsWithYou(tags, you, myTag)) }
 }
 
 /** The day a savestate was made, for its file name. TM-CE and file names both rule out "/". */
@@ -98,8 +99,9 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
   const s = config.savestates
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`scenario maker missing at ${helper}`)
-  const { players, startAt, whoPlayed: playedAs } = readReplay(replay, s.button)
-  const me = identifyMe(players, config.me)
+  const { players, startAt, whoPlayed: playedAs } = readReplay(replay, s.button, config.me.tag)
+  const { mainCharacter } = await readUserSettings()
+  const me = identifyMe(players, config.me, characters.getCharacterName(mainCharacter))
   if ('error' in me) {
     recordInLedger(replay, 0)
     return { results: [], skipped: me.error }

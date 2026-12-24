@@ -38,6 +38,14 @@ const fits = (tag: string, p: TagPlayer) => {
   return letters(tag).startsWith(letters(own)) || letters(own).startsWith(letters(tag))
 }
 
+/** The tags the right way round, for files that have the two players' tags swapped. */
+export function tagsWithYou(tags: Tags, you: number, myTag: string | undefined): Tags {
+  const them = Object.keys(tags).map(Number).find((i) => i !== you)
+  if (!myTag || them === undefined || !tags[you]) return tags
+  const isSwapped = isSameTag(myTag, tags[them]) && !isSameTag(myTag, tags[you])
+  return isSwapped ? { [you]: tags[them], [them]: tags[you] } : tags
+}
+
 type ContextSlot = { displayNames?: string[]; ports?: number[] }
 
 const gameNumber = (fileName: string) => Number(fileName.match(/^0*(\d+)(?=-\d+[_ ]|[_ ])/)?.[1] ?? 0)

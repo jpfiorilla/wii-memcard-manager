@@ -1,5 +1,6 @@
-import { Menu, MenuItem } from "@mui/material";
+import { Box, Menu, MenuItem } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import { Keycaps } from "@/components/controls/Tip";
 import type { CardRecording } from "@/vite-env";
 
 export type MenuTarget = { recording: CardRecording; x: number; y: number };
@@ -37,6 +38,9 @@ export function RecordingMenu({ target, onClose, onDelete }: RecordingMenuProps)
       >
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
         Delete
+        <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
+          <Keycaps hotkeys={["delete"]} />
+        </Box>
       </MenuItem>
     </Menu>
   );

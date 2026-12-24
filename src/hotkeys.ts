@@ -1,0 +1,89 @@
+/**
+ * Every hotkey in the app, in one place. Bind them with useHotkeys, and show them with Tip (or
+ * Keycaps in a menu), so what a tooltip says is always what the key does.
+ */
+import { useEffect, useRef } from "react";
+import { reportHotkey } from "./usage";
+
+const isMac = /mac/i.test(navigator.platform);
+
+type Hotkey = {
+  /** KeyboardEvent.key values, letters in lower case. */
+  keys: string[];
+  /** What the keycap says. */
+  cap: string;
+};
+
+export const HOTKEYS = {
+  playPause: { keys: [" "], cap: "Space" },
+  frameBack: { keys: [","], cap: "," },
+  frameForward: { keys: ["."], cap: "." },
+  secondBack: { keys: ["ArrowLeft"], cap: "←" },
+  secondForward: { keys: ["ArrowRight"], cap: "→" },
+  hitboxes: { keys: ["h"], cap: "H" },
+  inputs: { keys: ["i"], cap: "I" },
+  previous: { keys: ["ArrowUp"], cap: "↑" },
+  next: { keys: ["ArrowDown"], cap: "↓" },
+  delete: { keys: ["Backspace", "Delete"], cap: isMac ? "⌫" : "Del" },
+} satisfies Record<string, Hotkey>;
+
+export type HotkeyId = keyof typeof HOTKEYS;
+
+type Action = {
+  down: () => void;
+  /** For something that runs while the key is held. */
+  up?: () => void;
+};
+
+const idFor = (e: KeyboardEvent) => {
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  return (Object.keys(HOTKEYS) as HotkeyId[]).find((id) => (HOTKEYS[id].keys as string[]).includes(key));
+};
+
+/**
+ * Whether focus got where it is with Tab. Space then presses that control, as it should; after a
+ * click it's the hotkey. (:focus-visible can't tell: any key press turns it on.)
+ */
+let isTabbedTo = false;
+let lastWasTab = false;
+window.addEventListener("keydown", (e) => (lastWasTab = e.key === "Tab"), true);
+window.addEventListener("pointerdown", () => (lastWasTab = false), true);
+window.addEventListener("focusin", () => (isTabbedTo = lastWasTab), true);
+
+/** Typing, a dialog or an open menu comes first, and so does a control reached with Tab when it's Space. */
+function isTaken(e: KeyboardEvent): boolean {
+  if (e.metaKey || e.ctrlKey || e.altKey) return true;
+  if (document.querySelector('[role="dialog"], [role="menu"]')) return true;
+  if (!(e.target instanceof Element)) return false;
+  if (e.target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) return true;
+  return e.key === " " && isTabbedTo;
+}
+
+/** Holding a key runs `down` once; repeat it yourself between `down` and `up` if it should. */
+export function useHotkeys(actions: Partial<Record<HotkeyId, Action>>) {
+  const latest = useRef(actions);
+  useEffect(() => {
+    latest.current = actions;
+  });
+  useEffect(() => {
+    const onDown = (e: KeyboardEvent) => {
+      const id = idFor(e);
+      const action = id && latest.current[id];
+      if (!action || isTaken(e)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      reportHotkey(id);
+      action.down();
+    };
+    const onUp = (e: KeyboardEvent) => {
+      const id = idFor(e);
+      if (id) latest.current[id]?.up?.();
+    };
+    window.addEventListener("keydown", onDown);
+    window.addEventListener("keyup", onUp);
+    return () => {
+      window.removeEventListener("keydown", onDown);
+      window.removeEventListener("keyup", onUp);
+    };
+  }, []);
+}

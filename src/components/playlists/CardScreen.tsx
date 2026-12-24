@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Box } from "@mui/material";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
 import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
+import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
+import { useHotkeys } from "@/hotkeys";
 import type { CardRecording } from "@/vite-env";
 import type { PlaylistView } from "./types";
-
-const isBusy = (target: EventTarget | null) =>
-  target instanceof Element && Boolean(target.closest('input, textarea, [contenteditable="true"], [role="dialog"], [role="menu"]'));
 
 type CardScreenProps = {
   view: PlaylistView;
@@ -33,7 +32,10 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
     setPicked(path);
     setHovered(null);
   };
-  const move = (by: 1 | -1) => card.length && select(card[(at + by + card.length) % card.length].path);
+  const move = (by: 1 | -1) => {
+    if (card.length) select(card[(at + by + card.length) % card.length].path);
+  };
+  const { start: startMoving, stop: stopMoving } = useHoldToRepeat(move);
   /** Deleting the one in the player moves on to the next; deleting any other leaves the player alone. */
   const remove = (recording: CardRecording | null) => {
     if (!recording) return;
@@ -58,19 +60,10 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
     if (path) select(path);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (isBusy(e.target) || document.querySelector('[role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-        e.preventDefault();
-        move(e.key === "ArrowUp" ? -1 : 1);
-      } else if ((e.key === "Backspace" || e.key === "Delete") && !e.repeat) {
-        e.preventDefault();
-        remove(selected);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  useHotkeys({
+    previous: { down: () => startMoving(-1), up: stopMoving },
+    next: { down: () => startMoving(1), up: stopMoving },
+    delete: { down: () => remove(selected) },
   });
 
   return (

@@ -15,10 +15,11 @@ export function repeatEvery(heldMs: number): number {
   return SLOW_MS + (FAST_MS - SLOW_MS) * t;
 }
 
-export function useHoldToRepeat<T>(action: (arg: T) => void) {
-  const latest = useRef(action);
+/** `every` gives the time to the next one, from how long it's been held. */
+export function useHoldToRepeat<T>(action: (arg: T) => void, every: (heldMs: number) => number = repeatEvery) {
+  const latest = useRef({ action, every });
   useEffect(() => {
-    latest.current = action;
+    latest.current = { action, every };
   });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -28,10 +29,10 @@ export function useHoldToRepeat<T>(action: (arg: T) => void) {
       stop();
       const startedAt = performance.now();
       const repeat = () => {
-        latest.current(arg);
-        timer.current = setTimeout(repeat, repeatEvery(performance.now() - startedAt));
+        latest.current.action(arg);
+        timer.current = setTimeout(repeat, latest.current.every(performance.now() - startedAt));
       };
-      latest.current(arg);
+      latest.current.action(arg);
       timer.current = setTimeout(repeat, DELAY_MS);
     },
     [stop],

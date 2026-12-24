@@ -493,7 +493,7 @@ export type PlaylistView = {
   shuffles: boolean
   playlists: PlaylistSummary[]
   /** Recordings the active playlist puts on the card, in card order. */
-  card: { path: string; name: string; opponent: number | null; mtimeMs: number }[]
+  card: { path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }[]
   gameSaves: number
   recordingCount: number
   archiveCount: number
@@ -547,7 +547,7 @@ export async function getPlaylistView(): Promise<PlaylistView> {
   return {
     ...base,
     playlists: summarizePlaylists(lib.recordings, s.customPlaylists, cap, ckindName),
-    card: picked.map((r) => ({ path: r.path, name: r.name, opponent: r.opponent, mtimeMs: r.mtimeMs })),
+    card: picked.map((r) => ({ path: r.path, name: r.name, opponent: r.opponent, opponentCostume: r.opponentCostume, mtimeMs: r.mtimeMs })),
     gameSaves: lib.gameSaves.length,
     recordingCount: lib.recordings.length,
     archiveCount: lib.archiveCount,

@@ -10,7 +10,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import { dentryGameCodeString, filenameString } from './gcmemcard/dentry'
 import { parseGciFile } from './gcmemcard/gci'
-import { decodeTmceExportHeader, opponentOf } from './gcmemcard/tmceExportHeader'
+import { decodeTmceExportHeader, opponentSide } from './gcmemcard/tmceExportHeader'
 import type { Recording } from './playlists'
 
 type Indexed = {
@@ -22,6 +22,8 @@ type Indexed = {
   cpu: number | null
   /** Name in TM:CE's list; missing in indexes written before it was kept. */
   tmName?: string
+  /** The colors they're in; missing in indexes written before they were kept. */
+  costumes?: { hmn: number; cpu: number }
 }
 
 export type GameSave = { path: string; mtimeMs: number; saveName: string }
@@ -84,7 +86,7 @@ async function listGcis(dir: string, depth: number, inArchive: boolean, out: { p
 async function describe(file: string, mtimeMs: number): Promise<Indexed> {
   const buf = await fs.readFile(file)
   const parsed = parseGciFile(buf)
-  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null, tmName: '' }
+  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null, tmName: '', costumes: { hmn: 0, cpu: 0 } }
   const h = decodeTmceExportHeader(buf)
   return {
     mtimeMs,
@@ -93,6 +95,7 @@ async function describe(file: string, mtimeMs: number): Promise<Indexed> {
     hmn: h?.hmn ?? null,
     cpu: h?.cpu ?? null,
     tmName: h?.name.trim() ?? '',
+    costumes: { hmn: h?.hmnCostume ?? 0, cpu: h?.cpuCostume ?? 0 },
   }
 }
 
@@ -116,7 +119,7 @@ export async function scanLibrary(
       continue
     }
     let info = idx.get(f.path)
-    if (!info || info.mtimeMs !== st.mtimeMs || info.tmName === undefined) {
+    if (!info || info.mtimeMs !== st.mtimeMs || info.tmName === undefined || info.costumes === undefined) {
       opts.onStep?.(`reading ${path.basename(f.path)} (${++read} new)`)
       try {
         info = await describe(f.path, st.mtimeMs)
@@ -136,11 +139,15 @@ export async function scanLibrary(
       archiveCount++
       if (!opts.includeArchive) continue
     }
-    const opponent =
-      info.hmn === null || info.cpu === null
-        ? null
-        : opponentOf({ hmn: info.hmn, cpu: info.cpu }, opts.mainCharacter)
-    recordings.push({ path: f.path, name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''), mtimeMs: st.mtimeMs, opponent })
+    const { hmn, cpu, costumes } = info
+    const side = hmn === null || cpu === null ? null : opponentSide({ hmn, cpu }, opts.mainCharacter)
+    recordings.push({
+      path: f.path,
+      name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''),
+      mtimeMs: st.mtimeMs,
+      opponent: side && info[side],
+      opponentCostume: side ? costumes?.[side] : undefined,
+    })
   }
 
   // Forget files that are gone so the index doesn't grow forever.

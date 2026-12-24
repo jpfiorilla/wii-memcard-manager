@@ -6,6 +6,7 @@ import { SettingRow } from "@/components/controls/SettingRow";
 
 const MIN_SECONDS = 2;
 const MAX_SECONDS = 20;
+const STEP_SECONDS = 0.1;
 
 /** How far back each Auto-Improover savestate starts, so it no longer takes editing clipper.json. */
 export function AutoImprooverSettings() {
@@ -20,7 +21,7 @@ export function AutoImprooverSettings() {
   }, []);
 
   const commit = async () => {
-    const n = Number(draft);
+    const n = Math.round(Number(draft) * 10) / 10;
     if (!Number.isFinite(n) || n < MIN_SECONDS || n > MAX_SECONDS) {
       setDraft(String(saved ?? ""));
       return;
@@ -43,7 +44,7 @@ export function AutoImprooverSettings() {
           </>
         }
       >
-        <NumberField value={draft} min={MIN_SECONDS} max={MAX_SECONDS} disabled={saved === null} onChange={setDraft} onBlur={() => void commit()} />
+        <NumberField value={draft} min={MIN_SECONDS} max={MAX_SECONDS} step={STEP_SECONDS} disabled={saved === null} onChange={setDraft} onBlur={() => void commit()} />
       </SettingRow>
     </Box>
   );

@@ -3,6 +3,7 @@ import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { PreviewBox } from "@/components/preview/PreviewBox";
+import { Tip } from "@/components/controls/Tip";
 import type { CardRecording } from "@/vite-env";
 import { CONTROL, FIELD, FOCUS, HOVER, LINE, RADIUS, SIZE, STAGE } from "@/theme/tokens";
 
@@ -93,14 +94,14 @@ export function Player({ recording, isPaused, undoName, onMenu, onRename, onDele
             </ButtonBase>
           </Tooltip>
         )}
-        <Tooltip describeChild title="Move to the Trash (delete key)">
+        <Tip lines={[{ label: "Move to the Trash", hotkeys: ["delete"] }]}>
           <span>
             <ButtonBase data-track="Delete recording" data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px" }}>
               <DeleteOutlineIcon sx={{ fontSize: 20 }} />
               Delete
             </ButtonBase>
           </span>
-        </Tooltip>
+        </Tip>
       </Box>
     </Box>
   );

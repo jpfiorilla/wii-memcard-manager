@@ -1690,6 +1690,44 @@ pub fn construct_tm_replay_from_slp(
     construct_tm_replay_from_slp_slots(game, human, frame, duration, name, flags, 1)
 }
 
+/// Whether a savestate can start on this frame. Otherwise `construct_tm_replay_from_slp_slots` goes back to one it can.
+pub fn good_frame(f: &slp_parser::Frame) -> bool {
+    use slp_parser::{ActionState, StandardActionState::*};
+
+    if f.hitlag_frames != 0.0 { return false }
+
+    if matches!(f.state, ActionState::Standard(
+        CatchPull | CatchDashPull | CatchWait | CatchAttack | CatchCut
+            | ThrowF | ThrowB | ThrowHi | ThrowLw 
+            | CapturePulledHi | CaptureWaitHi | CaptureDamageHi | CapturePulledLw | CaptureWaitLw
+            | CaptureDamageLw | CaptureCut | CaptureJump | CaptureNeck | CaptureFoot
+            | ThrownF | ThrownB | ThrownHi | ThrownLw | ThrownLwWomen
+            | ShoulderedWait | ShoulderedWalkSlow | ShoulderedWalkMiddle | ShoulderedWalkFast | ShoulderedTurn
+            | ThrownFF | ThrownFB | ThrownFHi | ThrownFLw
+            | CaptureCaptain | CaptureYoshi | YoshiEgg | CaptureKoopa
+            | CaptureDamageKoopa | CaptureWaitKoopa | ThrownKoopaF | ThrownKoopaB
+            | CaptureKoopaAir | CaptureDamageKoopaAir | CaptureWaitKoopaAir | ThrownKoopaAirF | ThrownKoopaAirB
+            | CaptureKirby | CaptureWaitKirby | ThrownKirbyStar | ThrownCopyStar | ThrownKirby
+            | BarrelWait | Bury | BuryWait | BuryJump
+            | DamageSong | DamageSongWait | DamageSongRv | DamageBind
+            | DeadDown | DeadLeft | DeadRight | DeadUp | DeadUpStar | DeadUpStarIce | DeadUpFall
+            | DeadUpFallHitCamera | DeadUpFallHitCameraFlat | DeadUpFallIce | DeadUpFallHitCameraIce
+            | Rebirth | RebirthWait
+    )) {
+        return false;
+    }
+
+    let state_num = f.state.as_u16() as usize;
+    if hitboxes::ATTACK_RANGE_START <= state_num && state_num < hitboxes::ATTACK_RANGE_END {
+        let hitbox_range = &hitboxes::ATTACK_HITBOXES[f.character as usize][state_num - hitboxes::ATTACK_RANGE_START];
+        if hitbox_range.contains(&(f.anim_frame as u32)) {
+            return false;
+        }
+    } 
+
+    true
+}
+
 /// Like `construct_tm_replay_from_slp`, but writes the same recording into the first `slots`
 /// (1 to 6) HMN and CPU recording slots instead of only slot 1.
 pub fn construct_tm_replay_from_slp_slots(
@@ -1733,43 +1771,6 @@ pub fn construct_tm_replay_from_slp_slots(
     }
 
     // search backwards for a good frame to export -------------------------
-
-    fn good_frame(f: &slp_parser::Frame) -> bool {
-        use slp_parser::{ActionState, StandardActionState::*};
-
-        if f.hitlag_frames != 0.0 { return false }
-
-        if matches!(f.state, ActionState::Standard(
-            CatchPull | CatchDashPull | CatchWait | CatchAttack | CatchCut
-                | ThrowF | ThrowB | ThrowHi | ThrowLw 
-                | CapturePulledHi | CaptureWaitHi | CaptureDamageHi | CapturePulledLw | CaptureWaitLw
-                | CaptureDamageLw | CaptureCut | CaptureJump | CaptureNeck | CaptureFoot
-                | ThrownF | ThrownB | ThrownHi | ThrownLw | ThrownLwWomen
-                | ShoulderedWait | ShoulderedWalkSlow | ShoulderedWalkMiddle | ShoulderedWalkFast | ShoulderedTurn
-                | ThrownFF | ThrownFB | ThrownFHi | ThrownFLw
-                | CaptureCaptain | CaptureYoshi | YoshiEgg | CaptureKoopa
-                | CaptureDamageKoopa | CaptureWaitKoopa | ThrownKoopaF | ThrownKoopaB
-                | CaptureKoopaAir | CaptureDamageKoopaAir | CaptureWaitKoopaAir | ThrownKoopaAirF | ThrownKoopaAirB
-                | CaptureKirby | CaptureWaitKirby | ThrownKirbyStar | ThrownCopyStar | ThrownKirby
-                | BarrelWait | Bury | BuryWait | BuryJump
-                | DamageSong | DamageSongWait | DamageSongRv | DamageBind
-                | DeadDown | DeadLeft | DeadRight | DeadUp | DeadUpStar | DeadUpStarIce | DeadUpFall
-                | DeadUpFallHitCamera | DeadUpFallHitCameraFlat | DeadUpFallIce | DeadUpFallHitCameraIce
-                | Rebirth | RebirthWait
-        )) {
-            return false;
-        }
-        
-        let state_num = f.state.as_u16() as usize;
-        if hitboxes::ATTACK_RANGE_START <= state_num && state_num < hitboxes::ATTACK_RANGE_END {
-            let hitbox_range = &hitboxes::ATTACK_HITBOXES[f.character as usize][state_num - hitboxes::ATTACK_RANGE_START];
-            if hitbox_range.contains(&(f.anim_frame as u32)) {
-                return false;
-            }
-        } 
-        
-        true
-    }
 
     while frames.iter().any(|f| !good_frame(&f[frame])) {
         if frame == 0 { return Err(ReplayCreationError::NoGoodExportFrame); }

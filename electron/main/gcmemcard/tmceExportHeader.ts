@@ -181,7 +181,9 @@ export function renameTmceRecording(gci: Uint8Array, name: string): Buffer | nul
  * the human when the CPU is `mainCharacter` (recording taken from the other side), else the CPU.
  */
 export function opponentOf(h: Pick<TmceExportHeader, 'hmn' | 'cpu'>, mainCharacter: number): number {
-  if (h.hmn === mainCharacter && h.cpu !== mainCharacter) return h.cpu
-  if (h.cpu === mainCharacter && h.hmn !== mainCharacter) return h.hmn
-  return h.cpu
+  return h[opponentSide(h, mainCharacter)]
+}
+
+export function opponentSide(h: Pick<TmceExportHeader, 'hmn' | 'cpu'>, mainCharacter: number): 'hmn' | 'cpu' {
+  return h.cpu === mainCharacter && h.hmn !== mainCharacter ? 'hmn' : 'cpu'
 }

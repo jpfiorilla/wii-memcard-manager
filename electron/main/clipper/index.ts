@@ -116,7 +116,7 @@ async function savestatesFor(replay: string) {
 export function clipperState() {
   return {
     savestates: Boolean(config?.savestates.enabled),
-    seconds: Math.round((config?.savestates.frames ?? DEFAULT_CONFIG.savestates.frames) / 60),
+    seconds: Math.round((config?.savestates.frames ?? DEFAULT_CONFIG.savestates.frames) / 6) / 10,
     mirror: status,
   }
 }

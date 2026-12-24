@@ -5,6 +5,7 @@ import GridViewIcon from "@mui/icons-material/GridView";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import { StillPreview } from "@/components/preview/StillPreview";
 import type { CardRecording } from "@/vite-env";
+import { Tip } from "@/components/controls/Tip";
 import { Segmented } from "@/components/controls/Segmented";
 import { FOCUS_BLUE, RADIUS, SIZE, STAGE, picked } from "@/theme/tokens";
 import type { PlaylistView } from "./types";
@@ -88,9 +89,11 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
       sx={{ flex: "none", width: isGrid ? "clamp(420px, 38vw, 640px)" : 292, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
       <Box sx={{ flex: "none", height: 42, display: "flex", alignItems: "flex-start", lineHeight: "34px" }}>
-        <Typography component="h2" sx={{ fontSize: SIZE.body, lineHeight: "inherit", fontWeight: 600 }}>
-          Scenarios on the card
-        </Typography>
+        <Tip lines={[{ label: "Previous or next", hotkeys: ["previous", "next"] }]}>
+          <Typography component="h2" sx={{ fontSize: SIZE.body, lineHeight: "inherit", fontWeight: 600 }}>
+            Scenarios on the card
+          </Typography>
+        </Tip>
         <Box sx={{ flex: 1, pl: "8px" }}>
           <Tooltip describeChild title={about}>
             <Box component="span" sx={{ fontSize: SIZE.small, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
@@ -146,7 +149,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
                 <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
               </Box>
               <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: SIZE.body, lineHeight: "18px", fontWeight: isSelected ? 500 : 400, textAlign: "left" }}>
-                {r.opponent !== null && <CharacterIcon ckind={r.opponent} size={16} />}
+                {r.opponent !== null && <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={16} />}
                 <Box component="span" sx={nameSx}>
                   {r.name}
                 </Box>
@@ -172,7 +175,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
                 "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >
-              {r.opponent !== null ? <CharacterIcon ckind={r.opponent} size={18} /> : <Box sx={{ width: 18, flex: "none" }} />}
+              {r.opponent !== null ? <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={18} /> : <Box sx={{ width: 18, flex: "none" }} />}
               <Box component="span" sx={nameSx}>
                 {r.name}
               </Box>

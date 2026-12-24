@@ -24,6 +24,8 @@ export type Recording = {
   mtimeMs: number
   /** Opponent character id (CKIND), or null when the recording's header can't be read. */
   opponent: number | null
+  /** The color the opponent is in, as the game numbers them (0 = default). */
+  opponentCostume?: number
 }
 
 export type PlaylistGroup = 'recent' | 'matchup' | 'yours'

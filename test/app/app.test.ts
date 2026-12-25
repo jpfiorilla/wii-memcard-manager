@@ -79,6 +79,7 @@ it('a tag is suggested from set folders, and saved', async () => {
 
 it('alts only show with a main, and are optional', async () => {
   await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+,' : 'Control+,')
+  await app.page.getByRole('dialog').getByText(process.env.npm_package_version!, { exact: true }).waitFor()
   const main = app.page.getByRole('combobox', { name: 'Main' })
   const alts = app.page.getByRole('group', { name: 'Alt' })
   expect(await alts.count()).toBe(0)

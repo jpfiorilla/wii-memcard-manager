@@ -10,6 +10,7 @@ const OUTLINE = "#0b0716";
 export const HITBOX = "#ffc145";
 /** Also hitboxes that connected. */
 export const HITSTUN = "#ff9147";
+export const INVUL = "#5fe39a";
 
 /** How deep the surface goes, and the depth below which it's all body (so no surface shows down the sides). */
 const SURFACE_DEPTH = 3.5;
@@ -48,12 +49,14 @@ type ScenePictureProps = {
   /** What of the stage is in view, as an SVG viewBox. */
   camera: string;
   showsHitboxes?: boolean;
+  /** Puts a green edge around whoever can't be hit. */
+  showsInvul?: boolean;
   width?: number | string;
   height?: number | string;
 };
 
 /** One frame of a scenario: the stage, both characters and their projectiles. Exported videos are made of these too. */
-export function ScenePicture({ scene, at, camera, showsHitboxes = false, width = "100%", height = "100%" }: ScenePictureProps) {
+export function ScenePicture({ scene, at, camera, showsHitboxes = false, showsInvul = false, width = "100%", height = "100%" }: ScenePictureProps) {
   const frame = scene.frames[at];
   const stage = STAGES[scene.stage];
   return (
@@ -82,8 +85,10 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
         })}
         {frame.sprites.map((s, i) => {
           const color = s.you ? YOU : THEM;
+          const isMarked = showsInvul && s.invul;
           return (
             <g key={i}>
+              {isMarked && s.o >= 0 && <path data-testid="invul" d={scene.outlines[s.o]} transform={s.t} fill={INVUL} stroke={INVUL} strokeWidth={12} strokeLinejoin="round" />}
               {s.o >= 0 ? (
                 <path d={scene.outlines[s.o]} transform={s.t} fill={color} stroke={OUTLINE} strokeWidth={2} />
               ) : (

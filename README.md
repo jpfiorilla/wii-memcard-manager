@@ -28,7 +28,7 @@ Settings…**, which opens `clipper.json` in the app's data folder (Wii address,
 clip rules, padding). Saving the file applies it, waiting for any game in progress to end. On first
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
-**Hotkeys:** Space or `K` plays and pauses, `←` `→` go 1 second, `,` `.` go 1 frame, `H` shows hitboxes, `I` shows
+**Hotkeys:** Space or `K` plays and pauses, `←` `→` go 1 second, `,` `.` go 1 frame, `H` shows hitboxes, `V` shows invulnerability, `I` shows
 controller inputs, `↑` `↓` pick the previous or next scenario, `⌫` deletes, `⌘E` (`Ctrl+E`) puts a 480p MP4 of the one playing (73:60, like Melee) in Downloads, and `⌘,` (`Ctrl+,`) opens settings. They're all defined in
 `src/hotkeys.ts`; use `Tip` to show one in a tooltip.
 

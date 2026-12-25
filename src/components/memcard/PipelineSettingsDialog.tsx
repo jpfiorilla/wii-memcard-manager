@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Switch } from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Switch, Typography } from "@mui/material";
 import { NumberField } from "@/components/controls/NumberField";
 import { SettingRow } from "@/components/controls/SettingRow";
 import type { PipelineSettingsState } from "@/types/memcard";
@@ -56,6 +56,7 @@ export function PipelineSettingsDialog({
         </Box>
       </DialogContent>
       <DialogActions>
+        <Typography sx={{ mr: "auto", color: "text.secondary", fontSize: 12, fontVariantNumeric: "tabular-nums", userSelect: "text" }}>{__APP_VERSION__}</Typography>
         <Button onClick={onClose} variant="contained">
           Done
         </Button>

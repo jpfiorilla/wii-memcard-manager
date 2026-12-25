@@ -94,7 +94,6 @@ contextBridge.exposeInMainWorld('savestates', {
 
 contextBridge.exposeInMainWorld('memcard', {
   getUserSettings: () => ipcRenderer.invoke('memcard:getUserSettings'),
-  resolveTargetCard: () => ipcRenderer.invoke('memcard:resolveTargetCard'),
   mergeUserSettings: (partial: {
     gciFolder?: string | null
     rawPath?: string | null
@@ -134,35 +133,8 @@ contextBridge.exposeInMainWorld('memcard', {
   },
   pickDirectory: (defaultPath?: string | null) =>
     ipcRenderer.invoke('memcard:pickDirectory', defaultPath),
-  pickFile: (filters?: { name: string; extensions: string[] }[]) =>
-    ipcRenderer.invoke('memcard:pickFile', filters),
   startWatch: (dir: string) => ipcRenderer.invoke('memcard:startWatch', dir),
   stopWatch: (dir: string) => ipcRenderer.invoke('memcard:stopWatch', dir),
-  backupBeforeWrite: (rawPath: string) => ipcRenderer.invoke('memcard:backupBeforeWrite', rawPath),
-  importGci: (rawPath: string, gciPath: string) =>
-    ipcRenderer.invoke('memcard:importGci', { rawPath, gciPath }) as Promise<
-      { ok: true } | { ok: false; error: string }
-    >,
-  scanGciFolder: (args: { rawPath: string; gciFolder: string }) =>
-    ipcRenderer.invoke('memcard:scanGciFolder', args) as Promise<
-      | { ok: true; entries: GciFolderEntry[]; cardStats: GciFolderScanCardStats | null; cardError?: string }
-      | { ok: false; error: string }
-    >,
-  importGcis: (rawPath: string, gciPaths: string[]) =>
-    ipcRenderer.invoke('memcard:importGcis', { rawPath, gciPaths }) as Promise<
-      { ok: true } | { ok: false; error: string }
-    >,
-  syncFolderSelection: (
-    rawPath: string,
-    args: { gciPathsToAdd: string[]; gciPathsToRemove: string[] },
-  ) =>
-    ipcRenderer.invoke('memcard:syncFolderSelection', { rawPath, ...args }) as Promise<
-      { ok: true } | { ok: false; error: string }
-    >,
-  describeGci: (gciPath: string) =>
-    ipcRenderer.invoke('memcard:describeGci', gciPath) as Promise<
-      { ok: true; description: GciDentryDescription } | { ok: false; error: string }
-    >,
   onFolderChanged: (callback: (data: { rootDir: string; eventKind: string; filePath: string }) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, data: { rootDir: string; eventKind: string; filePath: string }) =>
       callback(data)

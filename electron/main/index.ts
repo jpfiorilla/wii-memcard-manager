@@ -5,7 +5,6 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import os from 'node:os'
-import { update } from './update'
 import { installConsoleLogging, log, logFilePath } from './log'
 import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActivePlaylist, trayPlaylists } from './memcard'
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
@@ -113,9 +112,6 @@ async function createWindow(startHidden = false) {
     if (url.startsWith('https:')) shell.openExternal(url)
     return { action: 'deny' }
   })
-
-  // Auto update
-  update(win)
 }
 
 installConsoleLogging()

@@ -27,6 +27,7 @@ export const HOTKEYS = {
   secondBack: { keys: ["ArrowLeft"], cap: "←" },
   secondForward: { keys: ["ArrowRight"], cap: "→" },
   hitboxes: { keys: ["h"], cap: "H" },
+  invul: { keys: ["v"], cap: "V" },
   inputs: { keys: ["i"], cap: "I" },
   wholeClip: { keys: ["Escape"], cap: "Esc" },
   frameData: { keys: ["f"], cap: "F" },

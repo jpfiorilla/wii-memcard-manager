@@ -15,6 +15,8 @@ export type SceneSprite = {
   x: number
   y: number
   follower?: boolean
+  /** Can't be hit. Only known from a replay. */
+  invul?: true
   /** Shield bubble: centre x, centre y, radius. */
   shield?: [number, number, number]
   hitboxes?: Hitbox[]
@@ -127,6 +129,7 @@ export async function buildScene(
         y: p.y,
       }
       if (p.follower) sprite.follower = true
+      if (p.invul) sprite.invul = true
       if (SHIELD_ANIMATIONS.has(anim)) {
         const size = c.shieldSize * (((p.shield ?? FULL_SHIELD) / FULL_SHIELD) * 0.85 + 0.15)
         sprite.shield = [p.x + c.shieldOffset[0] * p.facing, p.y + c.shieldOffset[1], size]

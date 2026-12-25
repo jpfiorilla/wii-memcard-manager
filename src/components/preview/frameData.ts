@@ -6,10 +6,9 @@
 import type { FrameState } from "@/vite-env";
 import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
 import { countOf, isHitting, isWithin, lastStuck, stateAt } from "./frameCount";
-import { HITBOX, HITSTUN, THEM } from "./ScenePicture";
+import { HITBOX, HITSTUN, INVUL, THEM } from "./ScenePicture";
 
 const SHIELDSTUN = "#b18cff";
-const INVUL = "#5fe39a";
 const LINE = "rgba(255, 255, 255, 0.2)";
 const LEFTOVER = "rgba(255, 255, 255, 0.35)";
 /** For the parts of the line that aren't happening now. */

@@ -21,38 +21,36 @@ function NameField({ name, onRename }: { name: string; onRename: (name: string) 
     if (next && next !== name) onRename(next);
   };
   return (
-    <Tooltip describeChild title={draft === null ? "Also its name in TM:CE" : ""}>
-      <Box sx={{ flex: 1, minWidth: 0, position: "relative", display: "flex", alignItems: "center" }}>
-        <Box
-          component="input"
-          aria-label="Name"
-          value={draft ?? name}
-          maxLength={NAME_MAX}
-          spellCheck={false}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value.replace(UNTYPABLE, ""))}
-          onBlur={commit}
-          onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-            if (e.key === "Escape") setDraft(null);
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          sx={{
-            width: "100%",
-            height: CONTROL,
-            boxSizing: "border-box",
-            pl: "12px",
-            pr: "40px",
-            border: `1px solid ${LINE}`,
-            borderRadius: RADIUS.control,
-            bgcolor: FIELD,
-            color: "text.primary",
-            font: `700 ${SIZE.big}px "DM Sans", system-ui, sans-serif`,
-            textOverflow: "ellipsis",
-            ...FOCUS,
-          }}
-        />
-        <EditOutlinedIcon sx={{ position: "absolute", right: 12, fontSize: 20, color: "text.secondary", pointerEvents: "none" }} />
-      </Box>
-    </Tooltip>
+    <Box sx={{ flex: 1, minWidth: 0, position: "relative", display: "flex", alignItems: "center" }}>
+      <Box
+        component="input"
+        aria-label="Name"
+        value={draft ?? name}
+        maxLength={NAME_MAX}
+        spellCheck={false}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value.replace(UNTYPABLE, ""))}
+        onBlur={commit}
+        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+          if (e.key === "Escape") setDraft(null);
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        sx={{
+          width: "100%",
+          height: CONTROL,
+          boxSizing: "border-box",
+          pl: "12px",
+          pr: "40px",
+          border: `1px solid ${LINE}`,
+          borderRadius: RADIUS.control,
+          bgcolor: FIELD,
+          color: "text.primary",
+          font: `700 ${SIZE.big}px "DM Sans", system-ui, sans-serif`,
+          textOverflow: "ellipsis",
+          ...FOCUS,
+        }}
+      />
+      <EditOutlinedIcon sx={{ position: "absolute", right: 12, fontSize: 20, color: "text.secondary", pointerEvents: "none" }} />
+    </Box>
   );
 }
 

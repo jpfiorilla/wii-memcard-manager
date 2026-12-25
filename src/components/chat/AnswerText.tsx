@@ -14,7 +14,7 @@ type AnswerTextProps = {
 /** An answer, with its frames as buttons: one goes there and waits, a range plays that part. */
 export function AnswerText({ text, frameCount, goTo, onGoTo }: AnswerTextProps) {
   return text.split(/\n+/).map((paragraph, i) => (
-    <Typography key={i} sx={{ fontSize: SIZE.body, lineHeight: "20px", textWrap: "pretty", overflowWrap: "anywhere" }}>
+    <Typography key={i} sx={{ fontSize: SIZE.reading, lineHeight: "25px", textWrap: "pretty", overflowWrap: "anywhere" }}>
       {piecesOf(paragraph, frameCount).map((piece, k) => {
         if (typeof piece === "string") return piece;
         const isOn = goTo?.from === piece.from && goTo.to === piece.to;
@@ -31,7 +31,7 @@ export function AnswerText({ text, frameCount, goTo, onGoTo }: AnswerTextProps) 
               mx: "1px",
               px: "6px",
               verticalAlign: "baseline",
-              font: '600 13px/18px "DM Sans", system-ui, sans-serif',
+              font: '600 15px/20px "DM Sans", system-ui, sans-serif',
               fontVariantNumeric: "tabular-nums",
               color: TEXT,
               bgcolor: isOn ? "rgba(255, 61, 154, 0.28)" : RAISED,

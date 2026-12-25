@@ -6,14 +6,6 @@ import { beginActivity, during } from './activity'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
-import {
-  describeGciDentry,
-  importGciIntoRaw,
-  importGcisIntoRaw,
-  parseGciFile,
-  scanGciFolderAgainstRaw,
-  syncFolderSelectionToRaw,
-} from './gcmemcard'
 import { BUILD_GAMES, CARD_SIZE_MB, batchStep, resolveStagingDir, runGciBatchBuild } from './gciBatchPipeline'
 import { captureHeadersFromSavesDir, patchCardFile } from './cardHeaders'
 import { pointTmSyncAtThisMac } from './tmSyncConfig'

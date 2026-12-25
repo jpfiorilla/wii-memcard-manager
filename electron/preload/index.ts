@@ -1,29 +1,5 @@
 import { ipcRenderer, contextBridge } from 'electron'
 
-type GciFolderEntry = {
-  path: string
-  fileName: string
-  saveName: string
-  alreadyOnCard: boolean
-  parseError: string | null
-  blockCount: number
-  mtimeMs: number
-  tmce?: { hmn: number; hmnCostume: number; cpu: number; cpuCostume: number; name: string } | null
-}
-
-type GciFolderScanCardStats = {
-  directoryFileCount: number
-  freeBlocks: number
-}
-
-type GciDentryDescription = {
-  gameCode: string
-  companyCode: string
-  filenameInDentry: string
-  note: string
-  meleeCharacterFromFilename?: number
-}
-
 // --------- Expose some API to the Renderer process ---------
 contextBridge.exposeInMainWorld('ipcRenderer', {
   on(...args: Parameters<typeof ipcRenderer.on>) {

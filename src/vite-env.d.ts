@@ -234,6 +234,7 @@ export type SceneFrame = {
   sprites: SceneSprite[]
   percents: [number, number]
   items?: { x: number; y: number }[]
+  rings?: { x: number; y: number; age: number }[]
   inputs?: [you: ControllerInput | null, them: ControllerInput | null]
 }
 /** What a character is doing for a stretch of frames (main process: electron/main/preview/frameStates.ts). */

@@ -64,12 +64,14 @@ type PlayerProps = {
   undoName: string | null;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
   onRename: (name: string) => void;
+  /** How many Delete is about. */
+  deletes: number;
   onDelete: () => void;
   onUndo: () => void;
 };
 
 /** The picked savestate, big, with everything you do to one right under it. */
-export function Player({ recording, isPaused, undoName, onMenu, onRename, onDelete, onUndo }: PlayerProps) {
+export function Player({ recording, isPaused, undoName, onMenu, onRename, deletes, onDelete, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label="Scenario" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -81,7 +83,7 @@ export function Player({ recording, isPaused, undoName, onMenu, onRename, onDele
         {recording ? (
           <PreviewBox recording={recording} isPaused={isPaused} />
         ) : (
-          <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>Nothing matches this playlist yet</Typography>
+          <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>No scenarios in this playlist yet</Typography>
         )}
       </Box>
 
@@ -98,7 +100,7 @@ export function Player({ recording, isPaused, undoName, onMenu, onRename, onDele
           <span>
             <ButtonBase data-track="Delete recording" data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px" }}>
               <DeleteOutlineIcon sx={{ fontSize: 20 }} />
-              Delete
+              Delete {deletes > 1 && deletes}
             </ButtonBase>
           </span>
         </Tip>

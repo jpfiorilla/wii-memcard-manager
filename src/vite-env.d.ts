@@ -43,6 +43,8 @@ export type CustomPlaylist = {
   matchups: number[]
   order: PlaylistOrder
   count: number
+  /** Hand-picked scenarios, instead of the rules above. */
+  scenarios?: string[]
 }
 
 export type PlaylistSummary = {
@@ -53,10 +55,16 @@ export type PlaylistSummary = {
   opponent?: number
   available: number
   shuffles: boolean
+  /** Hand-picked playlists: ids of what's in it. */
+  scenarios?: string[]
+  /** When it was last changed or put on the card. */
+  usedAt?: number
 }
 
 /** `name` is the one TM:CE's list shows. */
-export type CardRecording = { path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }
+/** What's known about someone, from most to least identifying. */
+export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
+export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }
 
 export type PlaylistView = {
   folder: string | null
@@ -129,6 +137,10 @@ export type MemcardApi = {
   savePlaylist: (
     p: Omit<CustomPlaylist, 'id'> & { id?: string },
   ) => Promise<{ ok: true; playlist: CustomPlaylist } | { ok: false; error: string }>
+  /** Puts scenarios in a hand-picked playlist or takes them out. */
+  setInPlaylist: (id: string, scenarios: string[], isIn: boolean) => Promise<{ ok: true } | { ok: false; error: string }>
+  /** Says who scenarios are against; '' forgets it. */
+  setOpponentTag: (scenarios: string[], tag: string) => Promise<void>
   deletePlaylist: (id: string) => Promise<void>
   /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. */
   trashRecording: (filePath: string) => Promise<{ ok: true } | { ok: false; error: string }>
@@ -192,6 +204,7 @@ export type ClipperApi = {
 /** Make savestates from a folder of old replays (main process: electron/main/clipper/batchSavestates.ts). */
 export type SavestateBatchSetup = { base: string; sub: string; includeSubfolders: boolean }
 export type SavestateBatchRequest = SavestateBatchSetup & { redo: boolean }
+export type SavestateBatchSetupWithTag = SavestateBatchSetup & { tag: string }
 export type SavestateFolderNode = { rel: string; name: string; depth: number; direct: number; total: number }
 export type SavestateBatchScan = { total: number; done: number; todo: number; blocker: string | null }
 export type SavestateBatchProgress = {
@@ -207,8 +220,12 @@ export type SavestateBatchProgress = {
   cancelled: boolean
 }
 export type SavestatesApi = {
-  getSetup: () => Promise<SavestateBatchSetup>
-  setBase: (base: string) => Promise<SavestateBatchSetup>
+  getSetup: () => Promise<SavestateBatchSetupWithTag>
+  setBase: (base: string) => Promise<SavestateBatchSetupWithTag>
+  /** Every tag the app has come across, the most common first. */
+  knownTags: () => Promise<string[]>
+  /** Your tag in brackets, to find you in tournament replays. */
+  setTag: (tag: string) => Promise<void>
   tree: (base: string) => Promise<SavestateFolderNode[]>
   scan: (req: SavestateBatchRequest) => Promise<SavestateBatchScan>
   run: (req: SavestateBatchRequest) => Promise<{ ok: true } | { ok: false; error: string }>

@@ -26,7 +26,7 @@ export default function App() {
   const batch = useSavestateBatch();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [fromReplaysOpen, setFromReplaysOpen] = useState(false);
-  const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null }>({ open: false, editing: null });
+  const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null; first?: string[] }>({ open: false, editing: null });
 
   const view = playlists.view;
   const openEdit = async (id: string) => {
@@ -103,7 +103,10 @@ export default function App() {
             undoName={playlists.undoName}
             onRename={playlists.rename}
             onUndo={playlists.undoTrash}
-            onDelete={(path, name) => void playlists.trash(path, name)}
+            onDelete={(recordings) => void playlists.trash(recordings)}
+            onSetInPlaylist={(id, recordings, isIn) => void playlists.setInPlaylist(id, recordings, isIn)}
+            onSetOpponentTag={(recordings, tag) => window.memcard.setOpponentTag(recordings.map((r) => r.id), tag)}
+            onNewPlaylist={(recordings) => setDialog({ open: true, editing: null, first: recordings.map((r) => r.id) })}
           />
         </>
       )}
@@ -112,11 +115,13 @@ export default function App() {
         <PlaylistDialog
           open={dialog.open}
           editing={dialog.editing}
+          first={dialog.first}
           view={view}
           onClose={() => setDialog((d) => ({ ...d, open: false }))}
           onSave={async (p) => {
             const saved = await playlists.save(p);
-            if (saved && !p.id) await playlists.select(saved.id);
+            // Starting one from scenarios doesn't change what's on the card.
+            if (saved && !p.id && !dialog.first) await playlists.select(saved.id);
             return Boolean(saved);
           }}
           onDelete={playlists.remove}

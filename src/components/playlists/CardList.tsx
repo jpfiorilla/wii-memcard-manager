@@ -8,6 +8,7 @@ import type { CardRecording } from "@/vite-env";
 import { Tip } from "@/components/controls/Tip";
 import { Segmented } from "@/components/controls/Segmented";
 import { FOCUS_BLUE, RADIUS, SIZE, STAGE, picked } from "@/theme/tokens";
+import type { ClickKeys } from "./selection";
 import type { PlaylistView } from "./types";
 
 type CardView = "list" | "grid";
@@ -22,18 +23,21 @@ const nameSx = { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellips
 
 type CardListProps = {
   view: PlaylistView;
+  /** The one in the player. */
   selected: CardRecording | null;
+  /** Every selected one, that one included. */
+  chosen: CardRecording[];
   /** The still playing in place because the pointer is on it. */
   hoveredPath: string | null;
   onHover: (path: string | null) => void;
-  onSelect: (path: string) => void;
-  /** The one whose right-click menu is open. */
-  menuPath: string | null;
+  onSelect: (path: string, keys: ClickKeys) => void;
+  /** The ones the open right-click menu is about. */
+  menuPaths: string[];
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
 };
 
 /** What's on the card, by name or by first moment. Pointing at a still plays it in place. */
-export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuPath, onMenu }: CardListProps) {
+export function CardList({ view, selected, chosen, hoveredPath, onHover, onSelect, menuPaths, onMenu }: CardListProps) {
   const [cardView, setCardView] = useState(savedView);
   const selectedRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -58,17 +62,18 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
     return {
       ref: isSelected ? selectedRef : undefined,
       "aria-current": isSelected,
+      "aria-pressed": chosen.includes(r),
       "data-track": `Pick savestate from ${cardView}`,
       "data-track-detail": r.name,
-      onClick: () => {
+      onClick: (e: React.MouseEvent) => {
         clearTimeout(timer.current);
-        onSelect(r.path);
+        onSelect(r.path, { shift: e.shiftKey, more: e.metaKey || e.ctrlKey });
       },
       onContextMenu: (e: React.MouseEvent) => {
         clearTimeout(timer.current);
         onMenu(r, e);
       },
-      style: r.path === menuPath ? { boxShadow: "inset 0 0 0 1.5px #8b7aad" } : undefined,
+      style: menuPaths.includes(r.path) && !chosen.includes(r) ? { boxShadow: "inset 0 0 0 1.5px #8b7aad" } : undefined,
       ...(isGrid && {
         onMouseEnter: () => hover(r.path),
         onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(":focus-visible") && hover(r.path),
@@ -89,9 +94,13 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
       sx={{ flex: "none", width: isGrid ? "clamp(420px, 38vw, 640px)" : 292, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
       <Box sx={{ flex: "none", height: 42, display: "flex", alignItems: "flex-start", lineHeight: "34px" }}>
-        <Tip lines={[{ label: "Previous or next", hotkeys: ["previous", "next"] }]}>
+        <Tip lines={[
+              { label: "Previous or next", hotkeys: ["previous", "next"] },
+              { label: "Select up to here", hotkeys: ["selectRange"] },
+              { label: "Select one more", hotkeys: ["selectMore"] },
+            ]}>
           <Typography component="h2" sx={{ fontSize: SIZE.body, lineHeight: "inherit", fontWeight: 600 }}>
-            Scenarios on the card
+            {chosen.length > 1 ? `${chosen.length} scenarios selected` : "Scenarios on the card"}
           </Typography>
         </Tip>
         <Box sx={{ flex: 1, pl: "8px" }}>
@@ -129,6 +138,7 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
       >
         {view.card.map((r) => {
           const isSelected = r.path === selected?.path;
+          const isChosen = chosen.includes(r);
           return isGrid ? (
             <ButtonBase
               key={r.path}
@@ -137,11 +147,13 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
                 p: "5px",
                 minWidth: 0,
                 borderRadius: RADIUS.control,
-                color: isSelected ? "text.primary" : "text.secondary",
+                color: isChosen ? "text.primary" : "text.secondary",
                 display: "flex",
                 flexDirection: "column",
                 gap: "5px",
-                ...picked(isSelected),
+                ...picked(isChosen),
+                // The one in the player has the ring.
+                ...(isChosen && !isSelected && { boxShadow: "none" }),
                 "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >
@@ -170,8 +182,10 @@ export function CardList({ view, selected, hoveredPath, onHover, onSelect, menuP
                 textAlign: "left",
                 fontSize: SIZE.body,
                 fontWeight: isSelected ? 600 : 400,
-                color: isSelected ? "text.primary" : "text.secondary",
-                ...picked(isSelected),
+                color: isChosen ? "text.primary" : "text.secondary",
+                ...picked(isChosen),
+                // The one in the player has the ring.
+                ...(isChosen && !isSelected && { boxShadow: "none" }),
                 "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >

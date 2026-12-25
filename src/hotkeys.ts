@@ -24,6 +24,9 @@ export const HOTKEYS = {
   inputs: { keys: ["i"], cap: "I" },
   previous: { keys: ["ArrowUp"], cap: "↑" },
   next: { keys: ["ArrowDown"], cap: "↓" },
+  // Clicks, so nothing to bind: only for showing.
+  selectRange: { keys: [], cap: "Shift click" },
+  selectMore: { keys: [], cap: isMac ? "⌘ click" : "Ctrl click" },
   delete: { keys: ["Backspace", "Delete"], cap: isMac ? "⌫" : "Del" },
 } satisfies Record<string, Hotkey>;
 

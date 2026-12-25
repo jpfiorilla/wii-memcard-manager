@@ -122,7 +122,14 @@ export function clipperState() {
 }
 
 export function registerClipperIpc() {
-  registerBatchSavestatesIpc(() => config)
+  registerBatchSavestatesIpc(
+    () => config,
+    (tag) => {
+      if (!config || (config.me.tag ?? '') === tag) return
+      config = { ...config, me: { ...config.me, tag } }
+      setConfigValue(clipperConfigPath(), 'me', config.me)
+    },
+  )
   ipcMain.handle('clipper:getState', () => clipperState())
   ipcMain.handle('clipper:setSavestates', (_e, enabled: boolean) => {
     if (config) setConfigValue(clipperConfigPath(), 'savestates', { ...config.savestates, enabled: Boolean(enabled) })

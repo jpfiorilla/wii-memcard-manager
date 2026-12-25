@@ -142,6 +142,7 @@ export async function scanLibrary(
     const { hmn, cpu, costumes } = info
     const side = hmn === null || cpu === null ? null : opponentSide({ hmn, cpu }, opts.mainCharacter)
     recordings.push({
+      id: info.saveName,
       path: f.path,
       name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''),
       mtimeMs: st.mtimeMs,

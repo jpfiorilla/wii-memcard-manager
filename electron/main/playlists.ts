@@ -15,9 +15,15 @@ export type CustomPlaylist = {
   order: PlaylistOrder
   /** How many recordings; also capped by the card limit. */
   count: number
+  /** Hand-picked: these scenarios (`Recording.id`) in this order, instead of the rules above. */
+  scenarios?: string[]
+  /** When it was last changed or put on the card. */
+  usedAt?: number
 }
 
 export type Recording = {
+  /** The save's own id, which stays the same when it's renamed or filed away. */
+  id: string
   path: string
   /** The name in TM:CE's list, or the file name when it can't be read. */
   name: string
@@ -42,6 +48,9 @@ export type PlaylistSummary = {
   available: number
   /** A new mix every time the Wii syncs. */
   shuffles: boolean
+  /** Hand-picked playlists: the ids in it, deleted ones included so Undo puts them back. */
+  scenarios?: string[]
+  usedAt?: number
 }
 
 export const LATEST = 'latest'
@@ -81,6 +90,18 @@ export function seededShuffle<T>(list: T[], seed: number): T[] {
   return a
 }
 
+/** The scenarios of a hand-picked playlist that still exist, in its order. */
+function handPicked(recs: Recording[], ids: string[]): Recording[] {
+  const byId = new Map(recs.map((r) => [r.id, r]))
+  return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
+/** Adds or takes out scenarios. New ones go first, so what you just added is always on the card. */
+export function withScenarios(p: CustomPlaylist, scenarios: string[], isIn: boolean): CustomPlaylist {
+  const others = (p.scenarios ?? []).filter((id) => !scenarios.includes(id))
+  return { ...p, scenarios: isIn ? [...scenarios, ...others] : others }
+}
+
 function latestOfEach(sorted: Recording[]): Recording[] {
   const seen = new Map<number, number>()
   return sorted.filter((r) => {
@@ -117,6 +138,7 @@ export function selectRecordings(
   if (opp !== null) return sorted.filter((r) => r.opponent === opp).slice(0, limit)
 
   const p = custom.find((c) => c.id === id)!
+  if (p.scenarios) return handPicked(recs, p.scenarios).slice(0, limit)
   const pool = p.matchups.length ? sorted.filter((r) => r.opponent !== null && p.matchups.includes(r.opponent)) : sorted
   const n = Math.min(limit, Math.max(1, p.count))
   return (p.order === 'shuffle' ? seededShuffle(pool, seed) : pool).slice(0, n)
@@ -172,7 +194,13 @@ export function summarizePlaylists(
       shuffles: false,
     })
   }
-  for (const p of custom) {
+  // Last used first.
+  for (const p of [...custom].sort((a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0))) {
+    if (p.scenarios) {
+      const { length } = handPicked(recs, p.scenarios)
+      out.push({ id: p.id, name: p.name, group: 'yours', description: `${length} scenario${length === 1 ? '' : 's'} you picked`, available: length, shuffles: false, scenarios: p.scenarios, usedAt: p.usedAt })
+      continue
+    }
     const pool = p.matchups.length ? recs.filter((r) => r.opponent !== null && p.matchups.includes(r.opponent)) : recs
     const who = p.matchups.length ? p.matchups.map((m) => characterName(m) ?? String(m)).join(' + ') : 'Any matchup'
     const how = p.order === 'shuffle' ? `shuffle ${p.count}` : `newest ${p.count}`
@@ -193,5 +221,10 @@ export function sanitizeCustomPlaylist(raw: unknown): CustomPlaylist | null {
     : []
   const order: PlaylistOrder = o.order === 'shuffle' ? 'shuffle' : 'newest'
   const count = Number.isInteger(o.count) && (o.count as number) >= 1 && (o.count as number) <= 60 ? (o.count as number) : 25
-  return { id: o.id, name, matchups, order, count }
+  const used = typeof o.usedAt === 'number' ? { usedAt: o.usedAt } : {}
+  if (Array.isArray(o.scenarios)) {
+    const scenarios = [...new Set(o.scenarios.filter((x): x is string => typeof x === 'string'))]
+    return { id: o.id, name, matchups: [], order: 'newest', count, scenarios, ...used }
+  }
+  return { id: o.id, name, matchups, order, count, ...used }
 }

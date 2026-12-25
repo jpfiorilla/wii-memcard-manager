@@ -255,6 +255,8 @@ export type PreviewApi = {
 }
 
 declare global {
+  /** From package.json, filled in by vite.config.ts. */
+  const __APP_VERSION__: string
   interface Window {
     savestates: SavestatesApi
     preview: PreviewApi

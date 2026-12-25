@@ -327,6 +327,7 @@ export type UpdateState = {
   status: "latest" | "checking" | "downloading" | "ready" | "failed"
   version?: string
   notes?: string
+  error?: string
   progress?: number
 }
 export type UpdatesApi = {

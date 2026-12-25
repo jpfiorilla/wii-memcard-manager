@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -99,5 +100,22 @@ describe.runIf(process.platform === 'darwin')('unpacking on a Mac', () => {
   })
   it('refuses another version', async () => {
     await expect(unpack(zipped('1.0.0'), path.join(dir, 'new'), '2.0.0')).rejects.toThrow(/is 1\.0\.0, not 2\.0\.0/)
+  })
+})
+
+describe.skipIf(process.platform === 'win32')('inside Electron', () => {
+  it('clears out an app from an earlier update', async () => {
+    const { build } = await import('esbuild')
+    const { createPackage } = await import('@electron/asar')
+    const app = path.join(dir, 'updates/new/My App.app/Contents/Resources')
+    fs.mkdirSync(path.join(dir, 'src'))
+    fs.writeFileSync(path.join(dir, 'src/a.js'), '1')
+    fs.mkdirSync(app, { recursive: true })
+    await createPackage(path.join(dir, 'src'), path.join(app, 'app.asar'))
+    await build({ entryPoints: ['electron/main/updates/install.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: path.join(dir, 'install.cjs'), logLevel: 'error' })
+    fs.writeFileSync(path.join(dir, 'run.cjs'), `require('./install.cjs').removeAll(${JSON.stringify(path.join(dir, 'updates'))}).catch((e) => { console.error(e); process.exit(1) })`)
+    const electron = createRequire(import.meta.url)('electron') as unknown as string
+    execFileSync(electron, [path.join(dir, 'run.cjs')], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+    expect(fs.existsSync(path.join(dir, 'updates'))).toBe(false)
   })
 })

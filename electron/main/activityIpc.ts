@@ -2,7 +2,7 @@ import { BrowserWindow, ipcMain } from 'electron'
 import { currentActivity, during, onActivityChanged } from './activity'
 
 /** Not work: waiting for you to pick a file, or handing over something already known. */
-const NOT_WORK = /^(usage:|activity:|open-win$|check-update$|memcard:pick|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
+const NOT_WORK = /^(usage:|activity:|open-win$|check-update$|memcard:pick|preview:beginExport$|preview:endExport$|preview:showExport$|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
 
 const WORDS: Record<string, string> = {
   'memcard:getPlaylistView': 'Reading your scenarios folder',

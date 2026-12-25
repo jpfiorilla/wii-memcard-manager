@@ -5,6 +5,7 @@ import { Player } from "./Player";
 import { OpponentDialog } from "./OpponentDialog";
 import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
 import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
+import { useExportVideo } from "@/hooks/useExportVideo";
 import { useHotkeys } from "@/hotkeys";
 import type { CardRecording } from "@/vite-env";
 import { NOTHING, clicked, onCard, only } from "./selection";
@@ -29,6 +30,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [asking, setAsking] = useState<CardRecording[] | null>(null);
+  const exportVideo = useExportVideo();
   const card = view.card;
   const paths = card.map((r) => r.path);
   const selection = onCard(picked, paths);
@@ -75,6 +77,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     previous: { down: () => startMoving(-1), up: stopMoving },
     next: { down: () => startMoving(1), up: stopMoving },
     delete: { down: () => remove(chosen) },
+    exportVideo: { down: () => selected && void exportVideo(selected) },
   });
 
   return (
@@ -110,6 +113,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onSetInPlaylist={onSetInPlaylist}
         onNewPlaylist={onNewPlaylist}
         onWho={setAsking}
+        onExport={(recording) => void exportVideo(recording)}
       />
       {asking && <OpponentDialog recordings={asking} onClose={() => setAsking(null)} onSave={(tag) => onSetOpponentTag(asking, tag)} />}
     </Box>

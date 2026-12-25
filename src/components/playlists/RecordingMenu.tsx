@@ -1,4 +1,5 @@
 import { Box, Divider, ListSubheader, Menu, MenuItem } from "@mui/material";
+import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import RemoveIcon from "@mui/icons-material/Remove";
@@ -22,12 +23,13 @@ type RecordingMenuProps = {
   onSetInPlaylist: (id: string, recordings: CardRecording[], isIn: boolean) => void;
   onNewPlaylist: (recordings: CardRecording[]) => void;
   onWho: (recordings: CardRecording[]) => void;
+  onExport: (recording: CardRecording) => void;
 };
 
 const icon = { width: 20, display: "grid", placeItems: "center", flex: "none" };
 
 /** Everything you can do to the selected scenarios. */
-export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho }: RecordingMenuProps) {
+export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onExport }: RecordingMenuProps) {
   if (!target) return null;
   const { recordings } = target;
   const many = recordings.length > 1 ? recordings.length : null;
@@ -87,6 +89,15 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
           {tags.size === 1 && recordings[0].against?.tag}
         </Box>
       </MenuItem>
+      {!many && (
+        <MenuItem data-track="Right-click menu > Export MP4" onClick={pick(() => onExport(recordings[0]))}>
+          <FileUploadOutlinedIcon sx={{ fontSize: 20 }} />
+          Export MP4
+          <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
+            <Keycaps hotkeys={["exportVideo"]} />
+          </Box>
+        </MenuItem>
+      )}
       <MenuItem data-track="Right-click menu > Delete" data-track-detail={many ? `${many} scenarios` : recordings[0].name} onClick={pick(() => onDelete(recordings))}>
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
         Delete {many}

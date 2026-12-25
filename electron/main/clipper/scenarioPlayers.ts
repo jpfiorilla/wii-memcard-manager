@@ -3,6 +3,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import { filenameString } from '../gcmemcard/dentry'
 import { parseGciFile } from '../gcmemcard/gci'
+import { tagsInName } from './playerTags'
 import { withKnownTag, type PlayerNames, type WhoPlayed } from './whoPlayed'
 
 /** By the save's own id (`Recording.id`), so it survives renaming and filing. `replay` is missing for ones only named by hand. */
@@ -63,34 +64,73 @@ export function setOpponentTag(id: string, tag: string) {
   write(playersFile(), { ...all, [id]: { ...known, opponent: tag ? { tag, ...names } : names } })
 }
 
-const MAX_DEPTH = 5
-let fromSets: { folder: string; tags: string[] } | null = null
+const MAX_DEPTH = 6
+/** Folders looked through at once. Ones in Google Drive or Dropbox are slow one by one. */
+const AT_ONCE = 24
 
-/** Everyone in the context.json files tournament sets come with, under the replays folder. Looked up once per run. */
-async function tagsInSets(folder: string): Promise<string[]> {
-  if (fromSets?.folder === folder) return fromSets.tags
-  const tags: string[] = []
-  const walk = async (dir: string, depth: number): Promise<void> => {
-    const entries = await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => [])
-    if (entries.some((e) => e.name === 'context.json')) {
-      try {
-        const context = JSON.parse(await fs.promises.readFile(path.join(dir, 'context.json'), 'utf8'))
-        for (const slot of context.finalScore?.slots ?? context.scores?.[0]?.slots ?? []) tags.push(...(slot.displayNames ?? []))
-      } catch {
-        /* not one of these files */
-      }
-    }
-    if (depth < MAX_DEPTH) for (const e of entries) if (e.isDirectory() && !e.name.startsWith('.')) await walk(path.join(dir, e.name), depth + 1)
+async function tagsInContext(dir: string): Promise<string[]> {
+  try {
+    const context = JSON.parse(await fs.promises.readFile(path.join(dir, 'context.json'), 'utf8'))
+    const slots: { displayNames?: string[] }[] = context.finalScore?.slots ?? context.scores?.[0]?.slots ?? []
+    return slots.flatMap((s) => s.displayNames ?? [])
+  } catch {
+    return [] // not one of these files
   }
-  await walk(folder, 0)
-  fromSets = { folder, tags }
+}
+
+/** Everyone in the sets under a folder, going by the sets' context.json, folder names and file names. One mention per set. */
+export async function tagsInSets(folder: string): Promise<string[]> {
+  const tags: string[] = []
+  const visit = async (dir: string, depth: number): Promise<string[]> => {
+    const entries = await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => [])
+    const fromContext = entries.some((e) => e.name === 'context.json') ? await tagsInContext(dir) : []
+    const fromNames = [path.basename(dir), ...entries.filter((e) => e.isFile()).map((e) => e.name)].flatMap(tagsInName)
+    tags.push(...new Set(fromContext.length ? fromContext : fromNames))
+    if (depth >= MAX_DEPTH) return []
+    return entries.filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => path.join(dir, e.name))
+  }
+  let level = [folder]
+  for (let depth = 0; level.length; depth++) {
+    const next: string[] = []
+    for (let i = 0; i < level.length; i += AT_ONCE) {
+      next.push(...(await Promise.all(level.slice(i, i + AT_ONCE).map((dir) => visit(dir, depth)))).flat())
+    }
+    level = next
+  }
   return tags
 }
 
+/** Every replays folder it has been pointed at, with the tags found there, so they're there at once next time. */
+type TagFolders = Record<string, string[]>
+const foldersFile = () => path.join(app.getPath('userData'), 'tag-folders.json')
+const lookups = new Map<string, Promise<void>>()
+
+/** Looks through a replays folder for tags, once per run. */
+export function learnTagsFrom(folder: string): Promise<void> {
+  const running = lookups.get(folder)
+  if (running) return running
+  const lookup = tagsInSets(folder)
+    .then((tags) => {
+      const all = read<TagFolders>(foldersFile())
+      // Nothing found can mean the drive isn't there right now.
+      if (tags.length || !all[folder]) write(foldersFile(), { ...all, [folder]: tags })
+    })
+    .catch((e) => console.warn(`[clipper] could not look for tags in ${folder}`, e))
+  lookups.set(folder, lookup)
+  return lookup
+}
+
+export const tagFolders = () => Object.keys(read<TagFolders>(foldersFile()))
+
 /** Every tag the app has come across, the most common first. */
 export async function knownTags(replaysFolder: string): Promise<string[]> {
+  const before = tagFolders()
+  // Ones already looked through answer right away and catch up in the background.
+  const lookingUp = learnTagsFrom(replaysFolder)
+  for (const folder of before) void learnTagsFrom(folder)
+  if (!before.includes(replaysFolder)) await lookingUp
   const scenarios = Object.values(read<ScenarioPlayers>(playersFile())).flatMap((w) => [w.you.tag, w.opponent.tag])
-  const all = [...scenarios, ...Object.values(read<CodeTags>(codesFile())), ...(await tagsInSets(replaysFolder))]
+  const all = [...scenarios, ...Object.values(read<CodeTags>(codesFile())), ...Object.values(read<TagFolders>(foldersFile())).flat()]
   const counts = new Map<string, { tag: string; count: number }>()
   for (const raw of all) {
     const tag = typeof raw === 'string' ? raw.trim() : ''

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { identifyMe } from '../electron/main/clipper/identify'
-import { isSameTag, tagsFromContext, tagsFromFileName, tagsWithYou } from '../electron/main/clipper/playerTags'
+import { isSameTag, tagsFromContext, tagsFromFileName, tagsInName, tagsWithYou } from '../electron/main/clipper/playerTags'
 
 const ROY = 23, MARTH = 9, PEACH = 12, FOX = 2
 const slot = (name: string, port: number) => ({ displayNames: [name], ports: [port] })
@@ -69,4 +69,21 @@ describe('finding you in a tournament replay', () => {
   it("skips other people's sets, also when one of them plays your main", () => {
     expect(identifyMe([p(2, 'Fox', 'Zain', 0), p(3, 'Marth', 'wcbq', 1)], me, 'Marth')).toEqual({ error: 'you are not in this game' })
   })
+})
+
+describe('tagsInName', () => {
+  it.each([
+    ['vs WRAP (WR3)', ['WRAP']],
+    ['2323 - LSF - WRAP (Falco) vs a horse who can drive (Marth)', ['WRAP', horse]],
+    ['Bracket WR2 - AAAAAAAAAAH (Sheik, Zelda) vs a horse who can drive (Marth)', ['AAAAAAAAAAH', horse]],
+    ['Melee Doubles WR2 - SuperGinger (Fox) + Mo $ (Sheik) vs a horse who can drive (Marth) + KingNut (Fox)', ['SuperGinger', 'Mo $', horse, 'KingNut']],
+    ['1 - WRAP (Falco), a horse who can drive (Marth) - Battlefield.slp', ['WRAP', horse]],
+    ['2026-08-18 vs MichaelTheFresh', ['MichaelTheFresh']],
+    ['vs DBZ (friendlies, Falco)', ['DBZ']],
+    ['vs Jo(e)gar', ['Jo(e)gar']],
+    ['vs getpaid,getlaid,gatorade', ['getpaid,getlaid,gatorade']],
+    ['vs [some box fox]', []],
+    ['2026-12-16 NYSE 78', []],
+    ['Game_0021BDF91C2D_20260715T124945.slp', []],
+  ])('%s', (name, tags) => expect(tagsInName(name)).toEqual(tags))
 })

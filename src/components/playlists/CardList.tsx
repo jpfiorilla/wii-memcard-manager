@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
+import CheckIcon from "@mui/icons-material/CheckRounded";
 import GridViewIcon from "@mui/icons-material/GridView";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import { StillPreview } from "@/components/preview/StillPreview";
 import type { CardRecording } from "@/vite-env";
 import { Tip } from "@/components/controls/Tip";
 import { Segmented } from "@/components/controls/Segmented";
-import { FOCUS_BLUE, RADIUS, SIZE, STAGE, picked } from "@/theme/tokens";
+import { FOCUS_BLUE, RADIUS, PINK, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
 import type { ClickKeys } from "./selection";
 import type { PlaylistView } from "./types";
 
@@ -20,6 +21,13 @@ const savedView = (): CardView => (["grid", "stills"].includes(localStorage.getI
 const HOVER_DELAY_MS = 120;
 
 const nameSx = { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+
+/** Says "this one too" when several are selected. */
+const Check = ({ size }: { size: number }) => (
+  <Box component="span" sx={{ flex: "none", width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: PINK, color: VOID }}>
+    <CheckIcon sx={{ fontSize: size - 4, stroke: "currentColor", strokeWidth: 1.5 }} />
+  </Box>
+);
 
 type CardListProps = {
   view: PlaylistView;
@@ -42,6 +50,7 @@ export function CardList({ view, selected, chosen, hoveredPath, onHover, onSelec
   const selectedRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isGrid = cardView === "grid";
+  const hasMany = chosen.length > 1;
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path, cardView]);
@@ -151,14 +160,19 @@ export function CardList({ view, selected, chosen, hoveredPath, onHover, onSelec
                 display: "flex",
                 flexDirection: "column",
                 gap: "5px",
-                ...picked(isChosen),
+                ...(hasMany ? (isChosen ? chosenOfMany : notChosen) : picked(isChosen)),
                 // The one in the player has the ring.
-                ...(isChosen && !isSelected && { boxShadow: "none" }),
+                ...(hasMany && isSelected && { boxShadow: `inset 0 0 0 2px ${TEXT}` }),
                 "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >
               <Box sx={{ position: "relative", width: "100%", aspectRatio: "440 / 260", borderRadius: RADIUS.small, overflow: "hidden", bgcolor: STAGE }}>
                 <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
+                {hasMany && isChosen && (
+                  <Box sx={{ position: "absolute", top: 6, right: 6 }}>
+                    <Check size={22} />
+                  </Box>
+                )}
               </Box>
               <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: SIZE.body, lineHeight: "18px", fontWeight: isSelected ? 500 : 400, textAlign: "left" }}>
                 {r.opponent !== null && <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={16} />}
@@ -183,9 +197,9 @@ export function CardList({ view, selected, chosen, hoveredPath, onHover, onSelec
                 fontSize: SIZE.body,
                 fontWeight: isSelected ? 600 : 400,
                 color: isChosen ? "text.primary" : "text.secondary",
-                ...picked(isChosen),
+                ...(hasMany ? (isChosen ? chosenOfMany : notChosen) : picked(isChosen)),
                 // The one in the player has the ring.
-                ...(isChosen && !isSelected && { boxShadow: "none" }),
+                ...(hasMany && isSelected && { boxShadow: `inset 0 0 0 2px ${TEXT}` }),
                 "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
               }}
             >
@@ -193,6 +207,7 @@ export function CardList({ view, selected, chosen, hoveredPath, onHover, onSelec
               <Box component="span" sx={nameSx}>
                 {r.name}
               </Box>
+              {hasMany && isChosen && <Check size={16} />}
             </ButtonBase>
           );
         })}

@@ -153,32 +153,10 @@ export type MemcardApi = {
     name: string,
   ) => Promise<{ ok: true; path: string; name: string } | { ok: false; error: string }>
   onPlaylistsChanged: (callback: () => void) => () => void
-  /** Saved .raw if it exists, else the auto-built staged GTME.raw. */
-  resolveTargetCard: () => Promise<{ path: string; auto: boolean }>
   mergeUserSettings: (partial: Partial<MemcardUserSettings>) => Promise<MemcardUserSettings>
   pickDirectory: (defaultPath?: string | null) => Promise<string | null>
-  pickFile: (filters?: { name: string; extensions: string[] }[]) => Promise<string | null>
   startWatch: (dir: string) => Promise<{ ok: true } | { ok: false; error: string }>
   stopWatch: (dir: string) => Promise<{ ok: true }>
-  backupBeforeWrite: (
-    rawPath: string,
-  ) => Promise<{ skipped: true } | { ok: true; backupPath: string } | { ok: false; error: string }>
-  importGci: (rawPath: string, gciPath: string) => Promise<{ ok: true } | { ok: false; error: string }>
-  scanGciFolder: (args: {
-    rawPath: string
-    gciFolder: string
-  }) => Promise<
-    | { ok: true; entries: GciFolderEntry[]; cardStats: GciFolderScanCardStats | null; cardError?: string }
-    | { ok: false; error: string }
-  >
-  importGcis: (rawPath: string, gciPaths: string[]) => Promise<{ ok: true } | { ok: false; error: string }>
-  syncFolderSelection: (
-    rawPath: string,
-    args: { gciPathsToAdd: string[]; gciPathsToRemove: string[] },
-  ) => Promise<{ ok: true } | { ok: false; error: string }>
-  describeGci: (
-    gciPath: string,
-  ) => Promise<{ ok: true; description: GciDentryDescription } | { ok: false; error: string }>
   onFolderChanged: (callback: (data: MemcardFolderEvent) => void) => () => void
   onBatchBuilt: (
     callback: (data: { outputs: { path: string; gameCode: string }[]; errors: string[] }) => void,

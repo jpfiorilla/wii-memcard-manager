@@ -22,3 +22,6 @@ jobs:
 
       - name: Run Vitest
         run: npm test
+
+      - name: Click through the app
+        run: xvfb-run -a npm run test:app

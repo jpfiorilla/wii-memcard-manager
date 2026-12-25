@@ -77,7 +77,7 @@ it('a tag is suggested from set folders, and saved', async () => {
   }, 10_000)
 })
 
-it('the settings hotkey works, and alts only show with a main, and are optional', async () => {
+it('alts only show with a main, and are optional', async () => {
   await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+,' : 'Control+,')
   const main = app.page.getByRole('combobox', { name: 'Main' })
   const alts = app.page.getByRole('group', { name: 'Alt' })
@@ -86,8 +86,9 @@ it('the settings hotkey works, and alts only show with a main, and are optional'
   await app.page.getByRole('option', { name: 'Marth' }).click()
   await alts.getByLabel('Alt 4 of 5').click()
   await vi.waitFor(async () => expect(await settings()).toMatchObject({ mainCharacter: 9, mainCostume: 3 }))
-  await alts.getByLabel('No alt in particular').click()
+  await alts.getByLabel('Any').click()
   await vi.waitFor(async () => expect(await settings()).toMatchObject({ mainCharacter: 9, mainCostume: null }))
+  expect(await alts.getByLabel('Any').getAttribute('aria-pressed')).toBe('true')
   await main.click()
   await app.page.getByRole('option', { name: 'None' }).click()
   await alts.waitFor({ state: 'detached' })

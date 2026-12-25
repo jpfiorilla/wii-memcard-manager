@@ -86,7 +86,7 @@ export default function App() {
             Where do your scenarios go?
           </Typography>
           <Typography color="text.secondary">
-            Pick the folder TM:CE&apos;s .gci files land in, like one in Google Drive. Playlists choose which of them the Wii gets.
+            Pick the folder where .gci files from TM:CE land, like one in Google Drive. Playlists choose which of them the Wii gets.
           </Typography>
           <Button variant="contained" startIcon={<FolderOpenIcon />} onClick={() => void pickFolder()}>
             Choose folder

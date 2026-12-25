@@ -1,11 +1,9 @@
 import './threadpool'
 import fs from 'node:fs'
 import { app, BrowserWindow, screen, shell, ipcMain, Tray, Menu, nativeImage, type MenuItemConstructorOptions } from 'electron'
-import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import os from 'node:os'
-import { update } from './update'
 import { installConsoleLogging, log, logFilePath } from './log'
 import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActivePlaylist, trayPlaylists } from './memcard'
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
@@ -15,7 +13,6 @@ import { registerPreviewIpc } from './preview'
 import { registerActivityIpc } from './activityIpc'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
-const require = createRequire(import.meta.url)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // The built directory structure
@@ -113,9 +110,6 @@ async function createWindow(startHidden = false) {
     if (url.startsWith('https:')) shell.openExternal(url)
     return { action: 'deny' }
   })
-
-  // Auto update
-  update(win)
 }
 
 installConsoleLogging()

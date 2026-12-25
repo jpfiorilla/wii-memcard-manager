@@ -1,0 +1,96 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { startApp, type App } from './harness'
+
+let app: App
+beforeEach(async () => {
+  app = await startApp()
+})
+afterEach(async () => {
+  expect(app.errors).toEqual([])
+  await app.close()
+})
+
+const chosen = () => app.page.locator('aside [aria-pressed=true]:not([aria-label])')
+const settings = () => app.page.evaluate(() => window.memcard.getUserSettings())
+
+it('a full card fits the window in both views, at every size', async () => {
+  expect(await app.rows.count()).toBe(25)
+  for (const [w, h] of [[960, 720], [1190, 720], [1700, 1000]]) {
+    await app.resize(w, h)
+    for (const view of ['List', 'Grid']) {
+      await app.page.getByRole('button', { name: view, exact: true }).click()
+      expect(await app.pageScrolls()).toBe(false)
+    }
+  }
+})
+
+it('Shift and Command clicks select several, and deleting them can be undone', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  await app.rows.nth(2).click()
+  await app.rows.nth(5).click({ modifiers: ['Shift'] })
+  expect(await chosen().count()).toBe(4)
+  await app.rows.nth(3).click({ modifiers: [mod] })
+  await app.rows.nth(9).click({ modifiers: [mod] })
+  expect(await chosen().count()).toBe(4)
+  await app.page.getByText('4 scenarios selected').waitFor()
+
+  const folder = path.join(app.dir, 'scenarios')
+  await app.page.keyboard.press('Delete')
+  await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(21), 10_000)
+  await app.page.getByText('Undo delete').click()
+  await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(25), 10_000)
+})
+
+it('selected scenarios go in a new playlist', async () => {
+  await app.rows.nth(0).click()
+  await app.rows.nth(2).click({ modifiers: ['Shift'] })
+  await app.rows.nth(1).click({ button: 'right' })
+  await app.page.getByText('New playlist…').click()
+  await app.page.getByLabel('Name').last().fill('Edgeguards')
+  await app.page.getByText('Save playlist').click()
+  await vi.waitFor(async () => {
+    const { playlists } = await app.page.evaluate(() => window.memcard.getPlaylistView())
+    expect(playlists.find((p) => p.name === 'Edgeguards')?.scenarios).toHaveLength(3)
+  }, 10_000)
+})
+
+it('a tag is suggested from set folders, and saved', async () => {
+  const sets = path.join(app.dir, 'replays')
+  fs.mkdirSync(path.join(sets, 'NYSE 47', 'LR2 - WRAP (Falco) vs a horse who can drive (Marth)'), { recursive: true })
+  await app.answerFolder(sets)
+  await app.rows.nth(0).click({ button: 'right' })
+  await app.page.getByText('Who is this?').click()
+  await app.page.getByLabel('Add a folder of replays to get tags from').click()
+  const tag = app.page.getByRole('combobox', { name: 'Tag' })
+  await vi.waitFor(async () => {
+    await tag.fill('wra')
+    expect(await app.page.getByRole('option').allInnerTexts()).toEqual(['WRAP'])
+  }, 10_000)
+  await tag.press('Enter')
+  expect(await tag.inputValue()).toBe('WRAP')
+  await app.page.getByRole('button', { name: 'Save' }).click()
+  await vi.waitFor(async () => {
+    const { card } = await app.page.evaluate(() => window.memcard.getPlaylistView())
+    expect(card[0].against?.tag).toBe('WRAP')
+  }, 10_000)
+})
+
+it('alts only show with a main, and are optional', async () => {
+  await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+,' : 'Control+,')
+  const main = app.page.getByRole('combobox', { name: 'Main' })
+  const alts = app.page.getByRole('group', { name: 'Alt' })
+  expect(await alts.count()).toBe(0)
+  await main.click()
+  await app.page.getByRole('option', { name: 'Marth' }).click()
+  await alts.getByLabel('Alt 4 of 5').click()
+  await vi.waitFor(async () => expect(await settings()).toMatchObject({ mainCharacter: 9, mainCostume: 3 }))
+  await alts.getByLabel('Any').click()
+  await vi.waitFor(async () => expect(await settings()).toMatchObject({ mainCharacter: 9, mainCostume: null }))
+  expect(await alts.getByLabel('Any').getAttribute('aria-pressed')).toBe('true')
+  await main.click()
+  await app.page.getByRole('option', { name: 'None' }).click()
+  await alts.waitFor({ state: 'detached' })
+  expect(await settings()).toMatchObject({ mainCharacter: null, mainCostume: null })
+})

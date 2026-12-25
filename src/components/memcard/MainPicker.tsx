@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Box, ButtonBase, Collapse, MenuItem, TextField, Tooltip } from "@mui/material";
-import { CONTROL, FIELD, FOCUS, LINE, RADIUS, picked } from "@/theme/tokens";
+import { CONTROL, FIELD, FOCUS, LINE, RADIUS, TEXT, picked } from "@/theme/tokens";
 import { CharacterIcon, characterLabel, costumeCount } from "./CharacterIcon";
 
 const CHARACTER_IDS = Array.from({ length: 26 }, (_, i) => i).sort((a, b) =>
@@ -15,6 +15,17 @@ const ICON_LEFT = 12;
 /** Fits "no alt" and the six of whoever has the most. */
 const WIDTH = 212;
 const UNFOLD_MS = 200;
+
+/** The character greyed out and struck through. Full strength, since it's a choice and not a disabled one. */
+const NoAlt = ({ ckind }: { ckind: number }) => (
+  <Box component="span" sx={{ position: "relative", "& img": { filter: "grayscale(1) contrast(0.45) brightness(1.15)" } }}>
+    <CharacterIcon ckind={ckind} size={ICON} isNamed />
+    <Box component="svg" viewBox="0 0 18 18" aria-hidden sx={{ position: "absolute", inset: 0, width: ICON, height: ICON, overflow: "visible", strokeLinecap: "round" }}>
+      <path d="M1 17 17 1" stroke={FIELD} strokeWidth={5} />
+      <path d="M1 17 17 1" stroke={TEXT} strokeWidth={2} />
+    </Box>
+  </Box>
+);
 
 type MainPickerProps = {
   /** null when you haven't picked a main. */
@@ -84,9 +95,7 @@ export function MainPicker({ ckind, alt, onChange }: MainPickerProps) {
                   onClick={() => onChange({ mainCostume: c })}
                   sx={{ width: CELL, height: CELL, borderRadius: RADIUS.small, ...picked(c === alt), ...FOCUS }}
                 >
-                  <Box component="span" sx={c === null ? { filter: "grayscale(1)", opacity: 0.4 } : undefined}>
-                    <CharacterIcon ckind={shown} costume={c ?? 0} size={ICON} isNamed />
-                  </Box>
+                  {c === null ? <NoAlt ckind={shown} /> : <CharacterIcon ckind={shown} costume={c} size={ICON} isNamed />}
                 </ButtonBase>
               </Tooltip>
             ))}

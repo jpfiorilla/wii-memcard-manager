@@ -6,8 +6,10 @@ wcbq set.
 
 ## User stories
 
+*Move names are written the way you write them: upTilt, fTilt, nAir.*
+
 **1. Was I late?**
-I utilt, then utilt again. I step through and want to see whether the second one came out on the
+I upTilt, then upTilt again. I step through and want to see whether the second one came out on the
 first frame it could have.
 *Worked when:* I can see the IASA frame, and how many frames went by after it.
 
@@ -17,7 +19,7 @@ A move's animation runs long after I can act, so the end of the animation tells 
 doesn't matter.
 
 **3. Who gets to act first?**
-I hit them with a uair and want to know if my follow-up is real.
+I hit them with a upAir and want to know if my follow-up is real.
 *Worked when:* I can compare my landing lag to their hitstun on the same frame.
 
 **4. Did I L-cancel?**
@@ -39,7 +41,9 @@ The game has names like DamageFlyN, PassiveStandB and LandingFallSpecial.
 
 ## The design
 
-**A. One per player (my pick).** Your strip is over your percent, theirs is over theirs.
+Two modes, on one button.
+
+**Current move.** Your strip is over your percent, theirs is over theirs.
 
 - State name on the left, `n / x` on the right, one thin line under them.
 - `x` is the IASA frame when the move has one, because that's the real end. It's also a tall white
@@ -52,11 +56,17 @@ The game has names like DamageFlyN, PassiveStandB and LandingFallSpecial.
 - States with no end (standing, dashing, falling) only show a count, and no line.
 - During hitlag the count holds still, because the move does too.
 
-**B. Lanes for the whole clip.** Every state of both players as blocks, over the timeline. It's better
-for story 3, because you can see one block end before the other. It's also a lot busier, and names stop
-fitting on longer clips. I'd leave it out, or add it later for the part you've selected.
+**Whole clip.** Every state of both players as blocks, over the timeline. It's better for story 3,
+because you can see one block end before the other. Names only show where they fit.
 
-**Turning it on:** a button next to hitboxes and inputs. Hotkey `F`.
+**The button** sits next to hitboxes and inputs. It takes no more room than they do.
+
+- Click it to turn frame data on or off. It opens in the mode you used last.
+- The small triangle in its corner opens the two modes. Right-clicking the button does too.
+- Its icon is always the mode you're in, even when it's off.
+- Picking a mode also turns frame data on.
+- Hotkeys: `F` for on and off, `Shift F` to switch modes. Both are in the tooltips.
+- The app remembers the mode, and whether it was on.
 
 ## Reduced names
 
@@ -66,9 +76,9 @@ specials.
 | Group | Names |
 |---|---|
 | Moving | Stand, Walk, Dash, Run, Turn, Crouch, Jumpsquat, Jump, Double jump, Fall, Helpless, Airdodge, Waveland, Land |
-| Ground attacks | Jab, Dash attack, Ftilt, Utilt, Dtilt, Fsmash, Usmash, Dsmash |
-| Air attacks | Nair, Fair, Bair, Uair, Dair, and the landing of each, like "Uair land" |
-| Grabs | Grab, Dash grab, Holding, Pummel, Fthrow, Bthrow, Uthrow, Dthrow |
+| Ground attacks | Jab, Dash attack, fTilt, upTilt, dTilt, fSmash, upSmash, dSmash |
+| Air attacks | nAir, fAir, bAir, upAir, dAir, and the landing of each, like "upAir land" |
+| Grabs | Grab, Dash grab, Holding, Pummel, fThrow, bThrow, upThrow, dThrow |
 | Defense | Shield, Shieldstun, Powershield, Shield drop, Spotdodge, Roll |
 | Getting hit | Hitstun, Tumble, Grabbed, Thrown, Knockdown, Tech, Tech roll, Getup, Getup attack, Getup roll |
 | Ledge | Ledge, Ledge jump, Ledge attack, Ledge roll, Ledge getup |
@@ -99,6 +109,5 @@ Specials say "Neutral B", "Side B", "Up B" and "Down B", or the name everyone us
 
 ## Questions for you
 
-1. **A, or B?**
-2. **On the IASA frame it says `32 / 32`, then `+1`.** Is that how you'd count being late?
-3. **Any names you'd change?**
+1. **On the IASA frame it says `32 / 32`, then `+1`.** Is that how you'd count being late?
+2. **Any names you'd change?**

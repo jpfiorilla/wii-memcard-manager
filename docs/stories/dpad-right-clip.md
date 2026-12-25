@@ -1,6 +1,6 @@
 # D-pad right: clip that
 
-**Status:** stories only, not designed or built.
+**Status:** just ideas for now. Not designed or built.
 
 D-pad down means "I want to practice this". D-pad right would mean "I want to keep this".
 
@@ -12,19 +12,17 @@ I just hit something good. I want to keep it without stopping, pausing or rememb
 
 **2. I pressed it late.**
 I was still playing. I pressed right 5 seconds after the combo, or on the respawn platform after they died.
-*Worked when:* the clip is the combo, from the first hit, and not just whatever the last few seconds were.
+*Worked when:* the whole thing is in there anyway, because the clip starts well before I pressed.
 
 **3. It wasn't a combo.**
-A sick edgeguard, a ledgedash, a DI mixup, or something dumb. There's no combo to find.
-*Worked when:* I still get a clip, of the last stretch before I pressed.
+A sick edgeguard, a ledgedash, a DI mixup, or something dumb.
+*Worked when:* it works the same. The app doesn't try to work out what was good.
 
 **4. Send it to the group chat.**
 *Worked when:* it's already an MP4, or one click from it. I don't open Dolphin.
 
-**5. It got clipped already.**
-The app clips kill combos by itself, and I pressed right on the same one.
-*Worked when:* there's one clip, not two. Mine is marked as one I picked, so it stands out from the automatic
-ones.
+**5. Too much is better than too little.**
+*Worked when:* there's extra at the start and I don't care. A clip never cuts off the thing I pressed it for.
 
 **6. Good, but I want to practice it too.**
 *Worked when:* right and down both work on the same moment. I get a clip and a scenario.
@@ -48,12 +46,16 @@ I pressed right during a set on someone else's setup, and I have the replays now
 - Replays record every D-pad press, right included. Your three Lucky Stats sets have 4 down presses, 1 right and
   1 left between both players.
 - Finding your presses, and telling them from your opponent's, already works for D-pad down.
-- Kill combos are already found and clipped, but only for Slippi's playback Dolphin.
 - Export MP4 already draws any scenario. A clip could be drawn the same way, straight from the replay.
 
 ## To decide
 
 1. **Where do clips live?** In the app beside scenarios, or only as MP4s in a folder.
 2. **What does "clip" mean?** The drawn 480p version, the real game in Dolphin, or both.
-3. **How far back** when there's no combo to find. The 6.5 seconds D-pad down uses is a start.
-4. **Do the automatic kill combo clips** join these, or stay in the menu bar?
+
+## Decided
+
+- **Don't read combos, for now.** Every clip is the same generous stretch of time.
+- **Clip more rather than less.** I'd start at 20 seconds before the press and 3 after. As an MP4 that's
+  around 7 MB, so size isn't a reason to go shorter.
+- Two presses close together make one longer clip.

@@ -114,7 +114,8 @@ contextBridge.exposeInMainWorld('memcard', {
     wiiSyncPort?: number
     maxReplaysPerCard?: number
     autoOrganizeGcis?: boolean
-    mainCharacter?: number
+    mainCharacter?: number | null
+    mainCostume?: number | null
     includeArchive?: boolean
   }) => ipcRenderer.invoke('memcard:mergeUserSettings', partial),
   getPlaylistView: () => ipcRenderer.invoke('memcard:getPlaylistView'),

@@ -27,7 +27,8 @@ export type MemcardUserSettings = {
   wiiSyncPort: number
   maxReplaysPerCard: number
   autoOrganizeGcis: boolean
-  mainCharacter: number
+  mainCharacter: number | null
+  mainCostume: number | null
   activePlaylist: string
   customPlaylists: CustomPlaylist[]
   includeArchive: boolean

@@ -26,6 +26,7 @@ the two without being told.
 | Both characters freeze in hitlag | The frame count freezes too | Hitlag isn't part of the move | Built |
 | Invul turns green in the debug collision view | Green name and green frames | When you can't be hit | Built |
 | Characters shake while charging a smash | The line shivers while the charge holds the move | A charge holds the move in place | Built |
+| Double jumps leave a ring at their feet | A bold white ring on the first frame only, then a faint trace for 6 more | Which frame the jump came out on | Built |
 | Percent gets darker as it climbs | Nothing. Pink and blue already mean you and them | | Leaving it out |
 
 ## Going forward

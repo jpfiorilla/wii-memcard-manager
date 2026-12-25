@@ -13,7 +13,8 @@ import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./f
 import { STAGES } from "./stages";
 import type { FrameDataMode } from "./useSavedToggle";
 
-const WIDTH = 854;
+/** 73:60, the shape Melee is. */
+const WIDTH = 584;
 const HEIGHT = 480;
 const FPS = 60;
 const BITRATE = 10_000_000;

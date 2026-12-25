@@ -17,7 +17,7 @@ const UNFOLD_MS = 200;
 type MainPickerProps = {
   /** null when you haven't picked a main. */
   ckind: number | null;
-  /** null when none is picked yet. */
+  /** null when you don't stick to one. */
   alt: number | null;
   onChange: (main: { mainCharacter?: number | null; mainCostume: number | null }) => void;
 };
@@ -36,8 +36,8 @@ export function MainPicker({ ckind, alt, onChange }: MainPickerProps) {
       <Box>
         <Box sx={{ height: CONTROL, display: "flex", alignItems: "center" }}>Main</Box>
         <Collapse in={hasMain} timeout={UNFOLD_MS} unmountOnExit>
-          <Box sx={{ height: CELL, display: "flex", alignItems: "center" }}>
-            <Tooltip describeChild placement="top-start" title="Also tells you apart in dittos from replays without connect codes.">
+          <Box sx={{ height: CELL, display: "flex", alignItems: "center", color: "text.secondary" }}>
+            <Tooltip describeChild placement="top-start" title="Optional. If you always use the same one, it tells you apart in offline dittos.">
               <span>Alt</span>
             </Tooltip>
           </Box>
@@ -73,17 +73,18 @@ export function MainPicker({ ckind, alt, onChange }: MainPickerProps) {
         <Collapse in={hasMain} timeout={UNFOLD_MS} unmountOnExit>
           <Box role="group" aria-label="Alt" sx={{ display: "flex", pl: `${ICON_LEFT - (CELL - ICON) / 2}px`, pt: "1px", pb: "7px" }}>
             {Array.from({ length: count }, (_, c) => (
-              <ButtonBase
-                key={c}
-                aria-label={`Alt ${c + 1} of ${count}`}
-                aria-pressed={c === alt}
-                data-track="Settings > Alt: pick"
-                data-track-detail={`${characterLabel(shown)} ${c}`}
-                onClick={() => onChange({ mainCostume: c })}
-                sx={{ width: CELL, height: CELL, borderRadius: RADIUS.small, ...picked(c === alt), ...FOCUS }}
-              >
-                <CharacterIcon ckind={shown} costume={c} size={ICON} />
-              </ButtonBase>
+              <Tooltip key={c} title={c === alt ? "Click again to clear" : ""}>
+                <ButtonBase
+                  aria-label={`Alt ${c + 1} of ${count}`}
+                  aria-pressed={c === alt}
+                  data-track={c === alt ? "Settings > Alt: clear" : "Settings > Alt: pick"}
+                  data-track-detail={`${characterLabel(shown)} ${c}`}
+                  onClick={() => onChange({ mainCostume: c === alt ? null : c })}
+                  sx={{ width: CELL, height: CELL, borderRadius: RADIUS.small, ...picked(c === alt), ...FOCUS }}
+                >
+                  <CharacterIcon ckind={shown} costume={c} size={ICON} />
+                </ButtonBase>
+              </Tooltip>
             ))}
           </Box>
         </Collapse>

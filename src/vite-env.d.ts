@@ -316,6 +316,21 @@ export type ChatApi = {
   deleteNotes: (ids: string[]) => Promise<ChatNote[]>
 }
 
+/** A new version of the app (main process: electron/main/updates). */
+export type UpdateState = {
+  status: "latest" | "checking" | "downloading" | "ready" | "failed"
+  version?: string
+  notes?: string
+  progress?: number
+}
+export type UpdatesApi = {
+  get: () => Promise<UpdateState & { canUpdate: boolean }>
+  check: () => Promise<void>
+  /** Quits and opens the new version, unless something would be cut off. */
+  install: () => Promise<Outcome>
+  onChanged: (callback: (state: UpdateState) => void) => () => void
+}
+
 declare global {
   /** From package.json, filled in by vite.config.ts. */
   const __APP_VERSION__: string
@@ -323,6 +338,7 @@ declare global {
     savestates: SavestatesApi
     preview: PreviewApi
     chat: ChatApi
+    updates: UpdatesApi
     activity: ActivityApi
     assistant: { connectClaude: () => Promise<boolean>; copyConfig: () => Promise<void> }
     ipcRenderer: import('electron').IpcRenderer

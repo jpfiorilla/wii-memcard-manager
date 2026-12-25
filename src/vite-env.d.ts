@@ -248,6 +248,7 @@ export type FrameState = {
   hits?: [number, number][]
   invul?: [from: number, to: number][]
   charging?: [from: number, to: number][]
+  connected?: [from: number, to: number][]
 }
 export type Scene = {
   stage: number

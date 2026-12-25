@@ -16,6 +16,14 @@ export function countOf(s: FrameState, frame: number): FrameCount {
   return goal === undefined ? { text: `${n}`, isFree: false } : { text: `${n} / `, goal: `${goal}`, isFree: false };
 }
 
+export const isWithin = (frame: number, ranges?: [number, number][]) => Boolean(ranges?.some(([from, to]) => frame >= from && frame < to));
+
+/** Whether a hitbox is out. */
+export function isHitting(s: FrameState, frame: number): boolean {
+  const n = s.counts[frame - s.from];
+  return Boolean(s.hits?.some(([first, last]) => n >= first && n <= last));
+}
+
 /** Like the game's: 10 frames, harder for a bigger hit. Much smaller here. */
 export function percentShake(frames: Pick<SceneFrame, "percents">[], at: number, player: 0 | 1): [x: number, y: number] {
   for (let ago = 0; ago < 10 && at - ago > 0; ago++) {

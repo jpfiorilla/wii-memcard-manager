@@ -5,14 +5,15 @@
  */
 import type { FrameState } from "@/vite-env";
 import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
-import { countOf, lastStuck, stateAt } from "./frameCount";
-import { HITBOX, THEM } from "./ScenePicture";
+import { countOf, isHitting, isWithin, lastStuck, stateAt } from "./frameCount";
+import { HITBOX, HITSTUN, THEM } from "./ScenePicture";
 
-const HITSTUN = "#ff9147";
 const SHIELDSTUN = "#b18cff";
 const INVUL = "#5fe39a";
 const LINE = "rgba(255, 255, 255, 0.2)";
 const LEFTOVER = "rgba(255, 255, 255, 0.35)";
+/** For the parts of the line that aren't happening now. */
+const DIM = 0.55;
 /** Solid, so the names read over any stage. */
 const LANES_BACKGROUND = "#150a2c";
 
@@ -25,8 +26,6 @@ export const FRAME_DATA_FONTS = [font(600, 14), font(700, 14), font(500, 12)];
 
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
-
-const isWithin = (frame: number, ranges?: [number, number][]) => Boolean(ranges?.some(([from, to]) => frame >= from && frame < to));
 
 /** What a frame means for the other player: still a combo, stuck in shield, or can't be hit. Most mean nothing special. */
 function colorOf(s: FrameState, frame: number): string | null {
@@ -87,7 +86,8 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
     right -= ctx.measureText(count.goal).width;
   }
   ctx.font = font(count.isFree ? 700 : 600, 14);
-  ctx.fillStyle = count.isFree ? TEXT : QUIET;
+  const hitting = isWithin(frame, s.connected) ? HITSTUN : isHitting(s, frame) ? HITBOX : null;
+  ctx.fillStyle = hitting ?? (count.isFree ? TEXT : QUIET);
   ctx.fillText(count.text, right, y + 18);
   ctx.textAlign = "left";
   if (!s.length) return;
@@ -114,10 +114,13 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   bar(end, length, 1, LEFTOVER);
   bar(0, Math.min(n, end), 3, s.kind === "hitstun" ? HITSTUN : color);
   if (n > end) bar(end, n, 3, TEXT);
-  for (const [first, last] of s.hits ?? []) bar(first - 1, last, 7, HITBOX, n >= first ? 1 : 0.55);
+  for (const [first, last] of s.hits ?? []) {
+    const isNow = n >= first && n <= last;
+    bar(first - 1, last, 7, (isNow && hitting) || HITBOX, isNow ? 1 : DIM);
+  }
   for (const [from, to] of s.invul ?? []) {
     const first = s.counts[from - s.from];
-    bar(first - 1, s.counts[to - 1 - s.from], 7, INVUL, frame >= from ? 1 : 0.55);
+    bar(first - 1, s.counts[to - 1 - s.from], 7, INVUL, frame >= from && frame < to ? 1 : DIM);
   }
   if (s.iasa) box(ctx, at(end) - 1.5, y + 26, 3, 14, TEXT, 1.5);
 }

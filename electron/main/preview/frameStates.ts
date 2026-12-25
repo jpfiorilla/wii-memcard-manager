@@ -55,6 +55,8 @@ export type FrameState = {
   charging?: Range[]
   /** From a hit connecting until its hitboxes are gone. */
   connected?: Range[]
+  /** For an aerial's landing. */
+  lCanceled?: boolean
 }
 
 /** What the game calls it -> what we do. The first match wins. */
@@ -156,6 +158,33 @@ function nameOf(p: FighterPose): string {
   const name = NAMES.find(([pattern]) => pattern.test(gameName(p)))?.[1] ?? (p.action < COMMON ? 'Item' : 'Special')
   if (p.ckind !== FOX && p.ckind !== FALCO) return name
   return name === 'downB' ? 'Shine' : name === 'neutralB' ? 'Laser' : name
+}
+
+export type MoveData = { name: string; length: number; iasa?: number; hits: [number, number][] }
+
+const LUIGI = 7
+/** These count from 0 in the game, so they're a frame later than libmelee says. Compared with replays. */
+const countsFrom0 = (ckind: number, name: string) => name === 'Grab' || name === 'Dash grab' || (ckind === LUIGI && name === 'Jab')
+
+/**
+ * What libmelee has on a character's moves, by our names. Specials aren't in it: some count from 0, and only a
+ * clip with one in it says which.
+ */
+export function moveData(ckind: number): { jumpsquat: number; moves: MoveData[] } {
+  const all = Object.entries(moves[CKIND_BY_INTERNAL.indexOf(ckind)] ?? {}).filter(([action]) => Number(action) < COMMON)
+  return {
+    jumpsquat: JUMPSQUATS[ckind],
+    moves: all.map(([action, [length, iasa, ...hits]]) => {
+      const name = nameOf({ ckind, action: Number(action) } as FighterPose)
+      const extra = countsFrom0(ckind, name) ? 1 : 0
+      return {
+        name,
+        length: length + extra,
+        ...(iasa && { iasa: iasa + extra }),
+        hits: hits.flatMap((n, i) => (i % 2 ? [] : [[n + extra, hits[i + 1] + extra] as [number, number]])),
+      }
+    }),
+  }
 }
 
 const isHit = (p: FighterPose) => isIn(p.action, HITSTUN)
@@ -267,7 +296,8 @@ export function statesOf(poses: FighterPose[], lead: FighterPose[] = [], tail: F
       if (invul.length) before.invul = [...(before.invul ?? []), ...invul]
       continue
     }
-    states.push({ from, to, ...timing, ...(invul.length && { invul }), ...(charging.length && { charging }) })
+    const lCanceled = run.find((p) => p.lCancel !== undefined)?.lCancel
+    states.push({ from, to, ...timing, ...(lCanceled !== undefined && { lCanceled }), ...(invul.length && { invul }), ...(charging.length && { charging }) })
   }
 
   const inside = (n: number) => Math.max(0, Math.min(poses.length, n - lead.length))

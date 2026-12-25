@@ -19,6 +19,13 @@
       ]
     },
     {
+      "from": "build/mcp",
+      "to": "mcp",
+      "filter": [
+        "**/*"
+      ]
+    },
+    {
       "from": "build/slp-savestates",
       "to": "slp-savestates",
       "filter": [

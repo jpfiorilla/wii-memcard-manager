@@ -6,6 +6,7 @@ import type { PipelineSettingsState } from "@/types/memcard";
 import { EXPORTS_WHAT_YOU_SEE, useSavedToggle } from "@/components/preview/useSavedToggle";
 import { MainPicker } from "./MainPicker";
 import { WiiSyncSection } from "./WiiSyncSection";
+import { AiAppSettings } from "./AiAppSettings";
 import { AutoImprooverSettings } from "./AutoImprooverSettings";
 
 type PipelineSettingsDialogProps = {
@@ -60,6 +61,7 @@ export function PipelineSettingsDialog({
           <Divider sx={{ my: "4px" }} />
           <AutoImprooverSettings />
           <Divider sx={{ my: "4px" }} />
+          <AiAppSettings />
           <WiiSyncSection />
         </Box>
       </DialogContent>

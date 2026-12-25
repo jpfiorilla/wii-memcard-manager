@@ -1,0 +1,168 @@
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Box, ButtonBase, CircularProgress, Tooltip, Typography } from "@mui/material";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import StopIcon from "@mui/icons-material/StopRounded";
+import type { Part } from "@/components/preview/part";
+import { useScene } from "@/components/preview/useScene";
+import type { CardRecording } from "@/vite-env";
+import { CONTROL, FOCUS, HOVER, LINE, PINK, QUIET, RADIUS, RAISED, SIZE, TEXT, VOID } from "@/theme/tokens";
+import { ChatMenu } from "./ChatMenu";
+import { ChatTurnView, QuestionBubble } from "./ChatTurnView";
+import { KeySetup } from "./KeySetup";
+import { NotesDialog } from "./NotesDialog";
+import type { Chat } from "./useChat";
+
+const QUESTION_MAX = 1000;
+
+/** What was being typed about each one, so looking at something else doesn't lose it. */
+const drafts = new Map<string, string>();
+
+type ChatPanelProps = {
+  recording: CardRecording;
+  chat: Chat;
+  /** The frame in the player, from 0. */
+  frameRef: RefObject<number>;
+  goTo: Part | null;
+  onGoTo: (part: Part) => void;
+};
+
+/** The chat about the scenario in the player. Never says anything until you do. */
+export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPanelProps) {
+  const [draft, setDraftNow] = useState(() => drafts.get(recording.id) ?? "");
+  const setDraft = (text: string) => {
+    drafts.set(recording.id, text);
+    setDraftNow(text);
+  };
+  const [isNotesOpen, setIsNotesOpen] = useState(false);
+  const logRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const result = useScene(recording);
+  const frameCount = result && "scene" in result ? result.scene.frames.length : 0;
+  const { chat, pending, error } = c;
+  const isPendingHere = pending?.recordingId === recording.id;
+  const turnCount = chat?.turns.length ?? 0;
+  const canAsk = Boolean(chat?.hasKey && chat.hasClip);
+
+  // The newest is what you came for.
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [turnCount, isPendingHere, error, recording.id]);
+  useEffect(() => {
+    if (canAsk) boxRef.current?.focus();
+  }, [canAsk]);
+
+  if (!chat) return null;
+  if (!chat.hasKey) return <KeySetup onDone={() => void c.refresh()} />;
+  if (!chat.hasClip) {
+    return (
+      <Typography sx={{ m: "auto", maxWidth: 240, textAlign: "center", color: QUIET, fontSize: SIZE.body, lineHeight: "20px", textWrap: "balance" }}>
+        There's nothing to talk about without the replay this one came from.
+      </Typography>
+    );
+  }
+
+  const ask = (question: string) => {
+    const q = question.trim();
+    if (!q || pending) return;
+    setDraft("");
+    void c.ask(q, (frameRef.current ?? 0) + 1);
+  };
+
+  return (
+    <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
+      <Box ref={logRef} role="log" aria-label="Chat about this scenario" sx={{ flex: 1, minHeight: 0, overflowY: "auto", mr: "-6px", pr: "6px", ml: "-4px", pl: "4px", display: "flex", flexDirection: "column", gap: "16px", scrollbarWidth: "thin", scrollbarColor: `${LINE} transparent` }}>
+        {chat.turns.map((turn) => (
+          <ChatTurnView key={turn.id} turn={turn} frameCount={frameCount} goTo={goTo} onGoTo={onGoTo} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onNotes={() => setIsNotesOpen(true)} />
+        ))}
+        {isPendingHere && (
+          <>
+            <QuestionBubble>{pending.question}</QuestionBubble>
+            <Box role="status" sx={{ display: "flex", alignItems: "center", gap: "8px", color: QUIET, fontSize: SIZE.small, lineHeight: "18px" }}>
+              <CircularProgress size={14} color="inherit" />
+              {pending.looked ? `Looking at ${pending.looked}` : "Thinking"}
+            </Box>
+          </>
+        )}
+        {error && !isPendingHere && (
+          <>
+            <QuestionBubble>{error.question}</QuestionBubble>
+            <Box role="alert" sx={{ fontSize: SIZE.body, lineHeight: "20px", color: "error.light" }}>
+              {error.text}{" "}
+              <ButtonBase data-track="Chat: ask again" onClick={() => ask(error.question)} sx={{ font: "inherit", fontWeight: 600, color: TEXT, borderRadius: "4px", "&:hover": { textDecoration: "underline" }, ...FOCUS }}>
+                Ask again
+              </ButtonBase>
+            </Box>
+          </>
+        )}
+      </Box>
+
+      {!turnCount && !pending && !error && chat.starters.length > 0 && (
+        <Box sx={{ flex: "none", display: "flex", flexDirection: "column", gap: "6px" }}>
+          {chat.starters.map((q) => (
+            <ButtonBase
+              key={q}
+              data-track="Chat: starter question"
+              onClick={() => ask(q)}
+              sx={{ justifyContent: "flex-start", textAlign: "left", px: "12px", py: "8px", borderRadius: RADIUS.control, border: `1px solid ${LINE}`, fontSize: SIZE.body, lineHeight: "20px", "&:hover": { bgcolor: HOVER }, ...FOCUS }}
+            >
+              {q}
+            </ButtonBase>
+          ))}
+        </Box>
+      )}
+
+      <Box sx={{ flex: "none", display: "flex", flexDirection: "column", gap: "6px" }}>
+        <Box
+          component="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(draft);
+          }}
+          sx={{ display: "flex", alignItems: "flex-end", border: `1px solid ${LINE}`, borderRadius: RADIUS.control, bgcolor: VOID, "&:focus-within": { borderColor: "#5b4684" } }}
+        >
+          <Box
+            component="textarea"
+            ref={boxRef}
+            aria-label="Ask about this clip"
+            placeholder="Ask about this clip"
+            rows={1}
+            maxLength={QUESTION_MAX}
+            value={draft}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDraft(e.target.value)}
+            onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+              if (e.key === "Escape") e.currentTarget.blur();
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              ask(draft);
+            }}
+            sx={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: CONTROL - 2, maxHeight: 118, pl: "12px", pr: 0, py: "9px", resize: "none", fieldSizing: "content", border: 0, outline: 0, bgcolor: "transparent", color: TEXT, font: "inherit", fontSize: SIZE.body, lineHeight: "20px", "&::placeholder": { color: QUIET, opacity: 1 } }}
+          />
+          <Tooltip describeChild placement="top" title={isPendingHere ? "Stop" : pending ? "Still answering about another scenario" : "Ask"}>
+            <span>
+              <ButtonBase
+                type={isPendingHere ? "button" : "submit"}
+                aria-label={isPendingHere ? "Stop" : "Ask"}
+                data-track={isPendingHere ? "Chat: stop" : "Chat: ask"}
+                disabled={!isPendingHere && (!draft.trim() || pending !== null)}
+                onClick={isPendingHere ? c.stop : undefined}
+                sx={{ width: 32, height: 32, m: "3px", borderRadius: "7px", bgcolor: draft.trim() && !pending ? PINK : RAISED, color: draft.trim() && !pending ? VOID : TEXT, "&.Mui-disabled": { opacity: 0.6 }, ...FOCUS }}
+              >
+                {isPendingHere ? <StopIcon sx={{ fontSize: 20 }} /> : <ArrowUpwardIcon sx={{ fontSize: 20 }} />}
+              </ButtonBase>
+            </span>
+          </Tooltip>
+        </Box>
+        <ChatMenu
+          level={chat.level}
+          hasTurns={turnCount > 0}
+          onLevel={(level) => void c.setLevel(level)}
+          onNotes={() => setIsNotesOpen(true)}
+          onClear={() => void c.clear()}
+          onRemoveKey={() => void window.chat.removeKey().then(c.refresh)}
+        />
+      </Box>
+      <NotesDialog isOpen={isNotesOpen} onClose={() => setIsNotesOpen(false)} />
+    </Box>
+  );
+}

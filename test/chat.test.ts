@@ -1,0 +1,148 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { askClaude, explain } from '../electron/main/chat/ask'
+import { knownNumbers, uncheckedNumbers } from '../electron/main/chat/check'
+import { describeClip, eventsOf, lookAt, startersFor } from '../electron/main/chat/events'
+import { newTrail, runChatTool, toolsFor, type Reach } from '../electron/main/chat/tools'
+import type { Level } from '../electron/main/chat/types'
+import type { Scene } from '../electron/main/preview/scene'
+import { piecesOf } from '../src/components/chat/pieces'
+import { exchange } from './clip'
+
+let scene: Scene
+beforeAll(async () => {
+  scene = await exchange()
+})
+const at = (frame: number, who: string) => eventsOf(scene).find((e) => e.frame === frame && e.who === who)?.what
+
+const saved: string[] = []
+const reach: Reach = {
+  listScenarios: async () => [{ id: 'a' }],
+  readScenario: async (id) => ({ name: `clip ${id}`, scene: id === 'gone' ? null : scene }),
+  addNote: async (text, clips) => {
+    saved.push(text)
+    return { id: 'n1', text, clips, date: '2026-12-25' }
+  },
+  deleteNote: async (id) => id === 'n1',
+}
+
+describe('what happened in a clip', () => {
+  it('says which hits were true, how late, and what was L-canceled', () => {
+    expect(at(38, 'You')).toMatch(/^upTilt, 1 frame after they could act, .*hits on 43, true, they were still in hitstun/)
+    expect(at(73, 'You')).toBe('Turn, first frame they could act, at x -19, y 0')
+    expect(at(107, 'You')).toMatch(/hits shield on 113/)
+    expect(at(126, 'You')).toMatch(/^upAir land, 7 frames, L-canceled/)
+    expect(at(141, 'You')).toMatch(/doesn't hit/)
+    expect(at(170, 'You')).toMatch(/hits on 174, not true, they could act from 110/)
+  })
+
+  it('says when they could be hit after a tech', () => {
+    expect(at(70, 'Them')).toMatch(/^Tech roll, invul 70-89, can act from 110/)
+    expect(at(110, 'Them')).toMatch(/^Shield, first frame they could act/)
+  })
+
+  it('fits in a few thousand characters, with the stage', () => {
+    const text = describeClip(scene)
+    expect(text).toMatch(/^You: Marth, 65% at the start\. Them: Roy, 21%\.\nStage: Battlefield\. Ledges at x -68 and 68/)
+    expect(text.length).toBeLessThan(4000)
+  })
+
+  it('shows frames one by one, but not all of them at once', () => {
+    const rows = lookAt(scene, 43, 44).split('\n')
+    expect(rows).toHaveLength(3)
+    expect(rows[1]).toMatch(/^43 \| You: upTilt 6\/39.*38%/)
+    expect(lookAt(scene, 1, 999)).toMatch(/Stopped at 60/)
+  })
+
+  it('starts with questions the clip can answer', () => {
+    expect(startersFor(scene)).toEqual(["How'd they shield my upAir?", 'Was upAir into upTilt ever true?'])
+  })
+})
+
+describe('checking an answer', () => {
+  const known = knownNumbers(['110 Them Shield', '113 You upAir hits shield', '38%'], [[70, 80]])
+  it('allows what it saw, and how far apart those are', () => {
+    expect(uncheckedNumbers('You were 3 frames late: [110], then [113]. It was 38%. See [70-80].', known, 215)).toEqual([])
+    expect(uncheckedNumbers('He had 40 frames from [70] to [110].', known, 215)).toEqual([])
+  })
+  it('catches what came from nowhere', () => {
+    expect(uncheckedNumbers('fAir comes out on frame 4 and kills at 95%.', known, 215)).toEqual([4, 95])
+    expect(uncheckedNumbers('Look at [150].', known, 215)).toEqual([150])
+  })
+  it('turns bracketed frames into places in the clip', () => {
+    expect(piecesOf('Go to [113], or [90-109]. Not [900].', 215)).toEqual(['Go to ', { from: 112, to: 113 }, ', or ', { from: 89, to: 109 }, '. Not ', '900', '.'])
+  })
+})
+
+describe('what it can look at', () => {
+  const names = (level: Level) => toolsFor(level).map((t) => t.name)
+  const run = (name: string, args: unknown, level: Level, trail = newTrail()) => runChatTool(name, args, { scene, level, reach, trail })
+
+  it('gets more tools a level at a time, and no others work', async () => {
+    expect(names('clip')).toEqual(['look', 'frame_data'])
+    expect(names('notes')).toEqual([...names('clip'), 'save_note', 'delete_note'])
+    expect(names('all')).toEqual([...names('notes'), 'list_scenarios', 'look_at_scenario'])
+    await expect(run('look_at_scenario', { id: 'a' }, 'notes')).rejects.toThrow()
+    await expect(run('save_note', { text: 'I roll too much', source: 'they_said' }, 'clip')).rejects.toThrow()
+  })
+
+  it('has frame data, with grabs on the frame the game has them', async () => {
+    expect(await run('frame_data', { character: 'Marth', moves: ['upTilt', 'Grab'] }, 'clip')).toMatch(/jumpsquat 4[^]*upTilt: 39 frames, iasa 32, hitboxes 6-12[^]*Grab: 30 frames, hitboxes 7-8/)
+  })
+
+  it('only notes a pattern after seeing it in two clips', async () => {
+    const trail = newTrail()
+    const note = { text: 'Keeps shielding late', source: 'seen', scenario_ids: ['a', 'b'] }
+    await run('look_at_scenario', { id: 'a' }, 'all', trail)
+    await expect(run('save_note', note, 'all', trail)).rejects.toThrow(/at least two/)
+    await run('look_at_scenario', { id: 'b' }, 'all', trail)
+    expect(await run('save_note', note, 'all', trail)).toBe('Saved.')
+    expect(saved).toEqual(['Keeps shielding late'])
+  })
+})
+
+describe('asking', () => {
+  type Reply = Pick<Anthropic.Message, 'content' | 'stop_reason'>
+  /** Answers with each of these in turn, and keeps what it was sent. */
+  function pretend(...replies: (Reply | number)[]) {
+    const sent: Anthropic.MessageCreateParamsNonStreaming[] = []
+    const client = new Anthropic({
+      apiKey: 'test',
+      maxRetries: 0,
+      fetch: async (_url, init) => {
+        sent.push(JSON.parse(String(init!.body)))
+        const next = replies.shift()!
+        if (typeof next === 'number') return Response.json({ type: 'error', error: { type: 'error', message: 'no' } }, { status: next })
+        return Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_sequence: null, usage: { input_tokens: 1000, output_tokens: 1000 }, ...next })
+      },
+    })
+    return { client, sent }
+  }
+  const say = (text: string): Reply => ({ content: [{ type: 'text', text, citations: null }], stop_reason: 'end_turn' })
+  const look = (from: number, to: number) => ({ content: [{ type: 'tool_use', id: 't', name: 'look', input: { from, to } }], stop_reason: 'tool_use' }) as unknown as Reply
+  const q = (client: Anthropic) => ({ client, scene, name: 'roy BF', level: 'clip' as const, notes: '', earlier: [], question: 'How?', frame: 90, reach })
+
+  it('looks closer, then answers', async () => {
+    const { client, sent } = pretend(look(105, 118), say('They shielded on [110] and your upAir hit on [113].'))
+    const a = await askClaude(q(client))
+    expect(a).toMatchObject({ answer: 'They shielded on [110] and your upAir hit on [113].', looked: ['what happened in this clip', 'frames 105 to 118'], unchecked: [] })
+    expect(a.cost).toBeCloseTo(0.048)
+    expect(JSON.stringify(sent[1].messages.at(-1))).toMatch(/113 \| You: upAir/)
+  })
+
+  it('sends a made-up number back once, and says so if it stays', async () => {
+    const fixed = pretend(say('It took 987 frames.'), say('They shielded on [110].'))
+    expect(await askClaude(q(fixed.client))).toMatchObject({ answer: 'They shielded on [110].', unchecked: [] })
+    expect(JSON.stringify(fixed.sent[1].messages.at(-1))).toMatch(/987 isn't in anything/)
+
+    const stuck = pretend(say('It took 987 frames.'), say('It took 987 frames.'))
+    expect(await askClaude(q(stuck.client))).toMatchObject({ unchecked: [987] })
+  })
+
+  it('says what went wrong in plain words', async () => {
+    const errorFor = async (status: number) => askClaude(q(pretend(status).client)).catch(explain)
+    expect(await errorFor(401)).toMatch(/didn't accept that API key/)
+    expect(await errorFor(402)).toMatch(/out of credit/)
+    expect(await errorFor(529)).toMatch(/busy/)
+  })
+})

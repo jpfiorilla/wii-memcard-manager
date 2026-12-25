@@ -42,6 +42,13 @@ function Stage({ stage }: { stage: StageShape }) {
   );
 }
 
+/** Can't be hit right now: hollow, with a dotted edge. */
+const INVUL_LOOK = { fillOpacity: 0.12, strokeWidth: 4.5, strokeDasharray: "11 8" };
+
+/** How long a double jump's ring lasts (electron/main/preview/scene.ts), and how flat it lies. */
+const RING_FRAMES = 18;
+const RING_TILT = 0.28;
+
 type ScenePictureProps = {
   scene: Scene;
   /** The frame to show. */
@@ -49,14 +56,12 @@ type ScenePictureProps = {
   /** What of the stage is in view, as an SVG viewBox. */
   camera: string;
   showsHitboxes?: boolean;
-  /** Puts a green edge around whoever can't be hit. */
-  showsInvul?: boolean;
   width?: number | string;
   height?: number | string;
 };
 
 /** One frame of a scenario: the stage, both characters and their projectiles. Exported videos are made of these too. */
-export function ScenePicture({ scene, at, camera, showsHitboxes = false, showsInvul = false, width = "100%", height = "100%" }: ScenePictureProps) {
+export function ScenePicture({ scene, at, camera, showsHitboxes = false, width = "100%", height = "100%" }: ScenePictureProps) {
   const frame = scene.frames[at];
   const stage = STAGES[scene.stage];
   return (
@@ -64,33 +69,25 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, showsIn
       <g transform="scale(1 -1)">
         {stage && <Stage stage={stage} />}
         {frame.rings?.map(({ x, y, age }, i) => {
-          // Bold on the frame they jump. After that only a faint trace, so it can't be mistaken for that frame.
-          const isJump = age === 0;
-          const width = isJump ? 6 : 7 + age * 0.5;
-          return (
-            <ellipse
-              key={i}
-              data-testid="jump-ring"
-              cx={x}
-              cy={y}
-              rx={width}
-              ry={width * 0.28}
-              fill="#fff"
-              fillOpacity={isJump ? 0.35 : 0}
-              stroke="#fff"
-              strokeWidth={isJump ? 1.4 : 0.4}
-              opacity={isJump ? 1 : 0.4 - age * 0.05}
-            />
-          );
+          // Often where a scenario is decided, so it bursts. Only the frame they jump on is filled in, so scrubbing can't miss it.
+          if (age === 0) {
+            return (
+              <g key={i} data-testid="jump-ring">
+                <ellipse cx={x} cy={y} rx={14} ry={14 * RING_TILT} fill="none" stroke="#fff" strokeWidth={1.2} />
+                <ellipse cx={x} cy={y} rx={9.5} ry={9.5 * RING_TILT} fill="#fff" />
+              </g>
+            );
+          }
+          const done = age / RING_FRAMES;
+          const width = 14 + 10 * (1 - (1 - done) ** 2);
+          return <ellipse key={i} data-testid="jump-ring" cx={x} cy={y} rx={width} ry={width * RING_TILT} fill="none" stroke="#fff" strokeWidth={2 * (1 - done) + 0.3} opacity={0.85 * (1 - done)} />;
         })}
         {frame.sprites.map((s, i) => {
           const color = s.you ? YOU : THEM;
-          const isMarked = showsInvul && s.invul;
           return (
             <g key={i}>
-              {isMarked && s.o >= 0 && <path data-testid="invul" d={scene.outlines[s.o]} transform={s.t} fill={INVUL} stroke={INVUL} strokeWidth={12} strokeLinejoin="round" />}
               {s.o >= 0 ? (
-                <path d={scene.outlines[s.o]} transform={s.t} fill={color} stroke={OUTLINE} strokeWidth={2} />
+                <path d={scene.outlines[s.o]} transform={s.t} {...(s.invul ? { "data-testid": "invul", ...INVUL_LOOK, fill: color, stroke: color } : { fill: color, stroke: OUTLINE, strokeWidth: 2 })} />
               ) : (
                 <circle cx={s.x} cy={s.y + 7} r={5} fill={color} />
               )}

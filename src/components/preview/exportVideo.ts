@@ -70,10 +70,10 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
   ctx.fillText(text, left + PERCENT.icon + gap + shake[0], y + height / 2 + 1 + shake[1]);
 }
 
-type Extras = { hitboxes: boolean; invul: boolean; inputs: boolean; frameData: FrameDataMode | null; part?: Part | null };
+type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; part?: Part | null };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, invul, inputs, frameData, part }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, part }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -106,7 +106,7 @@ export async function exportVideo(scene: Scene, { hitboxes, invul, inputs, frame
           createElement(
             Fragment,
             null,
-            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, showsInvul: invul, width: WIDTH, height: HEIGHT }),
+            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT }),
             ...held.map((input, i) => input && createElement(Controller, { key: i, input, label: i ? "them" : "you" })),
           ),
         ),

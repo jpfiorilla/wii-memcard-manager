@@ -55,7 +55,7 @@ export function PipelineSettingsDialog({
           </SettingRow>
           <SettingRow
             label="Export what you see"
-            about="MP4s include hitboxes, invulnerability, controller inputs and frame data when you have them on. With this off, they only show the characters and percents."
+            about="MP4s include hitboxes, controller inputs and frame data when you have them on. With this off, they only show the characters and percents."
           >
             <Switch checked={exportsWhatYouSee} onChange={toggleExportsWhatYouSee} />
           </SettingRow>

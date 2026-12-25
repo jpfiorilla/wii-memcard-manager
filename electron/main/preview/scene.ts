@@ -44,7 +44,7 @@ const SHIELD_ANIMATIONS = new Set(['GuardOn', 'Guard', 'GuardReflect', 'GuardDam
 const BLASTOFF_ACTIONS = new Set([355, 356])
 const SPACIES = new Set([2, 20])
 const FULL_SHIELD = 60
-const RING_FRAMES = 7
+const RING_FRAMES = 18
 
 const followsFacing = (anim: string) => anim.includes('Jump') || anim === 'SpecialHi' || anim === 'SpecialAirHi'
 

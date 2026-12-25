@@ -25,8 +25,8 @@ export async function copyLocalRawToSdSaves(opts: {
       const backupsDir = path.join(opts.savesDir, 'backups')
       if (notify) {
         await showMemcardNotification(
-          'SD card: backing up existing save',
-          `Archiving the current ${opts.destFileName} into:\n${backupsDir}\n(timestamped) before writing the new file.`,
+          'Backing up the SD card save',
+          `The old ${opts.destFileName} goes in the backups folder first.`,
         )
       }
       await fs.mkdir(backupsDir, { recursive: true })
@@ -41,8 +41,8 @@ export async function copyLocalRawToSdSaves(opts: {
 
   if (notify) {
     await showMemcardNotification(
-      'SD card: copying new memory card file',
-      `Copying ${opts.destFileName} from staging to:\n${destPath}`,
+      'Copying to SD card',
+      opts.destFileName,
     )
   }
 

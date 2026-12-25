@@ -91,7 +91,7 @@ export function CardList({ view, selected, chosen, hoveredPath, onHover, onSelec
     };
   };
 
-  const alwaysOn = view.gameSaves > 0 ? "TM:CE's own save is always on the card too." : "";
+  const alwaysOn = view.gameSaves > 0 ? "The TM:CE save is always on the card too." : "";
   const about = [view.shuffles ? "A new mix after every Wii sync." : "", alwaysOn].filter(Boolean).join(" ");
 
   return (

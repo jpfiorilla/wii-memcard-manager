@@ -109,7 +109,7 @@ function scheduleAutoBatch(rootDir: string, { isRecheck = false } = {}) {
     const prev = batchBuildTimers.get(rootDir)
     if (prev) clearTimeout(prev)
     const ms = Math.max(500, s.gciBatchDebounceMs)
-    if (!isRecheck && !endWaiting.has(rootDir)) endWaiting.set(rootDir, beginActivity('Updating the card with your changes'))
+    if (!isRecheck && !endWaiting.has(rootDir)) endWaiting.set(rootDir, beginActivity('Updating the card with the latest changes'))
     batchBuildTimers.set(
       rootDir,
       setTimeout(() => {
@@ -131,7 +131,7 @@ async function runBatchAndNotify(rootDir: string) {
   if (s.gciFolder !== rootDir || !s.autoBuildRaw) return
 
   batchBuildRunning = true
-  const endActivity = beginActivity('Building the card from your playlist')
+  const endActivity = beginActivity('Building the card from the playlist')
   const startedAt = Date.now()
   const watchdog = setInterval(() => {
     log.warn(`[batch] still running after ${Math.round((Date.now() - startedAt) / 1000)} s; current step: ${batchStep}`)
@@ -313,31 +313,30 @@ async function markCardDeliveredBySd(mountPath: string, localPath: string, fileN
 
 async function notifySdVolumeMountedMacos(latest: MemcardUserSettings, volName: string) {
   if (process.platform !== 'darwin') return
-  const savesRel = latest.nintendontSavesRelativePath
   if (!latest.autoCopyToSd) {
     await showMemcardNotification(
-      'SD volume detected',
-      `${volName} — ${savesRel} found. Auto-copy to SD is off (change in Settings to transfer).`,
+      'SD card ready',
+      `${volName}. Automatic copying is off.`,
     )
     return
   }
   const pending = await peekPendingSdAll()
   if (pending.length === 0) {
     await showMemcardNotification(
-      'SD card synced',
-      `${volName} — ${savesRel} found. No pending files; already up to date.`,
+      'SD card ready',
+      `${volName} is already up to date.`,
     )
     return
   }
   await showMemcardNotification(
-    'SD volume ready',
-    `${volName} — copying ${pending.length} pending file(s) to the card…`,
+    'SD card ready',
+    `Copying the latest memory card to ${volName}.`,
   )
 }
 
 async function notifyVolumeUnmountedMacos(mountPath: string) {
   if (process.platform !== 'darwin') return
-  await showMemcardNotification('Volume ejected', `${path.basename(mountPath)} was unmounted.`)
+  await showMemcardNotification('SD card ejected', path.basename(mountPath))
 }
 
 async function notifyAfterBatchPipelineMacos(
@@ -347,31 +346,30 @@ async function notifyAfterBatchPipelineMacos(
   if (process.platform !== 'darwin') return
   if (errors.length > 0) {
     const msg = errors.slice(0, 3).join(' · ')
-    await showMemcardNotification('Batch build: issues', msg + (errors.length > 3 ? '…' : ''))
+    await showMemcardNotification('Problems building the memory card', msg + (errors.length > 3 ? '…' : ''))
   }
   if (outputs.length === 0) return
 
   const s = await readUserSettings()
-  const codes = outputs.map((o) => o.gameCode).join(', ')
   const pending = await peekPendingSdAll()
 
   if (!s.autoCopyToSd) {
     await showMemcardNotification(
-      'Staging .raw built',
-      `${codes} — saved to staging. Turn on auto-copy to SD in Settings to copy to the card.`,
+      'Memory card ready',
+      'Waiting for the next TM Sync.',
     )
     return
   }
   if (pending.length === 0) {
     await showMemcardNotification(
       'Memory card ready',
-      `${codes} — copied to SD (nintendont/saves).`,
+      'Copied to SD card.',
     )
     return
   }
   await showMemcardNotification(
-    'Staging .raw built',
-    `${codes} — ${pending.length} file(s) still queued (insert SD or check ${s.nintendontSavesRelativePath}).`,
+    'Memory card ready',
+    'Copies over when an SD card is in, or with the next TM Sync.',
   )
 }
 

@@ -59,10 +59,10 @@ export function OpponentDialog({ recordings, onClose, onSave }: OpponentDialogPr
               placement="top-start"
               title={
                 uncoded === 0
-                  ? "Goes with their connect code, so it names them in every scenario against them."
+                  ? "Goes with the connect code, so it names them in every scenario against them."
                   : codes.length === 0
                     ? "There's no connect code to go by, so this only names them here."
-                    : "Goes with their connect code, so it names them in every scenario against them. Ones without a code are only named here."
+                    : "Goes with the connect code, so it names them in every scenario against them. Ones without a code are only named here."
               }
             >
               <span>Tag</span>

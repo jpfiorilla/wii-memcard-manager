@@ -35,17 +35,17 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const TIPS = {
   title:
     <>
-      Goes through Slippi replays you already have and makes a scenario for every <DpadDown /> press, the same as Auto-Improover does when a game ends on the Wii. They go in with your other scenarios, dated by when the game was played.
+      Goes through Slippi replays you already have and makes a scenario for every <DpadDown /> press, the same as Auto-Improover does when a game ends on the Wii. They go in with the other scenarios, dated by when the game was played.
     </>,
-  tag: "Your name in brackets. Tournament replays have both players' tags, so this skips sets you weren't in and tells you apart in dittos.",
-  base: "Your base replays folder: the one your tournaments and sets live under. The app remembers it. Pick a folder inside it below.",
+  tag: "The name you enter brackets with. Tournament replays have both tags, so this skips sets you weren't in and tells you apart in dittos.",
+  base: "The base replays folder: the one tournaments and sets live under. The app remembers it. Pick a folder inside it below.",
   includeSubfolders: "Also go through every folder inside the one you picked, e.g. every set in a tournament.",
   redo: "Go through games that were already turned into scenarios too. Brings back scenarios you deleted.",
   notYours:
     <>
-      Online games go by your connect code. Offline games go by your main, then your tag, then who pressed <DpadDown />.
+      Online games go by connect code. Offline games go by main, then tag, then alt, then who pressed <DpadDown />.
     </>,
-  done: "Already made into scenarios, or a scenario from that game is already in your folder. Deleting a scenario doesn't undo that.",
+  done: "Already made into scenarios, or a scenario from that game is already in the folder. Deleting a scenario doesn't undo that.",
 };
 
 type SavestatesFromReplaysDialogProps = {
@@ -195,9 +195,9 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
             )}
 
             <Box>
-              <SettingRow label="Your tag" about={TIPS.tag}>
+              <SettingRow label="Tag" about={TIPS.tag}>
                 <Box sx={{ width: 240 }}>
-                  <TagField label="Your tag" value={tag} onChange={setTag} />
+                  <TagField label="Tag" value={tag} onChange={setTag} />
                 </Box>
               </SettingRow>
               <SettingRow label="Include subfolders" about={TIPS.includeSubfolders}>

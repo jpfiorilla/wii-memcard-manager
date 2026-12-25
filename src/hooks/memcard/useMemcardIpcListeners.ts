@@ -22,27 +22,27 @@ export function useMemcardIpcListeners(enqueueSnackbar: Enqueue) {
       if (!s.notificationsEnabled) return;
       enqueueSnackbar(`Could not build the card: ${error}`, { variant: "error" });
     });
-    const u3 = window.memcard.onVolumeMounted(async ({ mountPath, savesDir }) => {
+    const u3 = window.memcard.onVolumeMounted(async () => {
       const s = await window.memcard.getUserSettings();
       if (!s.notificationsEnabled) return;
-      enqueueSnackbar(`SD / volume ready: ${mountPath} → ${savesDir}`, {
+      enqueueSnackbar("SD card ready", {
         variant: "info",
       });
     });
-    const u4 = window.memcard.onVolumeUnmounted(async ({ mountPath }) => {
+    const u4 = window.memcard.onVolumeUnmounted(async () => {
       const s = await window.memcard.getUserSettings();
       if (!s.notificationsEnabled) return;
-      enqueueSnackbar(`Volume ejected: ${mountPath}`, { variant: "default" });
+      enqueueSnackbar("SD card ejected", { variant: "default" });
     });
-    const u5 = window.memcard.onSdTransferDone(async ({ destPath }) => {
+    const u5 = window.memcard.onSdTransferDone(async () => {
       const s = await window.memcard.getUserSettings();
       if (!s.notificationsEnabled) return;
-      enqueueSnackbar(`Copied to SD: ${destPath}`, { variant: "success" });
+      enqueueSnackbar("Copied to SD card", { variant: "success" });
     });
-    const u6 = window.memcard.onSdTransferError(async ({ error, localPath }) => {
+    const u6 = window.memcard.onSdTransferError(async ({ error }) => {
       const s = await window.memcard.getUserSettings();
       if (!s.notificationsEnabled) return;
-      enqueueSnackbar(`SD copy failed (${localPath}): ${error}`, {
+      enqueueSnackbar(`Could not copy to SD card: ${error}`, {
         variant: "error",
       });
     });

@@ -383,7 +383,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
         <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60, display: "flex", justifyContent: "space-between", pointerEvents: "none" }}>
           {frame.inputs.map((input, i) => (
             <Box key={i} sx={{ ...ON_STAGE, height: "auto", visibility: input ? "visible" : "hidden" }}>
-              {input && <Controller input={input} label={i ? "Their controller" : "Your controller"} />}
+              {input && <Controller input={input} label={i ? "Opponent inputs" : "Player inputs"} />}
             </Box>
           ))}
         </Box>

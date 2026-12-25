@@ -5,12 +5,12 @@ import { currentActivity, during, onActivityChanged } from './activity'
 const NOT_WORK = /^(usage:|activity:|open-win$|check-update$|memcard:pick|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
 
 const WORDS: Record<string, string> = {
-  'memcard:getPlaylistView': 'Reading your scenarios folder',
+  'memcard:getPlaylistView': 'Reading the scenarios folder',
   'memcard:renameRecording': 'Renaming a scenario',
   'memcard:trashRecording': 'Deleting a scenario',
   'memcard:undoTrash': 'Putting a scenario back',
   'preview:get': 'Loading scenario previews',
-  'savestates:tree': 'Looking through your replay folders',
+  'savestates:tree': 'Looking through replay folders',
   'savestates:scan': 'Checking which replays still need scenarios',
 }
 
@@ -25,7 +25,7 @@ export function registerActivityIpc() {
       channel,
       NOT_WORK.test(channel)
         ? listener
-        : (event, ...args) => during(WORDS[channel] ?? 'Saving your changes', () => listener(event, ...args)),
+        : (event, ...args) => during(WORDS[channel] ?? 'Saving changes', () => listener(event, ...args)),
     )) as typeof ipcMain.handle
 
   ipcMain.handle('activity:get', () => currentActivity())

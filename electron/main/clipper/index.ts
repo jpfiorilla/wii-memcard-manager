@@ -93,7 +93,7 @@ async function savestatesFor(replay: string) {
       console.warn(`[clipper] savestates: no GCI folder chosen in the app, skipping ${name}`)
       return
     }
-    const { results, skipped } = await during('Making scenarios from your last game', () => makeSavestates(replay, gciFolder, current))
+    const { results, skipped } = await during('Making scenarios from the last game', () => makeSavestates(replay, gciFolder, current))
     if (skipped) console.log(`[clipper] savestates: nothing from ${name} (${skipped})`)
     const made = results.filter((r) => r.file)
     for (const r of results) {

@@ -83,10 +83,10 @@ export default function App() {
           sx={{ m: "auto", p: "24px", border: "1px solid", borderColor: "divider", borderRadius: RADIUS.panel, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px", maxWidth: 480 }}
         >
           <Typography variant="h6" component="h2">
-            Where do your scenarios go?
+            Choose a scenarios folder
           </Typography>
           <Typography color="text.secondary">
-            Pick the folder TM:CE&apos;s .gci files land in, like one in Google Drive. Playlists choose which of them the Wii gets.
+            Pick the folder where .gci files from TM:CE land, like one in Google Drive. Playlists choose which of them the Wii gets.
           </Typography>
           <Button variant="contained" startIcon={<FolderOpenIcon />} onClick={() => void pickFolder()}>
             Choose folder

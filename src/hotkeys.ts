@@ -10,15 +10,15 @@ const isMac = /mac/i.test(navigator.platform);
 type Hotkey = {
   /** KeyboardEvent.key values, letters in lower case. */
   keys: string[];
-  /** What the keycap says. */
-  cap: string;
+  /** What the keycap says, or one for each key when they do the same thing. */
+  cap: string | string[];
   /** With Command, or Ctrl off the Mac. Works while typing too, since it types nothing. */
   withCommand?: boolean;
 };
 
 export const HOTKEYS = {
   settings: { keys: [","], cap: isMac ? "⌘ ," : "Ctrl ,", withCommand: true },
-  playPause: { keys: [" "], cap: "Space" },
+  playPause: { keys: [" ", "k"], cap: ["Space", "K"] },
   frameBack: { keys: [","], cap: "," },
   frameForward: { keys: ["."], cap: "." },
   secondBack: { keys: ["ArrowLeft"], cap: "←" },

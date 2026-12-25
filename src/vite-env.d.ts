@@ -236,7 +236,29 @@ export type SceneFrame = {
   items?: { x: number; y: number }[]
   inputs?: [you: ControllerInput | null, them: ControllerInput | null]
 }
-export type Scene = { stage: number; hmn: number; cpu: number; hmnCostume: number; cpuCostume: number; outlines: string[]; frames: SceneFrame[] }
+/** What a character is doing for a stretch of frames (main process: electron/main/preview/frameStates.ts). */
+export type FrameState = {
+  from: number
+  to: number
+  name: string
+  kind: "move" | "hitstun" | "shieldstun" | "open"
+  counts: number[]
+  length?: number
+  iasa?: number
+  hits?: [number, number][]
+  invul?: [from: number, to: number][]
+  charging?: [from: number, to: number][]
+}
+export type Scene = {
+  stage: number
+  hmn: number
+  cpu: number
+  hmnCostume: number
+  cpuCostume: number
+  outlines: string[]
+  frames: SceneFrame[]
+  states?: [you: FrameState[], them: FrameState[]]
+}
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {
   get: () => Promise<string | null>

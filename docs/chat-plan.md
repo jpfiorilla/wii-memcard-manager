@@ -87,7 +87,7 @@ the shield:
 
 | Question | It passes if |
 |---|---|
-| Was the second upTilt true? | Yes, hits on 43, hitstun through 47 |
+| Was the second upTilt true? | Yes, hits on 43, hitstun through 46 |
 | How late was I after the first upTilt? | 1 frame |
 | How'd he shield the upAir? | Open 90-109, shield on 110, upAir on 113 |
 | Which of my moves hit? | upTilt, upTilt, upAir and upTilt. The first upAir hit shield, and the fAir missed |

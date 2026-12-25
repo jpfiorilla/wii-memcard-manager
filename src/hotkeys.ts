@@ -14,10 +14,12 @@ type Hotkey = {
   cap: string | string[];
   /** With Command, or Ctrl off the Mac. Works while typing too, since it types nothing. */
   withCommand?: boolean;
+  withShift?: boolean;
 };
 
 export const HOTKEYS = {
   settings: { keys: [","], cap: isMac ? "⌘ ," : "Ctrl ,", withCommand: true },
+  exportVideo: { keys: ["e"], cap: isMac ? "⌘ E" : "Ctrl E", withCommand: true },
   playPause: { keys: [" ", "k"], cap: ["Space", "K"] },
   frameBack: { keys: [","], cap: "," },
   frameForward: { keys: ["."], cap: "." },
@@ -25,6 +27,8 @@ export const HOTKEYS = {
   secondForward: { keys: ["ArrowRight"], cap: "→" },
   hitboxes: { keys: ["h"], cap: "H" },
   inputs: { keys: ["i"], cap: "I" },
+  frameData: { keys: ["f"], cap: "F" },
+  frameDataMode: { keys: ["f"], cap: "Shift F", withShift: true },
   previous: { keys: ["ArrowUp"], cap: "↑" },
   next: { keys: ["ArrowDown"], cap: "↓" },
   // Clicks, so nothing to bind: only for showing.
@@ -48,7 +52,9 @@ const idsWith = (e: KeyboardEvent) => {
 
 const idFor = (e: KeyboardEvent) => {
   const isCommand = isMac ? e.metaKey : e.ctrlKey;
-  return idsWith(e).find((id) => Boolean((HOTKEYS[id] as Hotkey).withCommand) === isCommand);
+  // Shift only matters where it makes a different hotkey.
+  const ids = idsWith(e).filter((id) => Boolean((HOTKEYS[id] as Hotkey).withCommand) === isCommand);
+  return ids.find((id) => Boolean((HOTKEYS[id] as Hotkey).withShift) === e.shiftKey) ?? ids.find((id) => !(HOTKEYS[id] as Hotkey).withShift);
 };
 
 /**

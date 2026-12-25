@@ -1,8 +1,9 @@
 /** Turns savestate/replay poses into what the window draws: SVG outlines plus where each one goes. */
 import { animationName, characters, type ArtStore } from './art'
+import { isDoubleJump, isSameState, statesOf, withConnections, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
-import type { MotionFrame } from './motion'
+import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
 
 export type SceneSprite = {
@@ -18,7 +19,9 @@ export type SceneSprite = {
   shield?: [number, number, number]
   hitboxes?: Hitbox[]
 }
-export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
+/** The ring a double jump leaves where it started. `age` is 0 on its first frame. */
+export type JumpRing = { x: number; y: number; age: number }
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; rings?: JumpRing[]; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
 export type Scene = {
   stage: number
   hmn: number
@@ -29,6 +32,8 @@ export type Scene = {
   outlines: string[]
   /** One frame = a still. 60 per second otherwise. */
   frames: SceneFrame[]
+  /** What each of them is doing, when it came from a replay that says. */
+  states?: [hmn: FrameState[], cpu: FrameState[]]
 }
 
 const NOTHING_PRESSED: ControllerInput = [0, 0, 0, 0, 0, 0]
@@ -37,6 +42,7 @@ const SHIELD_ANIMATIONS = new Set(['GuardOn', 'Guard', 'GuardReflect', 'GuardDam
 const BLASTOFF_ACTIONS = new Set([355, 356])
 const SPACIES = new Set([2, 20])
 const FULL_SHIELD = 60
+const RING_FRAMES = 7
 
 const followsFacing = (anim: string) => anim.includes('Jump') || anim === 'SpecialHi' || anim === 'SpecialAirHi'
 
@@ -66,6 +72,7 @@ export async function buildScene(
   frames: MotionFrame[],
   art: Pick<ArtStore, 'load'>,
   inputs: Inputs | null = null,
+  around: Motion['around'] = null,
 ): Promise<Scene> {
   const needed = new Map<number, Set<string>>()
   for (const f of frames)
@@ -90,6 +97,7 @@ export async function buildScene(
   }
 
   const memory = new Map<string, { pose: FighterPose; startFacing: number }>()
+  const jumps: { x: number; y: number; from: number }[] = []
   const out = frames.map((f, at): SceneFrame => {
     const sprites: SceneSprite[] = []
     for (const track of TRACKS) {
@@ -102,6 +110,8 @@ export async function buildScene(
       const isSameMove = before?.pose.action === p.action && before.pose.animFrame <= p.animFrame
       const startFacing = isSameMove ? before.startFacing : p.facing
       memory.set(track.key, { pose: p, startFacing })
+      const isNewState = before ? !isSameState(before.pose, p) : p.animFrame < 1
+      if (isNewState && isDoubleJump(p)) jumps.push({ x: p.x, y: p.y, from: at })
       const facing = followsFacing(anim) ? p.facing : startFacing
       const list = loaded.get(p.ckind)?.get(anim) ?? []
       const d = list.length ? list[Math.floor(Math.max(0, p.animFrame)) % list.length] : ''
@@ -127,6 +137,8 @@ export async function buildScene(
     }
     const frame: SceneFrame = { sprites, percents: [Math.floor(f.hmn[0].percent), Math.floor(f.cpu[0].percent)] }
     if (f.items) frame.items = f.items
+    const rings = jumps.filter((j) => at - j.from < RING_FRAMES).map(({ x, y, from }) => ({ x, y, age: at - from }))
+    if (rings.length) frame.rings = rings
     if (inputs) {
       // The first recorded input is what leads to the second frame.
       const held = (list: ControllerInput[]) => (list.length ? (list[at - 1] ?? NOTHING_PRESSED) : null)
@@ -134,5 +146,10 @@ export async function buildScene(
     }
     return frame
   })
-  return { ...base, outlines, frames: out }
+  if (!around) return { ...base, outlines, frames: out }
+  const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
+    const poses = frames.map((f) => f[side][0])
+    return { poses, states: statesOf(poses, around[side].lead, around[side].tail) }
+  })
+  return { ...base, outlines, frames: out, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
 }

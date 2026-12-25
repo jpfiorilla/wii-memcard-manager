@@ -52,6 +52,9 @@ contextBridge.exposeInMainWorld('assistant', {
 
 contextBridge.exposeInMainWorld('preview', {
   get: (gciPath: string, still?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still),
+  beginExport: () => ipcRenderer.invoke('preview:beginExport'),
+  endExport: (name: string, video?: Uint8Array) => ipcRenderer.invoke('preview:endExport', name, video),
+  showExport: () => ipcRenderer.invoke('preview:showExport'),
 })
 
 contextBridge.exposeInMainWorld('savestates', {

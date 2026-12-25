@@ -1,0 +1,295 @@
+/**
+ * What each character is doing on every frame, in Melee words: which move, how far into it, when they
+ * can act, and whether they're in hitstun, in shieldstun or invulnerable. Hitstun, shieldstun and
+ * landing lag come from the replay; how long moves last from frameData.json. See docs/frame-data-plan.md.
+ */
+import { characters } from './art'
+import charactersData from './characters.json'
+import data from './frameData.json'
+import type { FighterPose } from './readSavestate'
+
+/** Length, IASA (0 when it has none), then the first and last frame of each hit. */
+type Move = [length: number, iasa: number, ...hits: number[]]
+const moves = (data as unknown as { moves: Record<string, Record<string, Move>> }).moves
+const actions = charactersData.actions as string[]
+
+/** Internal character id (what replay frames and frameData.json use) -> CKIND. */
+export const CKIND_BY_INTERNAL = [8, 2, 0, 1, 4, 5, 6, 19, 11, 12, 14, 14, 13, 16, 17, 15, 10, 7, 9, 18, 21, 22, 20, 24, 3, 25, 23]
+const FOX = 2
+const FALCO = 20
+const LINK = 6
+/** By CKIND. */
+const JUMPSQUATS = [4, 5, 3, 4, 3, 8, 6, 4, 4, 4, 5, 4, 5, 5, 3, 5, 3, 5, 6, 3, 5, 4, 4, 5, 3, 6]
+
+/**
+ * By CKIND and action: how long throws last on someone who weighs 100, measured in replays. libmelee
+ * doesn't have them, and other sources are a frame off for some. The rest only show a count.
+ */
+const THROW_LENGTHS: Record<number, Record<number, number>> = {
+  [FOX]: { 219: 32, 221: 38 },
+  [FALCO]: { 219: 32, 222: 43 },
+  9: { 219: 31, 220: 44, 221: 44, 222: 42 }, // Marth
+  12: { 219: 32, 221: 48, 222: 64 }, // Peach
+  19: { 220: 46, 222: 56 }, // Sheik
+  23: { 219: 31, 222: 42 }, // Roy
+}
+
+/** Frames into the scenario, up to but not including the second one. */
+type Range = [from: number, to: number]
+export type FrameState = {
+  from: number
+  to: number
+  name: string
+  /** "open" has no end to wait for: standing, dashing, falling. */
+  kind: 'move' | 'hitstun' | 'shieldstun' | 'open'
+  /** The count on each frame. It holds in hitlag, like the move does. */
+  counts: number[]
+  /** How long it lasts, when that's known. */
+  length?: number
+  /** The first frame they can act on, for a move that lets them before it's over. */
+  iasa?: number
+  /** The first and last count of each hit. */
+  hits?: [number, number][]
+  invul?: Range[]
+  /** Holding a smash. */
+  charging?: Range[]
+  /** From a hit connecting until its hitboxes are gone. */
+  connected?: Range[]
+}
+
+/** What the game calls it -> what we do. The first match wins. */
+const NAMES: [RegExp, string][] = [
+  [/^Dead/, 'Dead'],
+  [/^Rebirth|^Entry/, 'Respawn'],
+  [/^Attack1/, 'Jab'],
+  [/^AttackDash/, 'Dash attack'],
+  [/^AttackS3/, 'fTilt'],
+  [/^AttackHi3/, 'upTilt'],
+  [/^AttackLw3/, 'dTilt'],
+  [/^AttackS4/, 'fSmash'],
+  [/^AttackHi4/, 'upSmash'],
+  [/^AttackLw4/, 'dSmash'],
+  [/^AttackAirN/, 'nAir'],
+  [/^AttackAirF/, 'fAir'],
+  [/^AttackAirB/, 'bAir'],
+  [/^AttackAirHi/, 'upAir'],
+  [/^AttackAirLw/, 'dAir'],
+  [/^LandingAirN/, 'nAir land'],
+  [/^LandingAirF/, 'fAir land'],
+  [/^LandingAirB/, 'bAir land'],
+  [/^LandingAirHi/, 'upAir land'],
+  [/^LandingAirLw/, 'dAir land'],
+  [/^LandingFallSpecial/, 'Waveland'],
+  [/^Landing/, 'Land'],
+  [/^DamageFall/, 'Tumble'],
+  [/^DamageSong|^FuraFura|^DamageIce|^DamageBind|^Bury/, 'Stunned'],
+  [/^ShieldBreak/, 'Shield break'],
+  [/^Thrown/, 'Thrown'],
+  [/^Capture|^Shouldered|^Yoshi|^Kirby|^Swallow/, 'Grabbed'],
+  [/^CatchAttack/, 'Pummel'],
+  [/^CatchDash$/, 'Dash grab'],
+  [/^Catch(Wait|Pull|DashPull|Cut)/, 'Holding'],
+  [/^Catch/, 'Grab'],
+  [/^ThrowF/, 'fThrow'],
+  [/^ThrowB/, 'bThrow'],
+  [/^ThrowHi/, 'upThrow'],
+  [/^ThrowLw/, 'dThrow'],
+  [/^GuardReflect/, 'Powershield'],
+  [/^GuardOff/, 'Shield drop'],
+  [/^Guard/, 'Shield'],
+  [/^EscapeAir/, 'Airdodge'],
+  [/^Escape$/, 'Spotdodge'],
+  [/^Escape/, 'Roll'],
+  [/^KneeBend/, 'Jumpsquat'],
+  [/^PassiveWallJump/, 'Walljump'],
+  [/^JumpAerial/, 'Double jump'],
+  [/^Jump/, 'Jump'],
+  [/^FallSpecial/, 'Helpless'],
+  [/^Fuwafuwa/, 'Float'],
+  [/^Fall|^Pass$|^MissFoot/, 'Fall'],
+  [/^Dash/, 'Dash'],
+  [/^Run|^TurnRun/, 'Run'],
+  [/^Walk/, 'Walk'],
+  [/^Turn/, 'Turn'],
+  [/^Wait|^Ottotto/, 'Stand'],
+  [/^Appeal/, 'Taunt'],
+  [/^FlyReflect|^Stop(Wall|Ceil)/, 'Wall bounce'],
+  [/^Squat/, 'Crouch'],
+  [/^CliffJump/, 'Ledge jump'],
+  [/^CliffAttack/, 'Ledge attack'],
+  [/^CliffEscape/, 'Ledge roll'],
+  [/^CliffClimb/, 'Ledge getup'],
+  [/^Cliff/, 'Ledge'],
+  [/^DownAttack/, 'Getup attack'],
+  [/^DownStand/, 'Getup'],
+  [/^DownFow|^DownBack/, 'Getup roll'],
+  [/^Down/, 'Knockdown'],
+  [/^PassiveStand/, 'Tech roll'],
+  [/^Passive/, 'Tech'],
+  [/^Rebound/, 'Clank'],
+  [/^Special(Air)?S/, 'sideB'],
+  [/^Special(Air)?Hi|^ItemParasol/, 'upB'],
+  [/^Special(Air)?Lw/, 'downB'],
+  [/^Special(Air)?N|^Eat/, 'neutralB'],
+]
+
+const COMMON = 341
+const HITSTUN: [number, number] = [75, 91]
+const DAMAGE_AIR: [number, number] = [84, 86]
+const DAMAGE_FLY: [number, number] = [87, 91]
+const SHIELDSTUN = 181
+const LANDING_AERIAL: [number, number] = [70, 74]
+const LANDING_DAIR = 74
+const WAVELAND = 43
+const JUMPSQUAT = 24
+const SMASHES: [number, number] = [58, 64]
+const LANDING_LENGTH = 30
+const SHIELDSTUN_LENGTH = 20
+
+const isIn = (action: number, [first, last]: [number, number]) => action >= first && action <= last
+const gameName = (p: FighterPose) => actions[p.action] || characters[p.ckind]?.specials[p.action] || ''
+
+/** Includes the extra jumps Puff and Kirby have. */
+export const isDoubleJump = (p: FighterPose) => gameName(p).startsWith('JumpAerial')
+
+function nameOf(p: FighterPose): string {
+  const name = NAMES.find(([pattern]) => pattern.test(gameName(p)))?.[1] ?? (p.action < COMMON ? 'Item' : 'Special')
+  if (p.ckind !== FOX && p.ckind !== FALCO) return name
+  return name === 'downB' ? 'Shine' : name === 'neutralB' ? 'Laser' : name
+}
+
+const isHit = (p: FighterPose) => isIn(p.action, HITSTUN)
+const isStuck = (p: FighterPose) => isHit(p) && (Boolean(p.lag) || (p.stun ?? 0) > 0)
+const SLACK = 0.01
+
+/** Whether this frame carries on from the one before, or starts something new. */
+export function isSameState(before: FighterPose, p: FighterPose): boolean {
+  if (isHit(before) && isHit(p)) {
+    if (isStuck(before) !== isStuck(p)) return false
+    // Another hit: hitlag starts again, or there's more hitstun than there was.
+    return (p.lag ?? 0) <= (before.lag ?? 0) && (p.stun ?? 0) <= (before.stun ?? 0)
+  }
+  // A special going from the ground to the air changes state partway through.
+  const goesOn = p.action >= COMMON && before.action >= COMMON && p.animFrame > 1 + SLACK && nameOf(p) === nameOf(before)
+  return (p.action === before.action || goesOn) && p.animFrame >= before.animFrame - SLACK
+}
+
+/** How much the game's own counter goes up a frame: faster is a shorter landing, shieldstun or throw. */
+function speedOf(run: FighterPose[]): number | null {
+  const free = run.filter((p) => !p.lag)
+  const last = Math.min(2, free.length - 1)
+  const step = last > 0 ? free[last].animFrame - free[last - 1].animFrame : 0
+  return step > 0 ? step : null
+}
+
+/** Frame by frame, not moving on in hitlag. */
+function countFrames(run: FighterPose[]): number[] {
+  let n = 0
+  return run.map((p) => (p.lag ? n : ++n))
+}
+
+type Timing = Pick<FrameState, 'name' | 'kind' | 'counts' | 'length' | 'iasa' | 'hits'>
+
+function timingOf(run: FighterPose[]): Timing {
+  const [first] = run
+  const { action, ckind } = first
+  const name = nameOf(first)
+  if (isHit(first)) {
+    if (!isStuck(first)) return { name: isIn(action, DAMAGE_FLY) ? 'Tumble' : isIn(action, DAMAGE_AIR) ? 'Fall' : 'Stand', kind: 'open', counts: countFrames(run) }
+    const total = Math.round(first.stun ?? 0)
+    // They can act on the frame it gets to the end, like IASA.
+    return { name: 'Hitstun', kind: 'hitstun', counts: run.map((p) => total - Math.round(p.stun ?? 0)), length: total }
+  }
+  const speed = speedOf(run)
+  const timed = (of: number): Timing => {
+    const length = speed === null ? NaN : of / speed
+    return Number.isFinite(length) ? { name, kind: 'move', counts: countFrames(run), length: Math.round(length) } : { name, kind: 'open', counts: countFrames(run) }
+  }
+  if (action === SHIELDSTUN) {
+    return { name: 'Shieldstun', kind: 'shieldstun', counts: countFrames(run), ...(speed && { length: Math.floor(SHIELDSTUN_LENGTH / speed) }) }
+  }
+  // Link's dAir landing is twice as long as the others.
+  if (isIn(action, LANDING_AERIAL)) return timed(ckind === LINK && action === LANDING_DAIR ? LANDING_LENGTH * 2 : LANDING_LENGTH)
+  if (action === WAVELAND) return timed(LANDING_LENGTH)
+  if (action === JUMPSQUAT) return { name, kind: 'move', counts: countFrames(run), length: JUMPSQUATS[ckind] }
+
+  const throwLength = THROW_LENGTHS[ckind]?.[action]
+  // Throws are slower on heavier characters, and the counter's speed says by how much.
+  if (throwLength && speed) return { name, kind: 'move', counts: countFrames(run), length: Math.ceil((throwLength + 1) / speed - SLACK) - 1 }
+
+  const move = moves[CKIND_BY_INTERNAL.indexOf(ckind)]?.[action]
+  if (!move) return { name, kind: 'open', counts: countFrames(run) }
+  const [length, iasa, ...hits] = move
+  // Some start counting from 0.
+  const extra = first.animFrame < 1 - SLACK ? 1 : 0
+  const counts = run.map((p) => Math.round(p.animFrame) + extra)
+  // For specials the length already includes that frame. Some go on longer than it says.
+  const ends = length + (action < COMMON ? extra : 0)
+  return {
+    name,
+    kind: 'move',
+    counts,
+    length: Math.max(ends, ...counts),
+    ...(iasa && { iasa: iasa + extra }),
+    ...(hits.length && { hits: hits.flatMap((n, i) => (i % 2 ? [] : [[n + extra, hits[i + 1] + extra] as [number, number]])) }),
+  }
+}
+
+/** Runs of frames where `is` holds. */
+function rangesWhere(run: FighterPose[], is: (p: FighterPose, i: number) => boolean): Range[] {
+  const out: Range[] = []
+  run.forEach((p, i) => {
+    if (!is(p, i)) return
+    const last = out[out.length - 1]
+    if (last?.[1] === i) last[1] = i + 1
+    else out.push([i, i + 1])
+  })
+  return out
+}
+
+/** `lead` and `tail` are the frames around the scenario that its first and last states also cover. */
+export function statesOf(poses: FighterPose[], lead: FighterPose[] = [], tail: FighterPose[] = []): FrameState[] {
+  const all = [...lead, ...poses, ...tail]
+  const states: FrameState[] = []
+  for (let from = 0, to = 0; from < all.length; from = to) {
+    to = from + 1
+    while (to < all.length && isSameState(all[to - 1], all[to])) to++
+    const run = all.slice(from, to)
+    const timing = timingOf(run)
+    const shift = (ranges: Range[]) => ranges.map(([a, b]): Range => [a + from, b + from])
+    const invul = shift(rangesWhere(run, (p) => Boolean(p.invul)))
+    const charging = isIn(run[0].action, SMASHES) ? shift(rangesWhere(run, (p, i) => i > 0 && !p.lag && !run[i - 1].lag && p.animFrame === run[i - 1].animFrame)) : []
+    const before = states[states.length - 1]
+    if (before?.kind === 'open' && timing.kind === 'open' && before.name === timing.name) {
+      const counted = before.counts[before.counts.length - 1]
+      before.counts.push(...timing.counts.map((n) => n + counted))
+      before.to = to
+      if (invul.length) before.invul = [...(before.invul ?? []), ...invul]
+      continue
+    }
+    states.push({ from, to, ...timing, ...(invul.length && { invul }), ...(charging.length && { charging }) })
+  }
+
+  const inside = (n: number) => Math.max(0, Math.min(poses.length, n - lead.length))
+  const clip = (ranges?: Range[]) => ranges?.map(([a, b]): Range => [inside(a), inside(b)]).filter(([a, b]) => b > a)
+  return states.flatMap((s) => {
+    const from = inside(s.from)
+    const to = inside(s.to)
+    if (to <= from) return []
+    const start = from + lead.length - s.from
+    return [{ ...s, from, to, counts: s.counts.slice(start, start + to - from), ...(s.invul && { invul: clip(s.invul) }), ...(s.charging && { charging: clip(s.charging) }) }]
+  })
+}
+
+/** Marks the hits that put `theirs` in hitstun. Being in hitlag too tells them from a projectile landing meanwhile. */
+export function withConnections(mine: FrameState[], theirs: FrameState[], poses: FighterPose[]): FrameState[] {
+  const starts = theirs.filter((t) => t.kind === 'hitstun' && t.counts[0] === 0).map((t) => t.from)
+  return mine.map((s) => {
+    const connected = (s.hits ?? []).flatMap(([first, last]): Range[] => {
+      const frames = s.counts.flatMap((n, i) => (n >= first && n <= last ? [s.from + i] : []))
+      const at = frames.find((f) => starts.includes(f) && poses[f].lag)
+      return at === undefined ? [] : [[at, frames[frames.length - 1] + 1]]
+    })
+    return connected.length ? { ...s, connected } : s
+  })
+}

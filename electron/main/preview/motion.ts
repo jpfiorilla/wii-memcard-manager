@@ -4,14 +4,23 @@
  * players have to be in exactly the savestate's positions on its starting frame.
  */
 import { SlippiGame } from '@slippi/slippi-js/node'
+import { CKIND_BY_INTERNAL, isSameState } from './frameStates'
 import type { FighterPose, Savestate } from './readSavestate'
 
 export type Projectile = { x: number; y: number }
 export type MotionFrame = { hmn: FighterPose[]; cpu: FighterPose[]; items?: Projectile[] }
-export type Motion = { frames: MotionFrame[] }
+type Side = 'hmn' | 'cpu'
+/** The rest of what someone was already doing when it starts, and is still doing when it ends. */
+type Around = { lead: FighterPose[]; tail: FighterPose[] }
+export type Motion = {
+  frames: MotionFrame[]
+  /** For frame data. Missing in movement kept before that existed, and null when the replay is too old to have it. */
+  around?: Record<Side, Around> | null
+}
 
-/** Internal character id (what replay frames use) -> CKIND. */
-const CKIND_BY_INTERNAL = [8, 2, 0, 1, 4, 5, 6, 19, 11, 12, 14, 14, 13, 16, 17, 15, 10, 7, 9, 18, 21, 22, 20, 24, 3, 25, 23]
+/** Longer than any move. */
+const MOST_AROUND = 240
+const HITSTUN: [first: number, last: number] = [75, 91]
 const MATCH_DISTANCE = 0.01
 
 type Post = {
@@ -23,6 +32,11 @@ type Post = {
   actionStateCounter: number | null
   percent: number | null
   shieldSize: number | null
+  hitlagRemaining?: number | null
+  /** Hitstun left, while in hitstun. */
+  miscActionState?: number | null
+  /** 0 is vulnerable. */
+  hurtboxCollisionState?: number | null
 }
 
 const round = (n: number) => Math.round(n * 100) / 100
@@ -30,16 +44,20 @@ const round = (n: number) => Math.round(n * 100) / 100
 function pose(p: Post, follower: boolean): FighterPose | null {
   const ckind = CKIND_BY_INTERNAL[p.internalCharacterId ?? -1]
   if (ckind === undefined || p.positionX === null || p.positionY === null || p.actionStateId === null) return null
+  const isHit = p.actionStateId >= HITSTUN[0] && p.actionStateId <= HITSTUN[1]
   return {
     ckind,
     x: round(p.positionX),
     y: round(p.positionY),
     facing: (p.facingDirection ?? 1) < 0 ? -1 : 1,
     action: p.actionStateId,
-    animFrame: round(p.actionStateCounter ?? 0),
+    animFrame: Math.round((p.actionStateCounter ?? 0) * 10_000) / 10_000,
     percent: round(p.percent ?? 0),
     shield: round(p.shieldSize ?? 60),
-    ...(follower ? { follower: true } : {}),
+    ...(follower && { follower: true }),
+    ...(p.hitlagRemaining && { lag: p.hitlagRemaining }),
+    ...(isHit && p.miscActionState && { stun: p.miscActionState }),
+    ...(p.hurtboxCollisionState && { invul: true }),
   }
 }
 
@@ -78,5 +96,29 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
     )
     out.push(items.length ? { hmn, cpu, items } : { hmn, cpu })
   }
-  return out.length > 1 ? { frames: out } : null
+  if (out.length < 2) return null
+  if (postOf(save.frame, me)?.hitlagRemaining == null) return { frames: out, around: null }
+
+  const alone = (frame: number, port: number) => {
+    const p = postOf(frame, port)
+    return p ? pose(p, false) : null
+  }
+  const aroundOf = (port: number): Around => {
+    const lead: FighterPose[] = []
+    const tail: FighterPose[] = []
+    for (let at = save.frame, now = alone(at, port); now && lead.length < MOST_AROUND; at--) {
+      const before = alone(at - 1, port)
+      if (!before || !isSameState(before, now)) break
+      lead.unshift(before)
+      now = before
+    }
+    for (let at = save.frame + out.length - 1, now = alone(at, port); now && tail.length < MOST_AROUND; at++) {
+      const after = alone(at + 1, port)
+      if (!after || !isSameState(now, after)) break
+      tail.push(after)
+      now = after
+    }
+    return { lead, tail }
+  }
+  return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) } }
 }

@@ -40,6 +40,11 @@ const COSTUMES = [6, 5, 4, 4, 6, 4, 5, 4, 5, 5, 4, 4, 5, 4, 4, 5, 5, 6, 5, 5, 4,
 export const costumeCount = (ckind: number) => COSTUMES[ckind] ?? 1;
 
 /** Per-costume stock icons live in public/charactericons/<slug>/<costume>.png (0 = default). */
+export function characterIconUrl(ckind: number, costume: number): string | null {
+  const slug = CHARACTERS[ckind]?.[0];
+  return slug ? `${import.meta.env.BASE_URL}charactericons/${slug}/${costume}.png` : null;
+}
+
 export function CharacterIcon({
   ckind,
   costume = 0,
@@ -54,14 +59,14 @@ export function CharacterIcon({
 }) {
   const entry = CHARACTERS[ckind];
   if (!entry) return null;
-  const [slug, label] = entry;
+  const [, label] = entry;
   return (
     <Box
       component="img"
-      src={`${import.meta.env.BASE_URL}charactericons/${slug}/${costume}.png`}
+      src={characterIconUrl(ckind, costume)!}
       onError={(e) => {
         const img = e.currentTarget as HTMLImageElement;
-        if (!img.src.endsWith("/0.png")) img.src = `${import.meta.env.BASE_URL}charactericons/${slug}/0.png`;
+        if (!img.src.endsWith("/0.png")) img.src = characterIconUrl(ckind, 0)!;
       }}
       alt={isNamed ? "" : label}
       draggable={false}

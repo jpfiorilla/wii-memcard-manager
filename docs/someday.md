@@ -20,3 +20,9 @@ swapped set where you played your main looks exactly like a correct one where yo
 
 **Where it lives:** `electron/main/clipper/identify.ts`, and `opponentSide()` in
 `electron/main/gcmemcard/tmceExportHeader.ts`.
+
+## Frame data as its own package
+
+`electron/main/preview/frameData.json` and `hitboxes.json` could be a small package of their own, with
+the scripts that build them. TM:CE tools could use it too. Fine inside the app until something else
+needs it.

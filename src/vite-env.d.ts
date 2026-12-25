@@ -234,9 +234,33 @@ export type SceneFrame = {
   sprites: SceneSprite[]
   percents: [number, number]
   items?: { x: number; y: number }[]
+  rings?: { x: number; y: number; age: number }[]
   inputs?: [you: ControllerInput | null, them: ControllerInput | null]
 }
-export type Scene = { stage: number; hmn: number; cpu: number; hmnCostume: number; cpuCostume: number; outlines: string[]; frames: SceneFrame[] }
+/** What a character is doing for a stretch of frames (main process: electron/main/preview/frameStates.ts). */
+export type FrameState = {
+  from: number
+  to: number
+  name: string
+  kind: "move" | "hitstun" | "shieldstun" | "open"
+  counts: number[]
+  length?: number
+  iasa?: number
+  hits?: [number, number][]
+  invul?: [from: number, to: number][]
+  charging?: [from: number, to: number][]
+  connected?: [from: number, to: number][]
+}
+export type Scene = {
+  stage: number
+  hmn: number
+  cpu: number
+  hmnCostume: number
+  cpuCostume: number
+  outlines: string[]
+  frames: SceneFrame[]
+  states?: [you: FrameState[], them: FrameState[]]
+}
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {
   get: () => Promise<string | null>
@@ -246,6 +270,12 @@ export type ActivityApi = {
 export type PreviewApi = {
   /** `still`: just the first moment, without looking for its movement. */
   get: (gciPath: string, still?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
+  /** Shows the spinner until endExport. */
+  beginExport: () => Promise<void>
+  /** Puts the video in Downloads, or nothing when making it didn't work. */
+  endExport: (name: string, video?: Uint8Array) => Promise<{ ok: true } | { ok: false; error: string }>
+  /** Shows the last exported one in Finder. */
+  showExport: () => Promise<void>
 }
 
 declare global {

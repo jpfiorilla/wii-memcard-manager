@@ -95,3 +95,8 @@ it('alts only show with a main, and are optional', async () => {
   await alts.waitFor({ state: 'detached' })
   expect(await settings()).toMatchObject({ mainCharacter: null, mainCostume: null })
 })
+
+it('a still has nothing to export, and says so', async () => {
+  await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+e' : 'Control+e')
+  await app.page.getByText('Nothing to export').waitFor()
+})

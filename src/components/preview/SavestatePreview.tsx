@@ -11,7 +11,12 @@ import { Tip } from "@/components/controls/Tip";
 import { useHotkeys, type HotkeyId } from "@/hotkeys";
 import { Controller } from "./Controller";
 import { STAGES, type StageShape } from "./stages";
+import { partBetween, type Part } from "./rhythm";
+import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
+import { useClicks } from "./useClicks";
 import { useHoldToRepeat } from "./useHoldToRepeat";
+import { FPS, useLoop } from "./useLoop";
+import { savedPart, useRhythm } from "./useRhythm";
 import { useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
@@ -19,10 +24,6 @@ const DEFAULT_ASPECT = 440 / 260;
 /** Game units shown across at the closest zoom, enough to see the ledge or platform they're near. */
 const MIN_VIEW_WIDTH = 165;
 const PAD = { side: 22, below: 16, above: 26 };
-const FPS = 60;
-/** Hold the first and last moments so the loop reads as start → finish. */
-const HOLD_START_MS = 500;
-const HOLD_END_MS = 700;
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
 const STILL_HOLD_START_MS = 100;
 /** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
@@ -46,6 +47,7 @@ const boundsOf = (f: SceneFrame): Bounds => {
 
 /** How much of the picture's height the controllers and the row under them can cover, from the bottom. */
 const CONTROLLERS_COVER = 0.3;
+const RHYTHM_COVER = 0.24;
 
 /** `clear` is the share of the height at the bottom to keep the characters out of. */
 function viewBoxFor([left, right, bottom, top]: Bounds, aspect: number, clear: number): string {
@@ -89,35 +91,6 @@ function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
   });
 }
 
-/** The frame to show now, and a way to jump to another. Pausing holds it there; it carries on from the same frame afterwards. */
-function useLoop(count: number, isPaused: boolean, holdStartMs: number) {
-  const [frame, setFrame] = useState(0);
-  const elapsed = useRef(0);
-  const start = useRef(0);
-  const seek = (to: number) => {
-    const next = Math.max(0, Math.min(count - 1, to));
-    // Half a frame in, so carrying on from here shows this frame first.
-    elapsed.current = holdStartMs + ((next + 0.5) / FPS) * 1000;
-    start.current = performance.now() - elapsed.current;
-    setFrame(next);
-  };
-  useEffect(() => {
-    if (isPaused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const loopMs = holdStartMs + (count / FPS) * 1000 + HOLD_END_MS;
-    start.current = performance.now() - elapsed.current;
-    let raf = 0;
-    const tick = (now: number) => {
-      elapsed.current = Math.max(0, now - start.current) % loopMs;
-      const at = Math.floor(((elapsed.current - holdStartMs) / 1000) * FPS);
-      setFrame(Math.max(0, Math.min(count - 1, at)));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [count, isPaused, holdStartMs]);
-  return [frame, seek] as const;
-}
-
 /** Three seconds of clip a second while an arrow is held. */
 const everySkip = () => 333;
 
@@ -148,13 +121,51 @@ function Progress({ done }: { done: number }) {
   );
 }
 
-/** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. */
-function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; onSeek: (frame: number) => void; onHold: (isHolding: boolean) => void }) {
-  const seekTo = (e: React.PointerEvent<HTMLElement>) => {
+type ScrubberProps = {
+  at: number;
+  count: number;
+  part: Part | null;
+  onSeek: (frame: number) => void;
+  onPart: (part: Part | null) => void;
+  onHold: (isHolding: boolean) => void;
+};
+
+/** What a drag on the timeline is doing. */
+type Drag = { does: "seek" } | { does: "select"; from: number } | { does: "move"; from: number; part: Part };
+/** How close to an end of the part counts as taking hold of it. */
+const GRAB = 8;
+
+/** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. With Shift, drag picks a part to loop. */
+function Scrubber({ at, count, part, onSeek, onPart, onHold }: ScrubberProps) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const place = (e: React.PointerEvent<HTMLElement>) => {
     const { left, width } = e.currentTarget.getBoundingClientRect();
-    onSeek(Math.round(((e.clientX - left) / width) * (count - 1)));
+    const frame = Math.max(0, Math.min(count - 1, Math.round(((e.clientX - left) / width) * (count - 1))));
+    const toEnd = (end: number) => Math.abs((end / (count - 1)) * width - (e.clientX - left));
+    return { frame, toEnd };
   };
-  const release = () => onHold(false);
+  const dragFor = (e: React.PointerEvent<HTMLElement>): Drag => {
+    const { frame, toEnd } = place(e);
+    if (part) {
+      if (toEnd(part.from) <= GRAB) return { does: "select", from: part.to - 1 };
+      if (toEnd(part.to - 1) <= GRAB) return { does: "select", from: part.from };
+      if (e.shiftKey) return { does: "select", from: frame < part.from ? part.to - 1 : part.from };
+      if (frame > part.from && frame < part.to) return { does: "move", from: frame, part };
+    }
+    return e.shiftKey ? { does: "select", from: at } : { does: "seek" };
+  };
+  const follow = (e: React.PointerEvent<HTMLElement>, now: Drag) => {
+    const { frame } = place(e);
+    if (now.does === "seek") onSeek(frame);
+    else if (now.does === "select") {
+      const next = partBetween(now.from, frame, count);
+      if (next) onPart(next);
+    } else {
+      const by = Math.max(-now.part.from, Math.min(count - now.part.to, frame - now.from));
+      onPart({ from: now.part.from + by, to: now.part.to + by });
+    }
+  };
+  const pct = (frame: number) => `${(frame / (count - 1)) * 100}%`;
   return (
     <Box
       role="slider"
@@ -166,11 +177,20 @@ function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; on
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
+        const next = { ...dragFor(e) } as Drag;
+        // Shift from nothing starts where you press, not where it's playing.
+        if (next.does === "select" && !part) next.from = place(e).frame;
+        // Going somewhere outside the part is done with it.
+        if (next.does === "seek" && part) onPart(null);
+        setDrag(next);
         onHold(true);
-        seekTo(e);
+        if (next.does === "seek") follow(e, next);
       }}
-      onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && seekTo(e)}
-      onLostPointerCapture={release}
+      onPointerMove={(e) => drag && follow(e, drag)}
+      onLostPointerCapture={() => {
+        setDrag(null);
+        onHold(false);
+      }}
       sx={{
         position: "relative",
         flex: 1,
@@ -184,10 +204,17 @@ function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; on
       }}
     >
       <Progress done={at / (count - 1)} />
+      {part && (
+        <Box
+          data-testid="part"
+          sx={{ position: "absolute", top: 9, height: 22, minWidth: 12, boxSizing: "border-box", borderRadius: "5px", border: `2px solid ${PINK}`, borderInlineWidth: 5, bgcolor: "rgba(255, 61, 154, 0.2)", cursor: "grab", "&:active": { cursor: "grabbing" } }}
+          style={{ left: pct(part.from), width: `${((part.to - 1 - part.from) / (count - 1)) * 100}%` }}
+        />
+      )}
       <Box
         className="knob"
-        sx={{ position: "absolute", width: 14, height: 14, ml: "-7px", borderRadius: "50%", bgcolor: "text.primary", opacity: 0, transition: "opacity 120ms" }}
-        style={{ left: `${(at / (count - 1)) * 100}%` }}
+        sx={{ position: "absolute", width: part ? 2 : 14, height: 14, ml: part ? "-1px" : "-7px", borderRadius: part ? 0 : "50%", bgcolor: "text.primary", opacity: part ? 1 : 0, pointerEvents: "none", transition: "opacity 120ms" }}
+        style={{ left: pct(at) }}
       />
     </Box>
   );
@@ -202,6 +229,7 @@ type StageButtonProps = {
   track: string;
   isOn?: boolean;
   isUnavailable?: boolean;
+  tipSide?: "top" | "bottom";
   onClick?: () => void;
   /** Called as the pointer goes down, for something that repeats while held. Give it with onStep. */
   onHold?: () => void;
@@ -210,9 +238,9 @@ type StageButtonProps = {
   children: React.ReactNode;
 };
 
-function StageButton({ label, does = label, hotkey, note, track, isOn, isUnavailable, onClick, onHold, onStep, children }: StageButtonProps) {
+function StageButton({ label, does = label, hotkey, note, track, isOn, isUnavailable, tipSide = "top", onClick, onHold, onStep, children }: StageButtonProps) {
   return (
-    <Tip placement="top" lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }]} note={note}>
+    <Tip placement={tipSide} lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }]} note={note}>
       <ButtonBase
         aria-label={label}
         aria-pressed={isOn}
@@ -240,6 +268,14 @@ function HitboxIcon() {
       ].map(([cx, cy, r]) => (
         <circle key={cx} cx={cx} cy={cy} r={r} fill={HITBOX} fillOpacity={0.35} stroke={HITBOX} strokeWidth={1.4} />
       ))}
+    </svg>
+  );
+}
+
+function MetronomeIcon() {
+  return (
+    <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M9 3h6l4 18H5zM7.2 14h9.600M12 14l5.500-8" />
     </svg>
   );
 }
@@ -295,13 +331,18 @@ type SavestatePreviewProps = {
   size: "still" | "large";
   /** Holds it from outside, on top of the pause you get by clicking a large one. */
   isPaused?: boolean;
+  /** The save's own id, to keep its rhythm. */
+  id?: string;
 };
+
+/** How much of the picture's height the rhythm rows take, with the gap above them. */
+const RHYTHM_COVERS = RHYTHM_HEIGHT + 8;
 
 /**
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, isPaused = false }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, isPaused = false, id }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
@@ -309,12 +350,21 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const [showsHitboxes, toggleHitboxes] = useSavedToggle("preview.showHitboxes");
   const [showsInputs, toggleInputs] = useSavedToggle("preview.showInputs");
   const hasInputs = Boolean(scene.frames[0].inputs);
-  const [at, seek] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
+  const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
+  const hasRhythm = !isStill && isRhythmOn && hasInputs;
+  const [part, setPart] = useState<Part | null>(() => (hasRhythm ? savedPart(id) : null));
+  const isStopped = isPaused || isHeld || isScrubbing;
+  const [at, seek, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? STILL_HOLD_START_MS : undefined);
+  const rhythm = useRhythm(isStill ? undefined : id, scene);
+  useClicks(rhythm.notes, clock, hasRhythm && !isStopped);
   const frame = scene.frames[at];
-  const clear = showsInputs && hasInputs ? CONTROLLERS_COVER : 0;
+  const clear = Math.min(0.55, (showsInputs && hasInputs ? CONTROLLERS_COVER : 0) + (hasRhythm ? RHYTHM_COVER : 0));
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
+
+  // Above would cover the rhythm rows.
+  const tipSide = hasRhythm ? "bottom" : "top";
 
   const step = (by: 1 | -1) => {
     setIsHeld(true);
@@ -333,7 +383,8 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
       secondForward: { down: () => startSkipping(1), up: stopSkipping },
     }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
-    ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
+    ...(!isStill && hasInputs && { inputs: { down: toggleInputs }, rhythm: { down: toggleRhythm } }),
+    ...(!hasRhythm && part && { wholeClip: { down: () => setPart(null) } }),
   });
 
   return (
@@ -380,7 +431,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
         </ButtonBase>
       )}
       {!isStill && showsInputs && frame.inputs && (
-        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60, display: "flex", justifyContent: "space-between", pointerEvents: "none" }}>
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: hasRhythm ? 60 + RHYTHM_COVERS : 60, display: "flex", justifyContent: "space-between", pointerEvents: "none" }}>
           {frame.inputs.map((input, i) => (
             <Box key={i} sx={{ ...ON_STAGE, height: "auto", visibility: input ? "visible" : "hidden" }}>
               {input && <Controller input={input} label={i ? "Their controller" : "Your controller"} />}
@@ -388,38 +439,54 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           ))}
         </Box>
       )}
+      {hasRhythm && (
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60 }}>
+          <RhythmRows
+            notes={rhythm.notes}
+            edits={rhythm.edits}
+            onChange={(edits) => rhythm.change(edits, part)}
+            at={at}
+            count={scene.frames.length}
+            part={part}
+            onPart={setPart}
+            onShow={(frame) => isStopped && seek(frame)}
+          />
+        </Box>
+      )}
       {!isStill && (
         <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}>
           <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} />
           {isLoop && (
             <>
-              <StageButton label="Back one frame" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
+              <StageButton tipSide={tipSide} label="Back one frame" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
                 <ChevronLeftIcon />
               </StageButton>
-              <StageButton label="Forward one frame" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
+              <StageButton tipSide={tipSide} label="Forward one frame" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
                 <ChevronRightIcon />
               </StageButton>
               <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
                 <Tip
-                  placement="top"
+                  placement={tipSide}
                   isHidden={isScrubbing}
                   lines={[
                     { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
                     { label: "Back or forward 1 second", hotkeys: ["secondBack", "secondForward"] },
+                    part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
-                    <Scrubber at={at} count={scene.frames.length} onSeek={seek} onHold={setIsScrubbing} />
+                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
                   </Box>
                 </Tip>
               </Box>
             </>
           )}
           {!isLoop && <Box sx={{ flex: 1 }} />}
-          <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
+          <StageButton tipSide={tipSide} label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
             <HitboxIcon />
           </StageButton>
           <StageButton
+            tipSide={tipSide}
             label="Show controller inputs"
             does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
             hotkey="inputs"
@@ -429,6 +496,19 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
             onClick={toggleInputs}
           >
             <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
+          </StageButton>
+          <StageButton
+            tipSide={tipSide}
+            label="Rhythm"
+            does={!hasInputs ? "No controller inputs recorded in this one" : isRhythmOn ? "Stop the rhythm" : "Hear your inputs as a rhythm"}
+            hotkey="rhythm"
+            note={hasInputs ? "Moving inputs changes the rhythm, not the scenario" : undefined}
+            track="Toggle rhythm"
+            isOn={hasRhythm}
+            isUnavailable={!hasInputs}
+            onClick={toggleRhythm}
+          >
+            <MetronomeIcon />
           </StageButton>
           <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} />
         </Box>

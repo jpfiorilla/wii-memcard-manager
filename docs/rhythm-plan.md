@@ -1,7 +1,7 @@
 # Rhythm
 
 Put a scenario's inputs on the timeline, hear them as clicks, and move them frame by frame until it's
-the rhythm you want to practice. Stories and designs only, nothing built yet.
+the rhythm you want to practice. Design A is built on the `rhythm` branch.
 
 Try the designs: https://claude.ai/artifact/4bvgvkD42Jx5PobpnNQrPX ("Rhythm" page, press Play on a design)
 
@@ -60,7 +60,8 @@ The designs use a real part of the wcbq game: three wavedashes, with L coming 5,
 | | |
 |---|---|
 | Turn it on | A metronome button beside hitboxes and controller inputs, `R` |
-| Pick the part | Drag the pink box on the timeline, or its ends |
+| Pick a part | Drag across the rows, or `Shift` drag on the timeline. Then drag the pink box or its ends |
+| Back to the whole clip | `Esc`, or the button beside the rows |
 | Move an input | Drag it, or click it and press `[` or `]` for one frame |
 | Leave out, put back | Right-click the input |
 | Add an input | Right-click an empty frame |
@@ -79,7 +80,7 @@ Small enough that the clip stays the main thing.
 **B. Piano roll, under the clip.** A row per button, and bars as long as the button was held.
 Shows more, but the clip shrinks, and it grows with each extra button.
 
-**Pick: A.** The number between X and L is the thing being practiced, and A shows it. B's hold lengths matter for few inputs.
+**Picked: A.** The number between X and L is the thing being practiced, and A shows it. B's hold lengths matter for few inputs.
 
 ## Later, if missed
 
@@ -91,8 +92,9 @@ Shows more, but the clip shrinks, and it grows with each extra button.
 
 - Writing the new rhythm back into the scenario, so TM:CE plays it. Everything after the change would stop matching the game.
 
-## Open questions
+## Decided
 
-1. A or B?
-2. When rhythm is turned on, which part should be picked: the last second before the D-pad press, or the second you're paused on? The plan assumes the one you're paused on.
-3. Should small stick movements be left out to begin with?
+1. Design A.
+2. Rhythm covers the whole clip until a part is picked on the timeline. Picking a part works without rhythm too, and loops it.
+   With the whole clip showing, inputs are thin marks without letters; a part spreads them out.
+3. The stick counts once it holds a direction for 3 frames, so directions it only passes through are left out.

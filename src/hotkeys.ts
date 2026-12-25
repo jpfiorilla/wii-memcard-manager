@@ -22,10 +22,15 @@ export const HOTKEYS = {
   secondForward: { keys: ["ArrowRight"], cap: "→" },
   hitboxes: { keys: ["h"], cap: "H" },
   inputs: { keys: ["i"], cap: "I" },
+  rhythm: { keys: ["r"], cap: "R" },
+  nudgeBack: { keys: ["["], cap: "[" },
+  nudgeForward: { keys: ["]"], cap: "]" },
+  wholeClip: { keys: ["Escape"], cap: "Esc" },
   previous: { keys: ["ArrowUp"], cap: "↑" },
   next: { keys: ["ArrowDown"], cap: "↓" },
   // Clicks, so nothing to bind: only for showing.
   selectRange: { keys: [], cap: "Shift click" },
+  selectPart: { keys: [], cap: "Shift drag" },
   selectMore: { keys: [], cap: isMac ? "⌘ click" : "Ctrl click" },
   delete: { keys: ["Backspace", "Delete"], cap: isMac ? "⌫" : "Del" },
 } satisfies Record<string, Hotkey>;

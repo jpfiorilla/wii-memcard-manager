@@ -7,7 +7,7 @@ import { useScene } from "./useScene";
 export function PreviewBox({ recording, isPaused }: { recording: CardRecording; isPaused?: boolean }) {
   const result = useScene(recording);
   if (result && "scene" in result) {
-    return <SavestatePreview key={recording.path} scene={result.scene} size="large" isPaused={isPaused} />;
+    return <SavestatePreview key={recording.path} scene={result.scene} size="large" id={recording.id} isPaused={isPaused} />;
   }
   return (
     <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>

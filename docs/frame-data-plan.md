@@ -48,7 +48,8 @@ Two modes, on one button.
 - State name on the left, `n / x` on the right, one thin line under them.
 - `x` is the IASA frame when the move has one, because that's the real end. It's also a tall white
   mark on the line. Nothing else gets that mark.
-- After IASA the line gets thinner, and the count changes to `+1`, `+2` and so on.
+- From IASA on, the count is how late you are: `+1`, `+2` and so on. If you're frame perfect, you go from
+  `31 / 32` straight into the next move and never see a `+`. The line gets thinner after IASA.
 - Yellow is when hitboxes are out, the same yellow as in the preview.
 - Pink is you and blue is them, like everywhere else.
 - Moves without IASA count to the end of the animation. Hitstun counts to the end of hitstun.
@@ -67,6 +68,41 @@ because you can see one block end before the other. Names only show where they f
 - Picking a mode also turns frame data on.
 - Hotkeys: `F` for on and off, `Shift F` to switch modes. Both are in the tooltips.
 - The app remembers the mode, and whether it was on.
+
+## Name colors
+
+The color on a name answers one thing: what does this frame mean for the other player? Most names stay
+white, so a color stands out.
+
+### Stories
+
+| I want to know | State | Color |
+|---|---|---|
+| Is this still a combo? | Hitstun | Orange |
+| Can I hit them right now? | Invul: rolls, spotdodge, airdodge, techs, getups, ledge, respawn, and moves like Dolphin Slash | Green |
+| Is my shield pressure safe? | Shieldstun | Violet |
+| Is their attack out? | Attacks | White. The hitboxes are already yellow on the line |
+| Can I act yet? | IASA and landing lag | White. The mark and the count already say it |
+| Are they stuck until they land? | Helpless | White. The name says it, and there's no count to beat |
+| Did they miss the tech? | Knockdown | White until they get up, then green while the getup is invul |
+| Are they in a grab? | Grabbed, Thrown | White. The name says it |
+| Where are they going? | Dash, Jump, Fall and so on | White |
+
+### How it works
+
+- **The color goes by frame, not by state.** A tech roll is green for its first 20 frames, then turns white.
+  That's when you can hit it.
+- **The line matches.** Hitstun fills in orange. Invul frames are a green block, like the yellow one for
+  hitboxes.
+- **Whole clip matches too.** Hitstun and shieldstun blocks take their color. Invul is a green stripe under
+  exactly those frames.
+- When hitstun ends in the air, orange "Hitstun" turns into white "Tumble".
+- Intangible and invincible are both just "invul" here.
+- Pink and blue still mean you and them, and yellow still means hitboxes. No red, because it looks like an
+  error.
+
+Your replays save which frames are invul, so this doesn't need a table for each character. In your three sets,
+hitstun is 12% of all frames, invul is 10% and shieldstun is 1%. That leaves about 78% white.
 
 ## Reduced names
 
@@ -109,5 +145,5 @@ Specials say "Neutral B", "Side B", "Up B" and "Down B", or the name everyone us
 
 ## Questions for you
 
-1. **On the IASA frame it says `32 / 32`, then `+1`.** Is that how you'd count being late?
-2. **Any names you'd change?**
+1. **Any names you'd change?**
+2. **Should shieldstun have its own color,** or share the hitstun one?

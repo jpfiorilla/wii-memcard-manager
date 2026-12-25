@@ -80,12 +80,16 @@ Specials say "Neutral B", "Side B", "Up B" and "Down B", or the name everyone us
 ## Where the numbers come from
 
 - **Length, IASA and hit frames:** libmelee, which measured them in the game. The hitboxes in the
-  preview already come from it. All 1,592 moves are saved in the app now (27 KB, `frameData.json`).
+  preview already come from it. The 1,592 moves it has are saved in the app now (27 KB, `frameData.json`, on the `frame-data` branch).
 - **Hitstun, hitlag and L-cancels:** the replay itself.
-- I compared libmelee to FightCore on every jab, tilt, smash, dash attack and aerial. They agree on
-  IASA for 289 of 319. 8 of the other 30 are jabs, where libmelee counts the window for the next jab
-  instead, so jabs have no IASA saved for now. The other 22 need checking in Training Mode. None of
-  those 22 are Marth's.
+- I compared libmelee to FightCore on every jab, tilt, smash, dash attack and aerial, 338 in all.
+  - 289 agree on IASA.
+  - 8 are jabs that differ, because libmelee counts the window for the next jab. Jabs have no IASA
+    saved for now.
+  - 22 others differ. In 17 of them libmelee has no IASA, and the animation it gives ends early,
+    usually 1 frame before the IASA in FightCore. Four of Roy's moves are like this. None are Marth's.
+  - 19 aren't in libmelee, mostly dash attacks and G&W moves. Those would only show a count until we
+    add them.
 
 ## Limits
 

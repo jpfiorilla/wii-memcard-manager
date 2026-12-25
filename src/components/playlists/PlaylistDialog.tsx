@@ -10,6 +10,8 @@ type PlaylistDialogProps = {
   open: boolean;
   /** Editing an existing playlist; null makes a new one. */
   editing: CustomPlaylist | null;
+  /** A new hand-picked one that starts with these scenarios. */
+  first?: string[];
   view: PlaylistView;
   onClose: () => void;
   onSave: (p: Omit<CustomPlaylist, "id"> & { id?: string }) => Promise<boolean>;
@@ -27,7 +29,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete }: PlaylistDialogProps) {
+export function PlaylistDialog({ open, editing, first, view, onClose, onSave, onDelete }: PlaylistDialogProps) {
   const [name, setName] = useState("");
   const [matchups, setMatchups] = useState<number[]>([]);
   const [order, setOrder] = useState<CustomPlaylist["order"]>("newest");
@@ -55,8 +57,8 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
       .reduce((n, p) => n + p.available, 0);
   }, [view, matchups]);
 
-  /** Hand-picked (by an AI app): only its name can change here, the scenarios stay as they are. */
-  const handPicked = editing?.scenarios;
+  /** Hand-picked: only its name can change here, the scenarios stay as they are. */
+  const handPicked = editing ? editing.scenarios : first;
   const n = Number(count);
   const countValid = Number.isInteger(n) && n >= 1 && n <= view.cap;
   const onCard = Math.min(available, countValid ? n : view.cap);
@@ -80,16 +82,12 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
       <DialogTitle id="playlist-dialog-title">{editing ? "Edit playlist" : "New playlist"}</DialogTitle>
       <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: "20px" }}>
         <Field label="Name">
-          <TextField fullWidth value={name} onChange={(e) => setName(e.target.value)} autoFocus inputProps={{ maxLength: 40, "aria-label": "Name" }} placeholder="Spacies" />
+          <TextField fullWidth value={name} onChange={(e) => setName(e.target.value)} autoFocus inputProps={{ maxLength: 40, "aria-label": "Name" }} placeholder={handPicked ? "Edgeguards" : "Spacies"} />
         </Field>
 
-        {handPicked ? (
-          <Typography color="text.secondary">
-            {handPicked.length} hand-picked scenario{handPicked.length === 1 ? "" : "s"}
-          </Typography>
-        ) : (
+        {!handPicked && (
           <>
-            <Field label="Opponents">
+            <Field label="Matchups">
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 {choices.map((ckind) => {
                   const isOn = matchups.includes(ckind);
@@ -131,7 +129,7 @@ export function PlaylistDialog({ open, editing, view, onClose, onSave, onDelete 
             </Box>
 
             <Typography color="text.secondary">
-              {matchups.length === 0 ? "Any opponent: " : ""}
+              {matchups.length === 0 ? "Any matchup: " : ""}
               {available} scenario{available === 1 ? "" : "s"}
               {available > onCard ? `, ${order === "shuffle" ? "a random" : "the newest"} ${onCard} on the card` : available > 0 ? ", all on the card" : ""}
             </Typography>

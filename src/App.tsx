@@ -14,6 +14,7 @@ import { PlaylistBar } from "@/components/playlists/PlaylistBar";
 import { CardScreen } from "@/components/playlists/CardScreen";
 import { RecordingsFolderSection } from "@/components/memcard/RecordingsFolderSection";
 import { PlaylistDialog } from "@/components/playlists/PlaylistDialog";
+import { useHotkeys } from "@/hotkeys";
 import { RADIUS } from "@/theme/tokens";
 import type { CustomPlaylist } from "@/components/playlists/types";
 
@@ -26,9 +27,10 @@ export default function App() {
   const batch = useSavestateBatch();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [fromReplaysOpen, setFromReplaysOpen] = useState(false);
-  const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null }>({ open: false, editing: null });
+  const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null; first?: string[] }>({ open: false, editing: null });
 
   const view = playlists.view;
+  useHotkeys({ settings: { down: () => setSettingsOpen(true) } });
   const openEdit = async (id: string) => {
     const s = await window.memcard.getUserSettings();
     const p = s.customPlaylists.find((c) => c.id === id);
@@ -84,7 +86,7 @@ export default function App() {
             Where do your scenarios go?
           </Typography>
           <Typography color="text.secondary">
-            Pick the folder TM:CE&apos;s .gci files land in, like one in Google Drive. Playlists choose which of them the Wii gets.
+            Pick the folder where .gci files from TM:CE land, like one in Google Drive. Playlists choose which of them the Wii gets.
           </Typography>
           <Button variant="contained" startIcon={<FolderOpenIcon />} onClick={() => void pickFolder()}>
             Choose folder
@@ -103,7 +105,10 @@ export default function App() {
             undoName={playlists.undoName}
             onRename={playlists.rename}
             onUndo={playlists.undoTrash}
-            onDelete={(path, name) => void playlists.trash(path, name)}
+            onDelete={(recordings) => void playlists.trash(recordings)}
+            onSetInPlaylist={(id, recordings, isIn) => void playlists.setInPlaylist(id, recordings, isIn)}
+            onSetOpponentTag={(recordings, tag) => window.memcard.setOpponentTag(recordings.map((r) => r.id), tag)}
+            onNewPlaylist={(recordings) => setDialog({ open: true, editing: null, first: recordings.map((r) => r.id) })}
           />
         </>
       )}
@@ -112,11 +117,13 @@ export default function App() {
         <PlaylistDialog
           open={dialog.open}
           editing={dialog.editing}
+          first={dialog.first}
           view={view}
           onClose={() => setDialog((d) => ({ ...d, open: false }))}
           onSave={async (p) => {
             const saved = await playlists.save(p);
-            if (saved && !p.id) await playlists.select(saved.id);
+            // Starting one from scenarios doesn't change what's on the card.
+            if (saved && !p.id && !dialog.first) await playlists.select(saved.id);
             return Boolean(saved);
           }}
           onDelete={playlists.remove}

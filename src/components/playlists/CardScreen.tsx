@@ -1,76 +1,80 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Box } from "@mui/material";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
+import { OpponentDialog } from "./OpponentDialog";
 import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
+import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
+import { useHotkeys } from "@/hotkeys";
 import type { CardRecording } from "@/vite-env";
+import { NOTHING, clicked, onCard, only } from "./selection";
 import type { PlaylistView } from "./types";
-
-const isBusy = (target: EventTarget | null) =>
-  target instanceof Element && Boolean(target.closest('input, textarea, [contenteditable="true"], [role="dialog"], [role="menu"]'));
 
 type CardScreenProps = {
   view: PlaylistView;
   undoName: string | null;
-  /** Both resolve to where the file is now, or null if it didn't work. */
+  /** Resolves to where the file is now, or null if it didn't work. */
   onRename: (path: string, name: string) => Promise<string | null>;
-  onUndo: () => Promise<string | null>;
-  onDelete: (path: string, name: string) => void;
+  onUndo: () => Promise<string[]>;
+  onDelete: (recordings: CardRecording[]) => void;
+  onSetInPlaylist: (id: string, recordings: CardRecording[], isIn: boolean) => void;
+  /** A new playlist with these in it. */
+  onNewPlaylist: (recordings: CardRecording[]) => void;
+  onSetOpponentTag: (recordings: CardRecording[], tag: string) => Promise<void>;
 };
 
 /** One savestate playing big beside everything on the card. */
-export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardScreenProps) {
-  const [picked, setPicked] = useState<string | null>(null);
+export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetInPlaylist, onNewPlaylist, onSetOpponentTag }: CardScreenProps) {
+  const [picked, setPicked] = useState(NOTHING);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
+  const [asking, setAsking] = useState<CardRecording[] | null>(null);
   const card = view.card;
-  const at = Math.max(0, card.findIndex((r) => r.path === picked));
+  const paths = card.map((r) => r.path);
+  const selection = onCard(picked, paths);
+  const at = Math.max(0, paths.indexOf(selection.lead ?? ""));
   const selected = card[at] ?? null;
+  const chosen = card.filter((r) => r === selected || selection.others.includes(r.path));
   // The list can change under the pointer: a new playlist, or one deleted on the Wii.
   const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
 
   const select = (path: string | null) => {
-    setPicked(path);
+    setPicked(only(path));
     setHovered(null);
   };
-  const move = (by: 1 | -1) => card.length && select(card[(at + by + card.length) % card.length].path);
-  /** Deleting the one in the player moves on to the next; deleting any other leaves the player alone. */
-  const remove = (recording: CardRecording | null) => {
-    if (!recording) return;
-    const stays = recording.path === selected?.path ? (card[at + 1] ?? card[at - 1]) : selected;
+  const move = (by: 1 | -1) => {
+    if (card.length) select(card[(at + by + card.length) % card.length].path);
+  };
+  const { start: startMoving, stop: stopMoving } = useHoldToRepeat(move);
+  /** Deleting the one in the player moves on to the next that's left; deleting any other leaves the player alone. */
+  const remove = (recordings: CardRecording[]) => {
+    if (!recordings.length) return;
+    const isLeft = (r: CardRecording) => !recordings.includes(r);
+    const stays = card.slice(at).find(isLeft) ?? card.slice(0, at).findLast(isLeft);
     select(stays?.path ?? null);
-    onDelete(recording.path, recording.name);
+    onDelete(recordings);
   };
   const openMenu = (recording: CardRecording, e: React.MouseEvent) => {
     e.preventDefault();
     setHovered(null);
-    setMenu({ recording, x: e.clientX, y: e.clientY });
+    // On one of the selected, it's about all of them.
+    setMenu({ recordings: chosen.includes(recording) ? chosen : [recording], x: e.clientX, y: e.clientY });
   };
   const rename = async (name: string) => {
     if (!selected) return;
     const from = selected.path;
-    setPicked(from);
     const to = await onRename(from, name);
-    if (to) setPicked((now) => (now === from ? to : now));
+    if (to) setPicked((now) => (now.lead === from || now.lead === null ? { ...now, lead: to, anchor: to } : now));
   };
   const undo = async () => {
-    const path = await onUndo();
-    if (path) select(path);
+    const [first, ...others] = await onUndo();
+    if (first) setPicked({ lead: first, anchor: first, others });
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (isBusy(e.target) || document.querySelector('[role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-        e.preventDefault();
-        move(e.key === "ArrowUp" ? -1 : 1);
-      } else if ((e.key === "Backspace" || e.key === "Delete") && !e.repeat) {
-        e.preventDefault();
-        remove(selected);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  useHotkeys({
+    previous: { down: () => startMoving(-1), up: stopMoving },
+    next: { down: () => startMoving(1), up: stopMoving },
+    delete: { down: () => remove(chosen) },
   });
 
   return (
@@ -80,12 +84,34 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete }: CardS
         isPaused={hoveredPath !== null}
         undoName={undoName}
         onRename={(name) => void rename(name)}
-        onDelete={() => remove(selected)}
+        deletes={chosen.length}
+        onDelete={() => remove(chosen)}
         onMenu={openMenu}
         onUndo={() => void undo()}
       />
-      <CardList view={view} selected={selected} hoveredPath={hoveredPath} onHover={setHovered} onSelect={select} menuPath={menu?.recording.path ?? null} onMenu={openMenu} />
-      <RecordingMenu target={menu} onClose={() => setMenu(null)} onDelete={remove} />
+      <CardList
+        view={view}
+        selected={selected}
+        chosen={chosen}
+        hoveredPath={hoveredPath}
+        onHover={setHovered}
+        onSelect={(path, keys) => {
+          setPicked(clicked(selection, path, keys, paths));
+          setHovered(null);
+        }}
+        menuPaths={menu?.recordings.map((r) => r.path) ?? []}
+        onMenu={openMenu}
+      />
+      <RecordingMenu
+        target={menu}
+        playlists={view.playlists}
+        onClose={() => setMenu(null)}
+        onDelete={remove}
+        onSetInPlaylist={onSetInPlaylist}
+        onNewPlaylist={onNewPlaylist}
+        onWho={setAsking}
+      />
+      {asking && <OpponentDialog recordings={asking} onClose={() => setAsking(null)} onSave={(tag) => onSetOpponentTag(asking, tag)} />}
     </Box>
   );
 }

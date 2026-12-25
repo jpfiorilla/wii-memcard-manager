@@ -107,6 +107,11 @@ export const theme = createTheme({
         },
       },
     },
+    MuiAutocomplete: {
+      styleOverrides: {
+        paper: { marginTop: 6, backgroundColor: RAISED, backgroundImage: "none", borderRadius: RADIUS.control, boxShadow: `0 0 0 1px ${LINE}, 0 12px 32px #05010d` },
+      },
+    },
     MuiLinearProgress: { styleOverrides: { root: { borderRadius: 2, backgroundColor: LINE } } },
     MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS.control } } },
   },

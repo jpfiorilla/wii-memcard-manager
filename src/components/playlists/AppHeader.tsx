@@ -2,6 +2,7 @@ import { Box, ButtonBase, Switch, Tooltip, Typography } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { BusySpinner } from "./BusySpinner";
+import { Tip } from "@/components/controls/Tip";
 import { DpadDown } from "@/components/controls/DpadDown";
 import { CONTROL, FOCUS, HOVER, RADIUS, SIZE } from "@/theme/tokens";
 
@@ -58,11 +59,11 @@ export function AppHeader({ savestates, onSavestatesChange, onOpenSettings, onFr
           </ButtonBase>
         </Tooltip>
       )}
-      <Tooltip title="Settings">
+      <Tip lines={[{ label: "Settings", hotkeys: ["settings"] }]}>
         <ButtonBase aria-label="Settings" onClick={onOpenSettings} sx={{ ...quiet, width: CONTROL, mr: "-10px" }}>
           <SettingsOutlinedIcon sx={{ fontSize: 20 }} />
         </ButtonBase>
-      </Tooltip>
+      </Tip>
     </Box>
   );
 }

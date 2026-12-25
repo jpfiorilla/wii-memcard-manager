@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Box, ButtonBase, Tooltip } from "@mui/material";
+import { Box, ButtonBase } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PauseIcon from "@mui/icons-material/Pause";
@@ -7,6 +7,8 @@ import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
 import { FOCUS, PINK, PINK_TEXT, RADIUS, SIZE, picked } from "@/theme/tokens";
+import { Tip } from "@/components/controls/Tip";
+import { useHotkeys, type HotkeyId } from "@/hotkeys";
 import { Controller } from "./Controller";
 import { STAGES, type StageShape } from "./stages";
 import { useHoldToRepeat } from "./useHoldToRepeat";
@@ -116,6 +118,9 @@ function useLoop(count: number, isPaused: boolean, holdStartMs: number) {
   return [frame, seek] as const;
 }
 
+/** Three seconds of clip a second while an arrow is held. */
+const everySkip = () => 333;
+
 function useAspect() {
   const ref = useRef<HTMLDivElement>(null);
   const [aspect, setAspect] = useState(DEFAULT_ASPECT);
@@ -142,9 +147,6 @@ function Progress({ done }: { done: number }) {
     </Box>
   );
 }
-
-/** Which way a key steps. The same as YouTube's, plus the arrows. */
-const STEP_KEYS: Record<string, 1 | -1 | undefined> = { ArrowLeft: -1, ",": -1, ArrowRight: 1, ".": 1 };
 
 /** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. */
 function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; onSeek: (frame: number) => void; onHold: (isHolding: boolean) => void }) {
@@ -193,7 +195,10 @@ function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; on
 
 type StageButtonProps = {
   label: string;
-  hint?: string;
+  /** What the tooltip says it does, when that changes. */
+  does?: string;
+  hotkey: HotkeyId;
+  note?: string;
   track: string;
   isOn?: boolean;
   isUnavailable?: boolean;
@@ -205,9 +210,9 @@ type StageButtonProps = {
   children: React.ReactNode;
 };
 
-function StageButton({ label, hint, track, isOn, isUnavailable, onClick, onHold, onStep, children }: StageButtonProps) {
+function StageButton({ label, does = label, hotkey, note, track, isOn, isUnavailable, onClick, onHold, onStep, children }: StageButtonProps) {
   return (
-    <Tooltip describeChild title={hint ?? label}>
+    <Tip placement="top" lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }]} note={note}>
       <ButtonBase
         aria-label={label}
         aria-pressed={isOn}
@@ -220,7 +225,7 @@ function StageButton({ label, hint, track, isOn, isUnavailable, onClick, onHold,
       >
         {children}
       </ButtonBase>
-    </Tooltip>
+    </Tip>
   );
 }
 
@@ -242,13 +247,13 @@ function HitboxIcon() {
 /** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
 const PERCENT_WIDTH = 120;
 
-function Percent({ ckind, value, color }: { ckind: number; value: number; color: string }) {
+function Percent({ ckind, costume, value, color }: { ckind: number; costume: number; value: number; color: string }) {
   return (
     <Box
       data-testid="percent"
       sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
     >
-      <CharacterIcon ckind={ckind} size={26} />
+      <CharacterIcon ckind={ckind} costume={costume} size={26} />
       <span>{value}%</span>
     </Box>
   );
@@ -316,22 +321,19 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
     seek(at + by);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
-  useEffect(() => {
-    if (isStill || !isLoop) return;
-    const onKey = (e: KeyboardEvent) => {
-      const by = STEP_KEYS[e.key];
-      if (!by || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role="dialog"], [role="menu"]')) return;
-      if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return;
-      e.preventDefault();
-      if (!e.repeat) startStepping(by);
-    };
-    const onKeyUp = (e: KeyboardEvent) => STEP_KEYS[e.key] && stopStepping();
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKeyUp);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKeyUp);
-    };
+  const skip = (by: 1 | -1) => seek(at + by * FPS);
+  const { start: startSkipping, stop: stopSkipping } = useHoldToRepeat(skip, everySkip);
+  const canPlay = !isStill && isLoop;
+  useHotkeys({
+    ...(canPlay && {
+      playPause: { down: () => setIsHeld((held) => !held) },
+      frameBack: { down: () => startStepping(-1), up: stopStepping },
+      frameForward: { down: () => startStepping(1), up: stopStepping },
+      secondBack: { down: () => startSkipping(-1), up: stopSkipping },
+      secondForward: { down: () => startSkipping(1), up: stopSkipping },
+    }),
+    ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
+    ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
   });
 
   return (
@@ -388,27 +390,39 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
       )}
       {!isStill && (
         <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}>
-          <Percent ckind={scene.hmn} value={frame.percents[0]} color={PINK_TEXT} />
+          <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} />
           {isLoop && (
             <>
-              <StageButton label="Back one frame" hint="Back one frame (, or left arrow). Hold to keep going." track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
+              <StageButton label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
                 <ChevronLeftIcon />
               </StageButton>
-              <StageButton label="Forward one frame" hint="Forward one frame (. or right arrow). Hold to keep going." track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
+              <StageButton label="Frame advance" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
                 <ChevronRightIcon />
               </StageButton>
               <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
-                <Scrubber at={at} count={scene.frames.length} onSeek={seek} onHold={setIsScrubbing} />
+                <Tip
+                  placement="top"
+                  isHidden={isScrubbing}
+                  lines={[
+                    { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
+                    { label: "Back or forward 1 second", hotkeys: ["secondBack", "secondForward"] },
+                  ]}
+                >
+                  <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
+                    <Scrubber at={at} count={scene.frames.length} onSeek={seek} onHold={setIsScrubbing} />
+                  </Box>
+                </Tip>
               </Box>
             </>
           )}
           {!isLoop && <Box sx={{ flex: 1 }} />}
-          <StageButton label="Show hitboxes" hint={showsHitboxes ? "Hide hitboxes" : "Show hitboxes (not projectiles)"} track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
+          <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
             <HitboxIcon />
           </StageButton>
           <StageButton
             label="Show controller inputs"
-            hint={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
+            does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
+            hotkey="inputs"
             track="Toggle controller inputs"
             isOn={showsInputs && hasInputs}
             isUnavailable={!hasInputs}
@@ -416,7 +430,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           >
             <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
           </StageButton>
-          <Percent ckind={scene.cpu} value={frame.percents[1]} color={THEM} />
+          <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} />
         </Box>
       )}
       {isLoop && isStill && (

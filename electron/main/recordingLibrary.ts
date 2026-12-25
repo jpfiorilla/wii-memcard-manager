@@ -10,7 +10,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import { dentryGameCodeString, filenameString } from './gcmemcard/dentry'
 import { parseGciFile } from './gcmemcard/gci'
-import { ckindName, decodeTmceExportHeader, opponentOf } from './gcmemcard/tmceExportHeader'
+import { ckindName, decodeTmceExportHeader, opponentSide } from './gcmemcard/tmceExportHeader'
 import { readSavestate, type FighterPose } from './preview/readSavestate'
 import type { Recording, StartPose } from './playlists'
 
@@ -25,6 +25,8 @@ type Indexed = {
   tmName?: string
   /** Missing in indexes written before AI apps could ask about them. */
   about?: { stage: number; date: string | null; hmn: StartPose | null; cpu: StartPose | null } | null
+  /** The colors they're in; missing in indexes written before they were kept. */
+  costumes?: { hmn: number; cpu: number }
 }
 
 export type GameSave = { path: string; mtimeMs: number; saveName: string }
@@ -107,7 +109,7 @@ function readAbout(buf: Buffer): Indexed['about'] {
 async function describe(file: string, mtimeMs: number): Promise<Indexed> {
   const buf = await fs.readFile(file)
   const parsed = parseGciFile(buf)
-  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null, tmName: '', about: null }
+  if (!parsed.ok) return { mtimeMs, gameCode: null, saveName: '', hmn: null, cpu: null, tmName: '', about: null, costumes: { hmn: 0, cpu: 0 } }
   const h = decodeTmceExportHeader(buf)
   return {
     mtimeMs,
@@ -117,12 +119,13 @@ async function describe(file: string, mtimeMs: number): Promise<Indexed> {
     cpu: h?.cpu ?? null,
     tmName: h?.name.trim() ?? '',
     about: readAbout(buf),
+    costumes: { hmn: h?.hmnCostume ?? 0, cpu: h?.cpuCostume ?? 0 },
   }
 }
 
 export async function scanLibrary(
   root: string,
-  opts: { includeArchive: boolean; mainCharacter: number; gameCode: string; onStep?: (s: string) => void },
+  opts: { includeArchive: boolean; mainCharacter: number | null; gameCode: string; onStep?: (s: string) => void },
 ): Promise<Library> {
   const idx = await loadIndex()
   const found: { path: string; inArchive: boolean }[] = []
@@ -140,7 +143,7 @@ export async function scanLibrary(
       continue
     }
     let info = idx.get(f.path)
-    if (!info || info.mtimeMs !== st.mtimeMs || info.tmName === undefined || info.about === undefined) {
+    if (!info || info.mtimeMs !== st.mtimeMs || info.tmName === undefined || info.about === undefined || info.costumes === undefined) {
       opts.onStep?.(`reading ${path.basename(f.path)} (${++read} new)`)
       try {
         info = await describe(f.path, st.mtimeMs)
@@ -160,21 +163,20 @@ export async function scanLibrary(
       archiveCount++
       if (!opts.includeArchive) continue
     }
-    const opponent =
-      info.hmn === null || info.cpu === null
-        ? null
-        : opponentOf({ hmn: info.hmn, cpu: info.cpu }, opts.mainCharacter)
-    const { hmn, cpu } = info.about ?? {}
-    const isCpuYou = info.cpu === opts.mainCharacter && info.hmn !== opts.mainCharacter
+    const { hmn, cpu, costumes, about } = info
+    const side = hmn === null || cpu === null ? null : opponentSide({ hmn, cpu }, opts.mainCharacter)
+    const you = about?.[side === 'hmn' ? 'cpu' : 'hmn']
+    const them = about?.[side === 'hmn' ? 'hmn' : 'cpu']
     recordings.push({
       id: info.saveName,
       path: f.path,
       name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''),
       mtimeMs: st.mtimeMs,
-      opponent,
-      stage: info.about?.stage ?? null,
-      date: info.about?.date ?? null,
-      start: hmn && cpu ? (isCpuYou ? { you: cpu, them: hmn } : { you: hmn, them: cpu }) : null,
+      opponent: side && info[side],
+      opponentCostume: side ? costumes?.[side] : undefined,
+      stage: about?.stage ?? null,
+      date: about?.date ?? null,
+      start: you && them ? { you, them } : null,
     })
   }
 

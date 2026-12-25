@@ -23,6 +23,9 @@ export type Scene = {
   stage: number
   hmn: number
   cpu: number
+  /** The colors they're in (0 = default). */
+  hmnCostume: number
+  cpuCostume: number
   outlines: string[]
   /** One frame = a still. 60 per second otherwise. */
   frames: SceneFrame[]
@@ -59,7 +62,7 @@ function rotation(anim: string, pose: FighterPose, facing: number, prev: Fighter
 }
 
 export async function buildScene(
-  base: { stage: number; hmn: number; cpu: number },
+  base: Pick<Scene, 'stage' | 'hmn' | 'cpu' | 'hmnCostume' | 'cpuCostume'>,
   frames: MotionFrame[],
   art: Pick<ArtStore, 'load'>,
   inputs: Inputs | null = null,

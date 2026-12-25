@@ -12,11 +12,14 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
 import { readLedger } from './ledger'
+import { knownTags, learnTagsFrom, tagFolders } from './scenarioPlayers'
 import { makeSavestates } from './savestates'
 import { planBatch } from './replayBatch'
 import type { Config } from './config'
 
 export type BatchSetup = { base: string; sub: string; includeSubfolders: boolean }
+/** `tag`: yours in brackets, kept in clipper.json. */
+export type BatchSetupWithTag = BatchSetup & { tag: string }
 
 export type FolderNode = {
   /** Path relative to the base folder; '' is the base itself. */
@@ -223,12 +226,20 @@ async function run({ folder, gciFolder, todo, config, redo }: RunParams) {
   console.log(`[savestates] done: ${state.made.length} made, ${state.skipped.length} skipped`)
 }
 
-export function registerBatchSavestatesIpc(getConfig: () => Config | null) {
-  ipcMain.handle('savestates:getSetup', () => readSetup(getConfig()))
-  ipcMain.handle('savestates:setBase', (_e, base: string): BatchSetup => {
+export function registerBatchSavestatesIpc(getConfig: () => Config | null, setTag: (tag: string) => void) {
+  const withTag = (s: BatchSetup): BatchSetupWithTag => ({ ...s, tag: getConfig()?.me.tag ?? '' })
+  ipcMain.handle('savestates:getSetup', () => withTag(readSetup(getConfig())))
+  ipcMain.handle('savestates:knownTags', () => knownTags(readSetup(getConfig()).base))
+  ipcMain.handle('savestates:tagFolders', () => tagFolders())
+  ipcMain.handle('savestates:learnTags', (_e, folder: string) => during('Looking for tags in your replays', () => learnTagsFrom(folder)))
+  // So they're known before anyone asks.
+  void knownTags(readSetup(getConfig()).base)
+  ipcMain.handle('savestates:setTag', (_e, tag: string) => setTag(String(tag).trim()))
+  ipcMain.handle('savestates:setBase', (_e, base: string): BatchSetupWithTag => {
     const setup = { ...readSetup(getConfig()), base, sub: '' }
     writeSetup(setup)
-    return setup
+    void learnTagsFrom(base)
+    return withTag(setup)
   })
   ipcMain.handle('savestates:tree', (_e, base: string) => folderTree(base))
   ipcMain.handle('savestates:scan', async (_e, req: BatchRequest): Promise<BatchScan> => {

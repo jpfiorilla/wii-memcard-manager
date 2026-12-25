@@ -10,8 +10,8 @@ type PlaylistDialogProps = {
   open: boolean;
   /** Editing an existing playlist; null makes a new one. */
   editing: CustomPlaylist | null;
-  /** A new hand-picked one that starts with this scenario. */
-  first?: string;
+  /** A new hand-picked one that starts with these scenarios. */
+  first?: string[];
   view: PlaylistView;
   onClose: () => void;
   onSave: (p: Omit<CustomPlaylist, "id"> & { id?: string }) => Promise<boolean>;
@@ -58,7 +58,7 @@ export function PlaylistDialog({ open, editing, first, view, onClose, onSave, on
   }, [view, matchups]);
 
   /** Hand-picked: only its name can change here, the scenarios stay as they are. */
-  const handPicked = editing ? editing.scenarios : first ? [first] : undefined;
+  const handPicked = editing ? editing.scenarios : first;
   const n = Number(count);
   const countValid = Number.isInteger(n) && n >= 1 && n <= view.cap;
   const onCard = Math.min(available, countValid ? n : view.cap);

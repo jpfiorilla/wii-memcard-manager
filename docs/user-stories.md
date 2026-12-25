@@ -176,4 +176,5 @@ that changes, but they know who it is.
 **They want:** That person's tag on everything against them.
 **Worked when:** They right-click one scenario, pick "Who is this?", start typing, and the tag is suggested
 because they've met in bracket. Every scenario with that code now has it.
-**Watch out for:** Scenarios with no code can only be named one at a time.
+**Watch out for:** Scenarios with no code can't be found by themselves, so they select them all (Shift or
+Command click) and name them in one go.

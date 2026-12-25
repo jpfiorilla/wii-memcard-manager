@@ -1,23 +1,30 @@
 import { useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Tooltip, Typography } from "@mui/material";
 import { TagField } from "@/components/controls/TagField";
-import type { CardRecording } from "@/vite-env";
+import type { CardRecording, PlayerNames } from "@/vite-env";
 
 type OpponentDialogProps = {
-  recording: CardRecording;
+  recordings: CardRecording[];
   onClose: () => void;
   onSave: (tag: string) => Promise<void>;
 };
 
-/** Says whose tag goes with the opponent in a scenario, and with their connect code everywhere else. */
-export function OpponentDialog({ recording, onClose, onSave }: OpponentDialogProps) {
-  const opponent = recording.against;
-  const [tag, setTag] = useState(opponent?.tag ?? "");
+/** What the scenarios say about it, without repeats. */
+const said = (recordings: CardRecording[], what: keyof PlayerNames) => [...new Set(recordings.flatMap((r) => r.against?.[what] ?? []))];
+
+/** Says whose tag goes with the opponent in the scenarios, and with their connect codes everywhere else. */
+export function OpponentDialog({ recordings, onClose, onSave }: OpponentDialogProps) {
+  const tags = said(recordings, "tag");
+  const isMixed = tags.length > 1 || (tags.length === 1 && recordings.some((r) => !r.against?.tag));
+  const [tag, setTag] = useState(isMixed ? "" : (tags[0] ?? ""));
+  const codes = said(recordings, "code");
   const clues = [
-    { label: "Connect code", value: opponent?.code },
-    { label: "In-game tag", value: opponent?.nametag },
-    { label: "Slippi username", value: opponent?.username },
-  ].filter((c) => c.value);
+    { label: codes.length > 1 ? "Connect codes" : "Connect code", values: codes },
+    { label: "In-game tag", values: said(recordings, "nametag") },
+    { label: "Slippi username", values: said(recordings, "username") },
+    { label: "Tags now", values: isMixed ? tags : [] },
+  ].filter((c) => c.values.length);
+  const uncoded = recordings.filter((r) => !r.against?.code).length;
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="opponent-dialog-title">
@@ -28,13 +35,19 @@ export function OpponentDialog({ recording, onClose, onSave }: OpponentDialogPro
           void onSave(tag.trim()).then(onClose);
         }}
       >
-        <DialogTitle id="opponent-dialog-title">Who is this?</DialogTitle>
+        <DialogTitle id="opponent-dialog-title">Who is this?
+          {recordings.length > 1 && (
+            <Typography component="span" color="text.secondary" sx={{ ml: "8px" }}>
+              {recordings.length} scenarios
+            </Typography>
+          )}
+        </DialogTitle>
         <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           {clues.map((c) => (
             <Box key={c.label} sx={{ display: "flex", justifyContent: "space-between", gap: "16px" }}>
               <span>{c.label}</span>
-              <Typography component="span" color="text.secondary" noWrap>
-                {c.value}
+              <Typography component="span" color="text.secondary" noWrap title={c.values.join(", ")}>
+                {c.values.join(", ")}
               </Typography>
             </Box>
           ))}
@@ -42,7 +55,13 @@ export function OpponentDialog({ recording, onClose, onSave }: OpponentDialogPro
             <Tooltip
               describeChild
               placement="top-start"
-              title={opponent?.code ? "Goes with their connect code, so it names them in every scenario against them." : "This scenario has no connect code, so it only names them here."}
+              title={
+                uncoded === 0
+                  ? "Goes with their connect code, so it names them in every scenario against them."
+                  : codes.length === 0
+                    ? "There's no connect code to go by, so this only names them here."
+                    : "Goes with their connect code, so it names them in every scenario against them. Ones without a code are only named here."
+              }
             >
               <span>Tag</span>
             </Tooltip>
@@ -51,7 +70,7 @@ export function OpponentDialog({ recording, onClose, onSave }: OpponentDialogPro
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="contained">
+          <Button type="submit" variant="contained" disabled={isMixed && !tag.trim()}>
             Save
           </Button>
         </DialogActions>

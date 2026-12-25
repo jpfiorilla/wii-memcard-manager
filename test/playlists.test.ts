@@ -8,7 +8,7 @@ import {
   playlistShuffles,
   resolvePlaylistId,
   sanitizeCustomPlaylist,
-  withScenario,
+  withScenarios,
   selectRecordings,
   summarizePlaylists,
   type CustomPlaylist,
@@ -115,12 +115,12 @@ describe('hand-picked playlists', () => {
   })
 
   it('put a new one first, and never twice', () => {
-    expect(withScenario(picks(['id1', 'id2']), 'id2', true).scenarios).toEqual(['id2', 'id1'])
-    expect(withScenario(picks(['id1', 'id2']), 'id1', false).scenarios).toEqual(['id2'])
+    expect(withScenarios(picks(['id1', 'id2']), ['id2'], true).scenarios).toEqual(['id2', 'id1'])
+    expect(withScenarios(picks(['id1', 'id2']), ['id1'], false).scenarios).toEqual(['id2'])
   })
 
   it('stay hand-picked when the last one is taken out', () => {
-    const emptied = sanitizeCustomPlaylist(withScenario(picks(['id1']), 'id1', false))!
+    const emptied = sanitizeCustomPlaylist(withScenarios(picks(['id1']), ['id1'], false))!
     expect(selectRecordings(recs, emptied.id, [emptied], 25, 1)).toEqual([])
   })
 

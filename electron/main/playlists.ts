@@ -96,10 +96,10 @@ function handPicked(recs: Recording[], ids: string[]): Recording[] {
   return ids.flatMap((id) => byId.get(id) ?? [])
 }
 
-/** Adds or takes out one scenario. New ones go first, so what you just added is always on the card. */
-export function withScenario(p: CustomPlaylist, scenario: string, isIn: boolean): CustomPlaylist {
-  const others = (p.scenarios ?? []).filter((id) => id !== scenario)
-  return { ...p, scenarios: isIn ? [scenario, ...others] : others }
+/** Adds or takes out scenarios. New ones go first, so what you just added is always on the card. */
+export function withScenarios(p: CustomPlaylist, scenarios: string[], isIn: boolean): CustomPlaylist {
+  const others = (p.scenarios ?? []).filter((id) => !scenarios.includes(id))
+  return { ...p, scenarios: isIn ? [...scenarios, ...others] : others }
 }
 
 function latestOfEach(sorted: Recording[]): Recording[] {

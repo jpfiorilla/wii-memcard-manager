@@ -8,8 +8,8 @@ const FOLDER_REFRESH_DEBOUNCE_MS = 1000;
 export function usePlaylists() {
   const { enqueueSnackbar } = useSnackbar();
   const [view, setView] = useState<PlaylistView | null>(null);
-  /** Deleted since the window opened, oldest first. */
-  const [deleted, setDeleted] = useState<{ path: string; name: string }[]>([]);
+  /** Deleted since the window opened, oldest first; what was deleted together comes back together. */
+  const [deleted, setDeleted] = useState<{ path: string; name: string }[][]>([]);
   const seq = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -56,10 +56,10 @@ export function usePlaylists() {
     [enqueueSnackbar],
   );
 
-  /** Puts a scenario in a hand-picked playlist or takes it out. */
+  /** Puts scenarios in a hand-picked playlist or takes them out. */
   const setInPlaylist = useCallback(
-    async (id: string, recording: CardRecording, isIn: boolean) => {
-      const r = await window.memcard.setInPlaylist(id, recording.id, isIn);
+    async (id: string, recordings: CardRecording[], isIn: boolean) => {
+      const r = await window.memcard.setInPlaylist(id, recordings.map((r) => r.id), isIn);
       if (!r.ok) enqueueSnackbar(r.error, { variant: "error" });
     },
     [enqueueSnackbar],
@@ -69,29 +69,35 @@ export function usePlaylists() {
     await window.memcard.deletePlaylist(id);
   }, []);
 
-  /** Deletes a recording (to the Trash); it drops off the card right away and the next one moves up. */
+  /** Deletes recordings (to the Trash); they drop off the card right away and the next ones move up. */
   const trash = useCallback(
-    async (filePath: string, name: string) => {
-      setView((v) => (v ? { ...v, card: v.card.filter((r) => r.path !== filePath) } : v));
-      const r = await window.memcard.trashRecording(filePath);
-      if (r.ok) setDeleted((d) => [...d, { path: filePath, name }]);
-      else {
-        enqueueSnackbar(`Could not delete ${name}: ${r.error}`, { variant: "error" });
-        void refresh();
+    async (recordings: CardRecording[]) => {
+      const paths = recordings.map((r) => r.path);
+      setView((v) => (v ? { ...v, card: v.card.filter((r) => !paths.includes(r.path)) } : v));
+      const gone: { path: string; name: string }[] = [];
+      for (const { path, name } of recordings) {
+        const r = await window.memcard.trashRecording(path);
+        if (r.ok) gone.push({ path, name });
+        else enqueueSnackbar(`Could not delete ${name}: ${r.error}`, { variant: "error" });
       }
+      if (gone.length) setDeleted((d) => [...d, gone]);
+      if (gone.length < recordings.length) void refresh();
     },
     [enqueueSnackbar, refresh],
   );
 
-  /** Puts back the last deleted recording. Resolves to its path. */
+  /** Puts back what was deleted last. Resolves to where it is now. */
   const undoTrash = useCallback(async () => {
     const last = deleted.at(-1);
-    if (!last) return null;
+    if (!last) return [];
     setDeleted((d) => d.filter((x) => x !== last));
-    const r = await window.memcard.undoTrash(last.path);
-    if (r.ok) return r.path;
-    enqueueSnackbar(`Could not bring back ${last.name}: ${r.error}`, { variant: "error" });
-    return null;
+    const paths: string[] = [];
+    for (const { path, name } of last) {
+      const r = await window.memcard.undoTrash(path);
+      if (r.ok) paths.push(r.path);
+      else enqueueSnackbar(`Could not bring back ${name}: ${r.error}`, { variant: "error" });
+    }
+    return paths;
   }, [deleted, enqueueSnackbar]);
 
   /** Renames a recording here and in TM:CE's list. Resolves to its path, which follows the name. */
@@ -117,5 +123,8 @@ export function usePlaylists() {
     await window.memcard.mergeUserSettings({ includeArchive });
   }, []);
 
-  return { view, refresh, select, save, setInPlaylist, remove, trash, undoTrash, undoName: deleted.at(-1)?.name ?? null, rename, setIncludeArchive };
+  const last = deleted.at(-1);
+  const undoName = !last ? null : last.length === 1 ? last[0].name : `${last.length} scenarios`;
+
+  return { view, refresh, select, save, setInPlaylist, remove, trash, undoTrash, undoName, rename, setIncludeArchive };
 }

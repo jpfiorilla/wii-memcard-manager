@@ -1,13 +1,14 @@
 import { Box, Divider, ListSubheader, Menu, MenuItem } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
+import RemoveIcon from "@mui/icons-material/Remove";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import { Keycaps } from "@/components/controls/Tip";
 import type { CardRecording, PlaylistSummary } from "@/vite-env";
 
 export type MenuTarget = {
-  recording: CardRecording;
+  recordings: CardRecording[];
   x: number;
   y: number;
 };
@@ -17,18 +18,20 @@ type RecordingMenuProps = {
   target: MenuTarget | null;
   playlists: PlaylistSummary[];
   onClose: () => void;
-  onDelete: (recording: CardRecording) => void;
-  onSetInPlaylist: (id: string, recording: CardRecording, isIn: boolean) => void;
-  onNewPlaylist: (recording: CardRecording) => void;
-  onWho: (recording: CardRecording) => void;
+  onDelete: (recordings: CardRecording[]) => void;
+  onSetInPlaylist: (id: string, recordings: CardRecording[], isIn: boolean) => void;
+  onNewPlaylist: (recordings: CardRecording[]) => void;
+  onWho: (recordings: CardRecording[]) => void;
 };
 
 const icon = { width: 20, display: "grid", placeItems: "center", flex: "none" };
 
-/** Everything you can do to one scenario. */
+/** Everything you can do to the selected scenarios. */
 export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho }: RecordingMenuProps) {
   if (!target) return null;
-  const { recording } = target;
+  const { recordings } = target;
+  const many = recordings.length > 1 ? recordings.length : null;
+  const tags = new Set(recordings.map((r) => r.against?.tag));
   const pick = (action: () => void) => () => {
     onClose();
     action();
@@ -44,23 +47,25 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
         e.preventDefault();
         onClose();
       }}
-      slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 300 } }, list: { "aria-label": recording.name } }}
+      slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 300 } }, list: { "aria-label": many ? `${many} scenarios` : recordings[0].name } }}
     >
-      <ListSubheader sx={{ bgcolor: "transparent", color: "text.secondary", fontSize: 12, lineHeight: "28px", px: "12px" }}>Add to playlist</ListSubheader>
+      <ListSubheader sx={{ bgcolor: "transparent", color: "text.secondary", fontSize: 12, lineHeight: "28px", px: "12px" }}>Add {many && `${many} `}to playlist</ListSubheader>
       {playlists
         .filter((p) => p.scenarios)
         .map((p) => {
-          const isIn = p.scenarios!.includes(recording.id);
+          const count = recordings.filter((r) => p.scenarios!.includes(r.id)).length;
+          const isIn = count === recordings.length;
           return (
             <MenuItem
               key={p.id}
               role="menuitemcheckbox"
-              aria-checked={isIn}
+              aria-checked={!isIn && count ? "mixed" : isIn}
               data-track={isIn ? "Remove from playlist" : "Add to existing playlist"}
-              onClick={pick(() => onSetInPlaylist(p.id, recording, !isIn))}
+              onClick={pick(() => onSetInPlaylist(p.id, recordings, !isIn))}
             >
               <Box component="span" sx={icon}>
                 {isIn && <CheckIcon sx={{ fontSize: 20, color: "primary.light" }} />}
+                {!isIn && count > 0 && <RemoveIcon sx={{ fontSize: 20, color: "primary.light" }} />}
               </Box>
               <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
                 {p.name}
@@ -68,23 +73,23 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
             </MenuItem>
           );
         })}
-      <MenuItem data-track="Add to new playlist" onClick={pick(() => onNewPlaylist(recording))}>
+      <MenuItem data-track="Add to new playlist" onClick={pick(() => onNewPlaylist(recordings))}>
         <Box component="span" sx={icon}>
           <AddIcon sx={{ fontSize: 20 }} />
         </Box>
         New playlist…
       </MenuItem>
       <Divider />
-      <MenuItem data-track="Who is this" onClick={pick(() => onWho(recording))}>
+      <MenuItem data-track="Who is this" onClick={pick(() => onWho(recordings))}>
         <PersonOutlineIcon sx={{ fontSize: 20 }} />
         Who is this?
         <Box component="span" sx={{ ml: "auto", pl: "24px", color: "text.secondary", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {recording.against?.tag}
+          {tags.size === 1 && recordings[0].against?.tag}
         </Box>
       </MenuItem>
-      <MenuItem data-track="Right-click menu > Delete" data-track-detail={recording.name} onClick={pick(() => onDelete(recording))}>
+      <MenuItem data-track="Right-click menu > Delete" data-track-detail={many ? `${many} scenarios` : recordings[0].name} onClick={pick(() => onDelete(recordings))}>
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
-        Delete
+        Delete {many}
         <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
           <Keycaps hotkeys={["delete"]} />
         </Box>

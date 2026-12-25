@@ -137,10 +137,10 @@ export type MemcardApi = {
   savePlaylist: (
     p: Omit<CustomPlaylist, 'id'> & { id?: string },
   ) => Promise<{ ok: true; playlist: CustomPlaylist } | { ok: false; error: string }>
-  /** Puts a scenario in a hand-picked playlist or takes it out. */
-  setInPlaylist: (id: string, scenario: string, isIn: boolean) => Promise<{ ok: true } | { ok: false; error: string }>
-  /** Says who a scenario is against; '' forgets it. */
-  setOpponentTag: (scenario: string, tag: string) => Promise<void>
+  /** Puts scenarios in a hand-picked playlist or takes them out. */
+  setInPlaylist: (id: string, scenarios: string[], isIn: boolean) => Promise<{ ok: true } | { ok: false; error: string }>
+  /** Says who scenarios are against; '' forgets it. */
+  setOpponentTag: (scenarios: string[], tag: string) => Promise<void>
   deletePlaylist: (id: string) => Promise<void>
   /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. */
   trashRecording: (filePath: string) => Promise<{ ok: true } | { ok: false; error: string }>

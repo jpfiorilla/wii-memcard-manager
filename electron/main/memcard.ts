@@ -41,7 +41,7 @@ import {
   sanitizeCustomPlaylist,
   selectRecordings,
   summarizePlaylists,
-  withScenario,
+  withScenarios,
   type CustomPlaylist,
   type PlaylistSummary,
 } from './playlists'
@@ -581,11 +581,11 @@ export async function savePlaylist(raw: Partial<CustomPlaylist>): Promise<{ ok: 
   return { ok: true, playlist: p }
 }
 
-/** Puts a scenario in a hand-picked playlist or takes it out. */
-export async function setInPlaylist(id: string, scenario: string, isIn: boolean) {
+/** Puts scenarios in a hand-picked playlist or takes them out. */
+export async function setInPlaylist(id: string, scenarios: string[], isIn: boolean) {
   const p = (await readUserSettings()).customPlaylists.find((c) => c.id === id)
   if (!p?.scenarios) return { ok: false as const, error: "That playlist isn't there anymore." }
-  return savePlaylist(withScenario(p, scenario, isIn))
+  return savePlaylist(withScenarios(p, scenarios, isIn))
 }
 
 export async function deletePlaylist(id: string): Promise<void> {
@@ -705,11 +705,11 @@ export function registerMemcardIpc() {
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))
   ipcMain.handle('memcard:savePlaylist', async (_e, p: Partial<CustomPlaylist>) => savePlaylist(p))
-  ipcMain.handle('memcard:setOpponentTag', (_e, scenario: string, tag: string) => {
-    setOpponentTag(scenario, String(tag).trim())
+  ipcMain.handle('memcard:setOpponentTag', (_e, scenarios: string[], tag: string) => {
+    for (const id of scenarios) setOpponentTag(String(id), String(tag).trim())
     playlistsChanged()
   })
-  ipcMain.handle('memcard:setInPlaylist', async (_e, id: string, scenario: string, isIn: boolean) => setInPlaylist(id, scenario, isIn === true))
+  ipcMain.handle('memcard:setInPlaylist', async (_e, id: string, scenarios: string[], isIn: boolean) => setInPlaylist(id, scenarios.map(String), isIn === true))
   ipcMain.handle('memcard:deletePlaylist', async (_e, id: string) => deletePlaylist(id))
 
   ipcMain.handle('memcard:pickDirectory', async (event, defaultPath?: string | null) => {

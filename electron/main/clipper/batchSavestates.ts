@@ -12,7 +12,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
 import { readLedger } from './ledger'
-import { knownTags } from './scenarioPlayers'
+import { knownTags, learnTagsFrom, tagFolders } from './scenarioPlayers'
 import { makeSavestates } from './savestates'
 import { planBatch } from './replayBatch'
 import type { Config } from './config'
@@ -230,10 +230,15 @@ export function registerBatchSavestatesIpc(getConfig: () => Config | null, setTa
   const withTag = (s: BatchSetup): BatchSetupWithTag => ({ ...s, tag: getConfig()?.me.tag ?? '' })
   ipcMain.handle('savestates:getSetup', () => withTag(readSetup(getConfig())))
   ipcMain.handle('savestates:knownTags', () => knownTags(readSetup(getConfig()).base))
+  ipcMain.handle('savestates:tagFolders', () => tagFolders())
+  ipcMain.handle('savestates:learnTags', (_e, folder: string) => during('Looking for tags in your replays', () => learnTagsFrom(folder)))
+  // So they're known before anyone asks.
+  void knownTags(readSetup(getConfig()).base)
   ipcMain.handle('savestates:setTag', (_e, tag: string) => setTag(String(tag).trim()))
   ipcMain.handle('savestates:setBase', (_e, base: string): BatchSetupWithTag => {
     const setup = { ...readSetup(getConfig()), base, sub: '' }
     writeSetup(setup)
+    void learnTagsFrom(base)
     return withTag(setup)
   })
   ipcMain.handle('savestates:tree', (_e, base: string) => folderTree(base))

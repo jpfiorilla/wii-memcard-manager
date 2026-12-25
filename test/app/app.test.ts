@@ -115,3 +115,8 @@ it('a still has nothing to export, and says so', async () => {
   await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+e' : 'Control+e')
   await app.page.getByText('Nothing to export').waitFor()
 })
+
+it("restarting to update doesn't wait for itself", async () => {
+  // Gets past the check for unfinished work, and only stops because there's nothing downloaded here.
+  await vi.waitFor(async () => expect(await app.page.evaluate(() => window.updates.install())).toEqual({ ok: false, error: "There's no update ready" }))
+})

@@ -37,3 +37,8 @@ export const picked = (isPicked: boolean) => ({
   boxShadow: isPicked ? `inset 0 0 0 1.5px ${PINK}` : "none",
   "&:hover": { bgcolor: isPicked ? PICKED : HOVER },
 });
+
+/** One of several selected at once. Stronger than `picked`, and always with a check. */
+export const chosenOfMany = { bgcolor: "#8a2a68", color: TEXT, boxShadow: "none", "&:hover": { bgcolor: "#9a3175" } };
+/** The rest step back meanwhile. */
+export const notChosen = { opacity: 0.45, "&:hover, &.Mui-focusVisible": { opacity: 1, bgcolor: HOVER } };

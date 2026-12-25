@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Tooltip, Typography } from "@mui/material";
 import { TagField } from "@/components/controls/TagField";
 import type { CardRecording, PlayerNames } from "@/vite-env";
@@ -17,6 +17,8 @@ export function OpponentDialog({ recordings, onClose, onSave }: OpponentDialogPr
   const tags = said(recordings, "tag");
   const isMixed = tags.length > 1 || (tags.length === 1 && recordings.some((r) => !r.against?.tag));
   const [tag, setTag] = useState(isMixed ? "" : (tags[0] ?? ""));
+  const [myTag, setMyTag] = useState("");
+  useEffect(() => void window.savestates.getSetup().then((s) => setMyTag(s.tag)), []);
   const codes = said(recordings, "code");
   const clues = [
     { label: codes.length > 1 ? "Connect codes" : "Connect code", values: codes },
@@ -65,7 +67,7 @@ export function OpponentDialog({ recordings, onClose, onSave }: OpponentDialogPr
             >
               <span>Tag</span>
             </Tooltip>
-            <TagField label="Tag" value={tag} onChange={setTag} autoFocus />
+            <TagField label="Tag" value={tag} onChange={setTag} except={myTag} autoFocus canAddFolder />
           </Box>
         </DialogContent>
         <DialogActions>

@@ -101,7 +101,7 @@ async function describe(file: string, mtimeMs: number): Promise<Indexed> {
 
 export async function scanLibrary(
   root: string,
-  opts: { includeArchive: boolean; mainCharacter: number; gameCode: string; onStep?: (s: string) => void },
+  opts: { includeArchive: boolean; mainCharacter: number | null; gameCode: string; onStep?: (s: string) => void },
 ): Promise<Library> {
   const idx = await loadIndex()
   const found: { path: string; inArchive: boolean }[] = []

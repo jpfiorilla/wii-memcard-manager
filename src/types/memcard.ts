@@ -40,5 +40,6 @@ export type PipelineSettingsState = {
   wiiSyncPort: number
   maxReplaysPerCard: number
   autoOrganizeGcis: boolean
-  mainCharacter: number
+  mainCharacter: number | null
+  mainCostume: number | null
 }

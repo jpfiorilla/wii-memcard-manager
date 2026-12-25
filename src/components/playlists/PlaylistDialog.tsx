@@ -87,7 +87,7 @@ export function PlaylistDialog({ open, editing, first, view, onClose, onSave, on
 
         {!handPicked && (
           <>
-            <Field label="Opponents">
+            <Field label="Matchups">
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 {choices.map((ckind) => {
                   const isOn = matchups.includes(ckind);
@@ -129,7 +129,7 @@ export function PlaylistDialog({ open, editing, first, view, onClose, onSave, on
             </Box>
 
             <Typography color="text.secondary">
-              {matchups.length === 0 ? "Any opponent: " : ""}
+              {matchups.length === 0 ? "Any matchup: " : ""}
               {available} scenario{available === 1 ? "" : "s"}
               {available > onCard ? `, ${order === "shuffle" ? "a random" : "the newest"} ${onCard} on the card` : available > 0 ? ", all on the card" : ""}
             </Typography>

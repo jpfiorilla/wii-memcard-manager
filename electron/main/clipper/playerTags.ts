@@ -97,3 +97,18 @@ export function readTags(replay: string, players: TagPlayer[]): Tags {
   if (found) return found
   return Object.fromEntries(players.flatMap((p) => (p.displayName?.trim() ? [[p.playerIndex, p.displayName.trim()]] : [])))
 }
+
+/** Who a set's folder or game says it was between: "vs WRAP (WR2)", "LR2 - WRAP (Falco) vs Bongo (Fox)", "1 - WRAP (Falco), Bongo (Fox) - Battlefield.slp". */
+export function tagsInName(name: string): string[] {
+  const game = name.match(/^\d+(?:-\d+)? - (.+ \([^()]+\), .+ \([^()]+\)) - [^-]+\.slp$/i)
+  const sides = game ? game[1].split(/(?<=\)), /) : name.match(/^(?:(.+) )?vs\.? (.+)$/i)?.slice(1)
+  if (!sides) return []
+  const [left, right] = sides
+  // Before "vs" there's also the round or the date, so only a name with its characters counts there.
+  const first = left && /\([^()]+\)$/.test(left) ? left.replace(/^.* - /, '') : ''
+  return [first, right].flatMap((side) => {
+    const isTeam = /\) \+ /.test(side)
+    return (isTeam ? side.split(/(?<=\)) \+ /) : [side]).map((t) => t.replace(/(\s*\([^()]*\))+$/, '').trim())
+    // "[some fox]" is someone whose tag wasn't known.
+  }).filter((t) => t && !t.startsWith('['))
+}

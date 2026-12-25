@@ -27,7 +27,8 @@ export type MemcardUserSettings = {
   wiiSyncPort: number
   maxReplaysPerCard: number
   autoOrganizeGcis: boolean
-  mainCharacter: number
+  mainCharacter: number | null
+  mainCostume: number | null
   activePlaylist: string
   customPlaylists: CustomPlaylist[]
   includeArchive: boolean
@@ -224,6 +225,10 @@ export type SavestatesApi = {
   setBase: (base: string) => Promise<SavestateBatchSetupWithTag>
   /** Every tag the app has come across, the most common first. */
   knownTags: () => Promise<string[]>
+  /** The replay folders those come from. */
+  tagFolders: () => Promise<string[]>
+  /** Looks for tags in another folder of replays, from now on too. */
+  learnTags: (folder: string) => Promise<void>
   /** Your tag in brackets, to find you in tournament replays. */
   setTag: (tag: string) => Promise<void>
   tree: (base: string) => Promise<SavestateFolderNode[]>

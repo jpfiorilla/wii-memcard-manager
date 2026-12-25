@@ -53,29 +53,30 @@ delete the junk as I go.
 **12. This isn't a scenario.**
 *Worked when:* clips never go on the memory card, never count toward the 25, and never mix with scenarios.
 
-### With Project Clippi
+### Without Project Clippi
 
-**13. I already have a Clippi setup.**
-My overlays, scenes and OBS recording are in Project Clippi. I don't want to rebuild them.
-*Worked when:* I save my clips as a queue, open it in Clippi, and record it there. Every clip starts and ends
-where it did in the app.
+**13. One app, start to finish.**
+I don't want to install, learn and keep open a second app to get from "that was sick" to a video.
+*Worked when:* finding, picking, ordering and recording all happen here. The only other things I need are the ones that
+draw Melee: Slippi's Dolphin, and OBS for now.
 
-**14. Only the good ones.**
-*Worked when:* I select 5 clips from different nights, and the queue has those 5 in the order I see them.
+**14. Only the good ones, in order.**
+*Worked when:* I select 5 clips from different nights, drag them into the order I want, and watch them back to back.
 
-**15. Combos I found in Clippi.**
-I ran the combo finder over a whole tournament, and now I have a queue of 40.
-*Worked when:* I open that file in the app and they're in Clips, ready to watch.
+**15. Record these.**
+*Worked when:* I press Record. The app opens Dolphin, starts and stops OBS for each clip, and I get one video or one for each.
+No black frames, no trimming.
 
-**16. Two from the same game.**
-*Worked when:* both are in the queue. Neither replaces the other.
+**16. Find me the combos in this folder.**
+A whole tournament, not only games from my Wii.
+*Worked when:* I point the app at a folder and the combos show up in Clips, by the same rules it uses on my own games.
 
-**17. I moved my replays.**
-A queue only says where each replay is, so moving the folder breaks it.
+**17. I still have my old Clippi files.**
+Or a friend sends me theirs.
+*Worked when:* I open a Clippi queue here and the clips are there. I can save one for somebody who uses Clippi.
+
+**18. I moved my replays.**
 *Worked when:* the app says which replays it can't find, and I point it at the folder once.
-
-**18. Clippi changed.**
-*Worked when:* a test here fails before a queue of mine does.
 
 ### As a video
 
@@ -111,15 +112,20 @@ No Slippi Launcher, no Melee ISO, or a replay that's gone.
 **1. Clips tab.** D-pad right makes clips, and they play in the player like scenarios do now. Combos the clipper
 already finds could show up here too.
 
-**2. Clippi, for now.** Save selected clips as a queue, and open one from Clippi. This is small, since the
-format is already in the app.
+**2. Do Clippi's job here.** What Clippi adds is the combo finder, the queue, and starting and stopping OBS while Dolphin
+plays it. The app already has two of the three:
 
-*Keeping up with Clippi:* I wouldn't put Clippi itself in the app. It's a whole Electron app, and all we share with
-it is this file. Its author publishes the part that describes the file as a small package,
-`@vinceau/slp-realtime` (MIT). We'd use that only in a test that checks our queues against it, plus a short note here
-on what Clippi does with a queue and which version we read (`e67c1b4`, July 2026).
+| | Here now | Missing |
+|---|---|---|
+| Find combos | Yes, on games from the Wii | On any folder, like From replays |
+| Queue | Yes, one for each day, in Clippi's format | Picking and ordering clips yourself |
+| Play it in Dolphin | Yes, a day at a time | From a button |
+| Record it with OBS | No | OBS lets other apps start and stop it, so this is the real work |
 
-**3. Real Melee, later.** It's possible: `slp-to-video` does it by having Dolphin save every frame and the sound to
+Clippi stays a file format we can open and save, not something you have to run. Its code is open (MIT), so we can check how it
+gets clean cuts out of OBS (we read `e67c1b4`, July 2026). A test keeps our files readable by it.
+
+**3. Without OBS, later.** It's possible: `slp-to-video` does it by having Dolphin save every frame and the sound to
 files, then turning those into a video. It's saved frame by frame, so a slow computer should only make it slower,
 not choppy. Two things to find out first, on your computers:
 
@@ -131,13 +137,14 @@ You'd need your own Melee ISO, which Slippi Launcher already knows about.
 
 ## To decide
 
-1. **Do auto-found combos go in Clips too?** I'd say yes, marked as found rather than pressed.
-2. **Where does List/Grid go?** Three tabs leave no room beside them at the narrow width.
+**Do auto-found combos go in Clips too?** I'd say yes, marked as found rather than pressed.
 
 ## Decided
 
 - **Clips get their own tab,** beside Scenarios and Chat, and preview the way scenarios do.
-- **Clippi first, real Melee later.** The long goal is MP4s of actual Melee.
+- **You never need Clippi.** The app does what it does, and can open and save its files.
+- **OBS first, then straight to MP4.** The long goal is MP4s of actual Melee with nothing else open.
+- **List/Grid belongs to Scenarios,** so it moves inside that tab when Clips arrives.
 - **Don't read combos, for now.** Every D-pad right clip is the same generous stretch of time.
 - **Clip more rather than less.** I'd start at 20 seconds before the press and 3 after. As a drawn MP4 that's
   around 7 MB, so size isn't a reason to go shorter.

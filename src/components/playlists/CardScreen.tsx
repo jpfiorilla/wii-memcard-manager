@@ -116,7 +116,6 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        isPaused={hoveredPath !== null}
         link={{ goTo, onLeave: leave, frameRef, onPart: setPart }}
         undoName={undoName}
         onRename={(name) => void rename(name)}

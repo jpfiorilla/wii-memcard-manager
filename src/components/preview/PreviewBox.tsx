@@ -8,10 +8,10 @@ import { useScene } from "./useScene";
 export type PlayerLink = Pick<ComponentProps<typeof SavestatePreview>, "goTo" | "onLeave" | "frameRef" | "onPart">;
 
 /** The big preview: loads a savestate's clip and fills the (positioned) parent with it. */
-export function PreviewBox({ recording, isPaused, link }: { recording: CardRecording; isPaused?: boolean; link?: PlayerLink }) {
+export function PreviewBox({ recording, link }: { recording: CardRecording; link?: PlayerLink }) {
   const result = useScene(recording);
   if (result && "scene" in result) {
-    return <SavestatePreview key={recording.path} scene={result.scene} size="large" isPaused={isPaused} {...link} />;
+    return <SavestatePreview key={recording.path} scene={result.scene} size="large" {...link} />;
   }
   return (
     <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>

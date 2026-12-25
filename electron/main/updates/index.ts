@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import { currentActivity } from '../activity'
+import { unfinishedWork } from '../activity'
 import { log } from '../log'
 import { track } from '../usage'
 import { appFrom, download, removeAll, swapAfterQuit, unpack, unpacked } from './install'
@@ -95,7 +95,7 @@ const lookOnce = () => (looking ??= look().finally(() => (looking = null)))
 
 /** Quits and comes back as the new version. Says no while something would be cut off. */
 async function install(): Promise<{ ok: true } | { ok: false; error: string }> {
-  const busy = currentActivity()
+  const busy = unfinishedWork()
   if (busy) return { ok: false, error: `Not yet: ${busy[0].toLowerCase()}${busy.slice(1)}` }
   if (!ready) return { ok: false, error: "There's no update ready" }
   track('flow', 'Update installed')

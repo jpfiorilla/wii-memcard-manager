@@ -4,6 +4,8 @@ A toggle that shows what each character is doing and when they can act. Nothing 
 The mockups are on the "Frame data" page of the design canvas, and use a real stretch of your
 wcbq set.
 
+The cues borrowed from the game are in `melee-cues.md`.
+
 ## User stories
 
 *Move names are written the way you write them: upTilt, fTilt, nAir.*
@@ -80,7 +82,7 @@ white, so a color stands out.
 |---|---|---|
 | Is this still a combo? | Hitstun | Orange |
 | Can I hit them right now? | Invul: rolls, spotdodge, airdodge, techs, getups, ledge, respawn, and moves like Dolphin Slash | Green |
-| Is my shield pressure safe? | Shieldstun | Violet |
+| Is my shield pressure safe? | Shieldstun | Violet, with soft stripes on the line |
 | Is their attack out? | Attacks | White. The hitboxes are already yellow on the line |
 | Can I act yet? | IASA and landing lag | White. The mark and the count already say it |
 | Are they stuck until they land? | Helpless | White. The name says it, and there's no count to beat |
@@ -96,6 +98,8 @@ white, so a color stands out.
   hitboxes.
 - **Whole clip matches too.** Hitstun and shieldstun blocks take their color. Invul is a green stripe under
   exactly those frames.
+- **Shieldstun has soft stripes,** like the character does. They move one step a frame, so they stop when the
+  clip stops. Its length comes from the replay, so it's right for light shields too.
 - When hitstun ends in the air, orange "Hitstun" turns into white "Tumble".
 - Intangible and invincible are both just "invul" here.
 - Pink and blue still mean you and them, and yellow still means hitboxes. No red, because it looks like an
@@ -143,7 +147,6 @@ Specials say "Neutral B", "Side B", "Up B" and "Down B", or the name everyone us
 - Scenarios made before this get it if their replay is still where it was.
 - Throws take longer on heavier characters, so their numbers need care.
 
-## Questions for you
+## Question for you
 
-1. **Any names you'd change?**
-2. **Should shieldstun have its own color,** or share the hitstun one?
+**Any names you'd change?**

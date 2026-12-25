@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     root: __dirname,
     include: ['test/**/*.{test,spec}.?(c|m)[jt]s?(x)'],
-    exclude: ['**/node_modules/**', '**/e2e.spec.ts'],
+    exclude: ['**/node_modules/**', 'test/app/**'],
     testTimeout: 1000 * 29,
   },
 })

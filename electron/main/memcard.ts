@@ -6,14 +6,6 @@ import { beginActivity, during } from './activity'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
-import {
-  describeGciDentry,
-  importGciIntoRaw,
-  importGcisIntoRaw,
-  parseGciFile,
-  scanGciFolderAgainstRaw,
-  syncFolderSelectionToRaw,
-} from './gcmemcard'
 import { BUILD_GAMES, CARD_SIZE_MB, batchStep, resolveStagingDir, runGciBatchBuild } from './gciBatchPipeline'
 import { captureHeadersFromSavesDir, patchCardFile } from './cardHeaders'
 import { pointTmSyncAtThisMac } from './tmSyncConfig'
@@ -723,17 +715,6 @@ export function registerMemcardIpc() {
     return filePaths[0]
   })
 
-  ipcMain.handle('memcard:pickFile', async (event, filters?: { name: string; extensions: string[] }[]) => {
-    const win =
-      BrowserWindow.fromWebContents(event.sender) ?? BrowserWindow.getFocusedWindow()
-    if (!win) return null
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      properties: ['openFile'],
-      filters: filters?.length ? filters : [{ name: 'Memory card', extensions: ['raw', 'gcp'] }],
-    })
-    if (canceled || !filePaths[0]) return null
-    return filePaths[0]
-  })
 
   ipcMain.handle('memcard:startWatch', async (_event, rootDir: string) => {
     return startFolderWatch(rootDir)
@@ -754,23 +735,10 @@ export function registerMemcardIpc() {
     return { ok: true as const }
   })
 
-  ipcMain.handle('memcard:backupBeforeWrite', async (_event, targetRawPath: string) => {
-    return backupRawBeforeWrite(targetRawPath)
-  })
 
   ipcMain.handle('memcard:getUserSettings', async () => readUserSettings())
 
   // The card the window compares against: the user's pick if it exists, else the auto-built one.
-  ipcMain.handle('memcard:resolveTargetCard', async () => {
-    const s = await readUserSettings()
-    const staged = path.join(resolveStagingDir(s), 'GTME.raw')
-    if (s.rawPath && s.rawPath !== staged) {
-      const ok = await fs.stat(s.rawPath).then((st) => st.isFile()).catch(() => false)
-      if (ok) return { path: s.rawPath, auto: false }
-      log.info(`[target] saved card ${s.rawPath} is missing; using auto-built ${staged}`)
-    }
-    return { path: staged, auto: true }
-  })
 
   ipcMain.handle('memcard:getWiiSyncStatus', async () => getWiiSyncStatus())
 
@@ -792,110 +760,4 @@ export function registerMemcardIpc() {
     await processPendingSdOnAllVolumes()
     return next
   })
-
-  ipcMain.handle(
-    'memcard:importGci',
-    async (_event, args: { rawPath: string; gciPath: string }) => {
-      const { rawPath, gciPath } = args
-      if (!rawPath || !gciPath) {
-        return { ok: false as const, error: 'Missing raw or GCI path' }
-      }
-      const backup = await backupRawBeforeWrite(rawPath)
-      if ('ok' in backup && backup.ok === false) {
-        return { ok: false as const, error: backup.error }
-      }
-      if ('skipped' in backup && backup.skipped) {
-        return {
-          ok: false as const,
-          error: 'Target .raw does not exist; choose an existing memory card file first.',
-        }
-      }
-      const s = await readUserSettings()
-      return importGciIntoRaw(rawPath, gciPath, { gciFilenameSanitize: s.gciFilenameSanitize })
-    },
-  )
-
-  ipcMain.handle(
-    'memcard:scanGciFolder',
-    async (_event, args: { rawPath: string; gciFolder: string }) => {
-      const { rawPath, gciFolder } = args
-      if (!rawPath || !gciFolder) {
-        return { ok: false as const, error: 'Missing .raw path or GCI folder' }
-      }
-      return scanGciFolderAgainstRaw(rawPath, gciFolder)
-    },
-  )
-
-  ipcMain.handle(
-    'memcard:importGcis',
-    async (_event, args: { rawPath: string; gciPaths: string[] }) => {
-      const { rawPath, gciPaths } = args
-      if (!rawPath || !gciPaths?.length) {
-        return { ok: false as const, error: 'Missing target .raw or GCI list' }
-      }
-      const backup = await backupRawBeforeWrite(rawPath)
-      if ('ok' in backup && backup.ok === false) {
-        return { ok: false as const, error: backup.error }
-      }
-      if ('skipped' in backup && backup.skipped) {
-        return {
-          ok: false as const,
-          error: 'Target .raw does not exist; choose an existing memory card file first.',
-        }
-      }
-      const s = await readUserSettings()
-      return importGcisIntoRaw(rawPath, gciPaths, { gciFilenameSanitize: s.gciFilenameSanitize })
-    },
-  )
-
-  ipcMain.handle('memcard:describeGci', async (_event, gciPath: string) => {
-    if (!gciPath) {
-      return { ok: false as const, error: 'Missing GCI path' }
-    }
-    let buf: Buffer
-    try {
-      buf = await fs.readFile(gciPath)
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
-      return { ok: false as const, error: msg }
-    }
-    const gci = parseGciFile(buf)
-    if (!gci.ok) {
-      return { ok: false as const, error: gci.error }
-    }
-    return { ok: true as const, description: describeGciDentry(gci.value.dentry) }
-  })
-
-  ipcMain.handle(
-    'memcard:syncFolderSelection',
-    async (
-      _event,
-      args: { rawPath: string; gciPathsToAdd: string[]; gciPathsToRemove: string[] },
-    ) => {
-      const { rawPath, gciPathsToAdd, gciPathsToRemove } = args
-      if (!rawPath) {
-        return { ok: false as const, error: 'Missing target .raw' }
-      }
-      if (
-        (!gciPathsToAdd || gciPathsToAdd.length === 0) &&
-        (!gciPathsToRemove || gciPathsToRemove.length === 0)
-      ) {
-        return { ok: false as const, error: 'Nothing to apply' }
-      }
-      const backup = await backupRawBeforeWrite(rawPath)
-      if ('ok' in backup && backup.ok === false) {
-        return { ok: false as const, error: backup.error }
-      }
-      if ('skipped' in backup && backup.skipped) {
-        return {
-          ok: false as const,
-          error: 'Target .raw does not exist; choose an existing memory card file first.',
-        }
-      }
-      return syncFolderSelectionToRaw(rawPath, {
-        gciPathsToAdd: gciPathsToAdd ?? [],
-        gciPathsToRemove: gciPathsToRemove ?? [],
-      })
-    },
-  )
 }

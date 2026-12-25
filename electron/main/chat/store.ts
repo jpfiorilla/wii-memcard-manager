@@ -29,8 +29,10 @@ const writeJson = (file: string, data: unknown) => write(file, JSON.stringify(da
 
 export type ChatSettings = {
   level: Level
-  /** Where questions from the Chat tab go: the Claude app, or here with an API key. */
-  answersIn: 'app' | 'here'
+  /** How questions from the Chat tab are answered: here by his own Claude Code, here with an API key, or in the Claude app. */
+  answers: 'plan' | 'key' | 'app'
+  /** Whether he's switched his own Claude Code on for this computer. The app never offers it; see claudeCode.ts for why. */
+  canUsePlan: boolean
   /** Whether an AI app has ever connected. */
   hasApp: boolean
   /** Whether an AI app may rename, delete and rearrange scenarios, or only look. */
@@ -42,9 +44,12 @@ const settingsFile = () => path.join(dir(), 'settings.json')
 
 export async function readSettings(): Promise<ChatSettings> {
   const s = await read<Partial<ChatSettings>>(settingsFile(), {})
+  const canUsePlan = await fs.access(path.join(dir(), 'own-claude-code')).then(() => true, () => false)
+  const usual = canUsePlan ? 'plan' : (await hasKey()) ? 'key' : 'app'
   return {
     level: LEVELS.includes(s.level as Level) ? (s.level as Level) : 'clip',
-    answersIn: s.answersIn ?? ((await hasKey()) ? 'here' : 'app'),
+    answers: s.answers && (s.answers !== 'plan' || canUsePlan) ? s.answers : usual,
+    canUsePlan,
     hasApp: s.hasApp === true,
     appCanChange: s.appCanChange === true,
     appCanUseNotes: s.appCanUseNotes === true,

@@ -44,7 +44,7 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
   const ask = async (question: string, frame: number) => {
     if (!recording || pending) return;
     setError(null);
-    if (state?.chat.settings.answersIn === "app") {
+    if (state?.chat.settings.answers === "app") {
       const r = await window.chat.askInApp(recording.path, question, frame);
       if (r.ok) setOpenedFor(recording.id);
       else setError({ recordingId: recording.id, question, text: r.error });

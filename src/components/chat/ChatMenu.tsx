@@ -7,9 +7,10 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import type { ChatLevel, ChatSettings } from "@/vite-env";
 import { FOCUS, HOVER, QUIET, SIZE } from "@/theme/tokens";
 
-const PLACES: { place: ChatSettings["answersIn"]; label: string; about: string }[] = [
+const PLACES: { place: ChatSettings["answers"]; label: string; about: string }[] = [
+  { place: "plan", label: "Answer here on your plan", about: "Uses the Claude Code on this computer. Counts toward the limits of your Claude plan." },
   { place: "app", label: "Answer in the Claude app", about: "Uses your Claude plan. Your question opens there, and you press send." },
-  { place: "here", label: "Answer here", about: "Takes an API key. You pay Anthropic for each question, apart from any Claude plan." },
+  { place: "key", label: "Answer here with an API key", about: "You pay Anthropic for each question, apart from any Claude plan." },
 ];
 
 const LEVELS: { level: ChatLevel; label: string; about: string }[] = [
@@ -37,7 +38,7 @@ type ChatMenuProps = {
 export function ChatMenu({ settings, hasTurns, hasKey, onChange, onNotes, onClear, onRemoveKey }: ChatMenuProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const isApp = settings.answersIn === "app";
+  const isApp = settings.answers === "app";
   const pick = (does: () => void) => () => {
     setIsOpen(false);
     does();
@@ -73,7 +74,7 @@ export function ChatMenu({ settings, hasTurns, hasKey, onChange, onNotes, onClea
         </ButtonBase>
       </Tooltip>
       <Menu anchorEl={ref.current} open={isOpen} onClose={() => setIsOpen(false)} anchorOrigin={{ vertical: "top", horizontal: "left" }} transformOrigin={{ vertical: "bottom", horizontal: "left" }}>
-        {PLACES.map((p) => choice(`answer in ${p.place}`, "menuitemradio", p.place === settings.answersIn, p.label, p.about, () => onChange({ answersIn: p.place })))}
+        {PLACES.filter((p) => p.place !== "plan" || settings.canUsePlan).map((p) => choice(`answer in ${p.place}`, "menuitemradio", p.place === settings.answers, p.label, p.about, () => onChange({ answers: p.place })))}
         <Divider />
         {isApp
           ? ALLOWED.map((a) => choice(a.setting, "menuitemcheckbox", settings[a.setting], a.label, a.about, () => onChange({ [a.setting]: !settings[a.setting] })))

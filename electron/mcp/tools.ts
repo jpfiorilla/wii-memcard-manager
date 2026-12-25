@@ -141,5 +141,5 @@ export const describeTools = (): ToolsDescription => ({
 })
 
 /** One line of JSON each way over the socket. */
-export type ToolRequest = { tool: ToolName; args: unknown }
+export type ToolRequest = { tool: string; args: unknown; chat?: string }
 export type ToolReply = { ok: true; result: unknown } | { ok: false; error: string }

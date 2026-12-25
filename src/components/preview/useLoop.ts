@@ -23,8 +23,10 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
   const elapsed = useRef(0);
   const start = useRef(0);
 
-  const seek = (target: number) => {
-    now.current = Math.max(0, Math.min(count - 1, target));
+  /** Stays inside the part, unless it's on the way out of it. */
+  const seek = (target: number, isLeaving = false) => {
+    const [first, end] = isLeaving ? [0, count] : [from, to];
+    now.current = Math.max(first, Math.min(end - 1, target));
     // Half a frame in, so carrying on from here shows this frame first.
     elapsed.current = lead + ((now.current - from + 0.5) / FPS) * 1000;
     start.current = performance.now() - elapsed.current;

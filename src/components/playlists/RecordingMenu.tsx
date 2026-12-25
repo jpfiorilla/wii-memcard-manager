@@ -6,6 +6,7 @@ import RemoveIcon from "@mui/icons-material/Remove";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import { Keycaps } from "@/components/controls/Tip";
+import { partLabel, type Part } from "@/components/preview/part";
 import type { CardRecording, PlaylistSummary } from "@/vite-env";
 
 export type MenuTarget = {
@@ -24,14 +25,17 @@ type RecordingMenuProps = {
   onNewPlaylist: (recordings: CardRecording[]) => void;
   onWho: (recordings: CardRecording[]) => void;
   onExport: (recording: CardRecording) => void;
+  /** What part of a scenario would be exported, or null for all of it. */
+  partOf: (recording: CardRecording) => Part | null;
 };
 
 const icon = { width: 20, display: "grid", placeItems: "center", flex: "none" };
 
 /** Everything you can do to the selected scenarios. */
-export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onExport }: RecordingMenuProps) {
+export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onExport, partOf }: RecordingMenuProps) {
   if (!target) return null;
   const { recordings } = target;
+  const part = partOf(recordings[0]);
   const many = recordings.length > 1 ? recordings.length : null;
   const tags = new Set(recordings.map((r) => r.against?.tag));
   const pick = (action: () => void) => () => {
@@ -92,7 +96,7 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
       {!many && (
         <MenuItem data-track="Right-click menu > Export MP4" onClick={pick(() => onExport(recordings[0]))}>
           <FileUploadOutlinedIcon sx={{ fontSize: 20 }} />
-          Export MP4
+          Export {part ? `${partLabel(part)} as MP4` : "MP4"}
           <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
             <Keycaps hotkeys={["exportVideo"]} />
           </Box>

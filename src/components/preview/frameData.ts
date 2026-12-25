@@ -5,7 +5,7 @@
  */
 import type { FrameState } from "@/vite-env";
 import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
-import { countOf, lastStuck, stateAt } from "./frameCount";
+import { countOf, isHitting, lastStuck, stateAt } from "./frameCount";
 import { HITBOX, THEM } from "./ScenePicture";
 
 const HITSTUN = "#ff9147";
@@ -87,7 +87,7 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
     right -= ctx.measureText(count.goal).width;
   }
   ctx.font = font(count.isFree ? 700 : 600, 14);
-  ctx.fillStyle = count.isFree ? TEXT : QUIET;
+  ctx.fillStyle = isHitting(s, frame) ? HITBOX : count.isFree ? TEXT : QUIET;
   ctx.fillText(count.text, right, y + 18);
   ctx.textAlign = "left";
   if (!s.length) return;

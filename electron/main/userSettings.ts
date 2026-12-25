@@ -40,9 +40,9 @@ export type MemcardUserSettings = {
   maxReplaysPerCard: number
   /** After a build, file older root TM:CE recordings into opponent folders (e.g. `Falco/`). */
   autoOrganizeGcis: boolean
-  /** Melee external character ID (CKIND) you play; its opponent names the folder. 9 = Marth. */
-  mainCharacter: number
-  /** The color you usually play it in (0 = its default one); null until you pick one. */
+  /** Melee external character ID (CKIND) you main; its opponent names the folder. 9 = Marth, null until you pick one. */
+  mainCharacter: number | null
+  /** The alt you usually play it in (0 = its default one); null until you pick one. */
   mainCostume: number | null
   /** Playlist that decides what goes on the card (`latest`, `matchup:20`, `yours:…`). */
   activePlaylist: string
@@ -93,7 +93,7 @@ const defaults: MemcardUserSettings = {
   wiiSyncPort: 8642,
   maxReplaysPerCard: 25,
   autoOrganizeGcis: true,
-  mainCharacter: 9,
+  mainCharacter: null,
   mainCostume: null,
   activePlaylist: DEFAULT_PLAYLIST,
   customPlaylists: [],

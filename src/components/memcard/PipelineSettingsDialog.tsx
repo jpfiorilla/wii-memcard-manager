@@ -42,7 +42,7 @@ export function PipelineSettingsDialog({
           <SettingRow label="Scenarios on the card" about="The most a playlist puts on the card.">
             <NumberField value={capDraft} min={1} max={60} onChange={setCapDraft} onBlur={commitCap} />
           </SettingRow>
-          <MainPicker ckind={pipeline.mainCharacter} costume={pipeline.mainCostume} onChange={(main) => void updatePipeline(main)} />
+          <MainPicker ckind={pipeline.mainCharacter} alt={pipeline.mainCostume} onChange={(main) => void updatePipeline(main)} />
           <SettingRow
             label="File older scenarios by opponent"
             about="Scenarios that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."

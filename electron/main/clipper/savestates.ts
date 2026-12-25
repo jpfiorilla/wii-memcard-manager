@@ -102,7 +102,7 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
   if (!fs.existsSync(helper)) throw new Error(`scenario maker missing at ${helper}`)
   const { players, startAt, whoPlayed: playedAs } = readReplay(replay, s.button, config.me.tag)
   const { mainCharacter, mainCostume } = await readUserSettings()
-  const me = identifyMe(players, config.me, characters.getCharacterName(mainCharacter), mainCostume)
+  const me = identifyMe(players, config.me, mainCharacter === null ? undefined : characters.getCharacterName(mainCharacter), mainCostume)
   if ('error' in me) {
     recordInLedger(replay, 0)
     return { results: [], skipped: me.error }

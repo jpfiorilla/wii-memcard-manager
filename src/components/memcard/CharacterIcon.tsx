@@ -44,10 +44,13 @@ export function CharacterIcon({
   ckind,
   costume = 0,
   size = 20,
+  isNamed = false,
 }: {
   ckind: number;
   costume?: number;
   size?: number;
+  /** Its name is already next to it, so screen readers don't say it twice. */
+  isNamed?: boolean;
 }) {
   const entry = CHARACTERS[ckind];
   if (!entry) return null;
@@ -60,7 +63,7 @@ export function CharacterIcon({
         const img = e.currentTarget as HTMLImageElement;
         if (!img.src.endsWith("/0.png")) img.src = `${import.meta.env.BASE_URL}charactericons/${slug}/0.png`;
       }}
-      alt={label}
+      alt={isNamed ? "" : label}
       draggable={false}
       sx={{ width: size, height: size, imageRendering: "pixelated", display: "block", flexShrink: 0 }}
     />

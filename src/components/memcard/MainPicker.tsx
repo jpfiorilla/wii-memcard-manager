@@ -1,4 +1,5 @@
-import { Box, ButtonBase, MenuItem, TextField, Tooltip } from "@mui/material";
+import { useRef } from "react";
+import { Box, ButtonBase, Collapse, MenuItem, TextField, Tooltip } from "@mui/material";
 import { CONTROL, FIELD, FOCUS, LINE, RADIUS, picked } from "@/theme/tokens";
 import { CharacterIcon, characterLabel, costumeCount } from "./CharacterIcon";
 
@@ -6,71 +7,86 @@ const CHARACTER_IDS = Array.from({ length: 26 }, (_, i) => i).sort((a, b) =>
   (characterLabel(a) ?? "").localeCompare(characterLabel(b) ?? ""),
 );
 
-/** Same in the dropdown and the costumes under it. */
+/** Same in the dropdown and the alts under it. */
 const ICON = 18;
 const CELL = 28;
-/** Where the dropdown's icon starts, so the first costume sits right under it. */
+/** Where the dropdown's icon starts, so the first alt sits right under it. */
 const ICON_LEFT = 12;
-
-const label = { display: "flex", alignItems: "center" };
+const UNFOLD_MS = 200;
 
 type MainPickerProps = {
-  ckind: number;
+  /** null when you haven't picked a main. */
+  ckind: number | null;
   /** null when none is picked yet. */
-  costume: number | null;
-  onChange: (main: { mainCharacter?: number; mainCostume: number | null }) => void;
+  alt: number | null;
+  onChange: (main: { mainCharacter?: number | null; mainCostume: number | null }) => void;
 };
 
-/** Your main and its costume: one box, the character on top and its costumes underneath. */
-export function MainPicker({ ckind, costume, onChange }: MainPickerProps) {
-  const count = costumeCount(ckind);
+/** Your main and its alt: one box, the character on top and its alts underneath once there is one. */
+export function MainPicker({ ckind, alt, onChange }: MainPickerProps) {
+  const hasMain = ckind !== null;
+  // Folding shut still shows the last one's alts.
+  const lastMain = useRef(ckind ?? 0);
+  if (hasMain) lastMain.current = ckind;
+  const shown = lastMain.current;
+  const count = costumeCount(shown);
+
   return (
     <Box sx={{ my: "4px", display: "flex", justifyContent: "space-between", gap: "16px" }}>
-      <Box sx={{ display: "grid", gridTemplateRows: `${CONTROL}px ${CELL}px` }}>
-        <Box sx={label}>Main</Box>
-        <Box sx={label}>
-          <Tooltip describeChild placement="top-start" title="Also tells you apart in dittos from replays without connect codes.">
-            <span>Costume</span>
-          </Tooltip>
-        </Box>
+      <Box>
+        <Box sx={{ height: CONTROL, display: "flex", alignItems: "center" }}>Main</Box>
+        <Collapse in={hasMain} timeout={UNFOLD_MS} unmountOnExit>
+          <Box sx={{ height: CELL, display: "flex", alignItems: "center" }}>
+            <Tooltip describeChild placement="top-start" title="Also tells you apart in dittos from replays without connect codes.">
+              <span>Alt</span>
+            </Tooltip>
+          </Box>
+        </Collapse>
       </Box>
       <Box sx={{ width: 184, boxSizing: "border-box", border: `1px solid ${LINE}`, borderRadius: RADIUS.control, bgcolor: FIELD }}>
         <TextField
           select
           fullWidth
-          value={ckind}
-          onChange={(e) => onChange({ mainCharacter: Number(e.target.value), mainCostume: null })}
-          SelectProps={{ SelectDisplayProps: { "aria-label": "Main" }, MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } } }}
+          value={ckind ?? ""}
+          onChange={(e) => onChange({ mainCharacter: e.target.value === "" ? null : Number(e.target.value), mainCostume: null })}
+          SelectProps={{ displayEmpty: true, SelectDisplayProps: { "aria-label": "Main" }, MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } } }}
           // The box around both is its outline, until it has the focus.
           sx={{
-            "& .MuiOutlinedInput-root": { height: CONTROL - 1, bgcolor: "transparent" },
+            "& .MuiOutlinedInput-root": { height: CONTROL - 2, bgcolor: "transparent" },
             "& .MuiOutlinedInput-root:not(.Mui-focused) .MuiOutlinedInput-notchedOutline": { border: 0 },
           }}
         >
+          <MenuItem value="" data-track="Settings > Main: pick none">
+            <Box component="span" sx={{ color: "text.secondary" }}>
+              None
+            </Box>
+          </MenuItem>
           {CHARACTER_IDS.map((id) => (
             <MenuItem key={id} value={id} data-track="Settings > Main: pick character" data-track-detail={characterLabel(id) ?? String(id)}>
               <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <CharacterIcon ckind={id} costume={id === ckind ? (costume ?? 0) : 0} size={ICON} />
+                <CharacterIcon ckind={id} costume={id === ckind ? (alt ?? 0) : 0} size={ICON} isNamed />
                 {characterLabel(id)}
               </Box>
             </MenuItem>
           ))}
         </TextField>
-        <Box role="group" aria-label="Costume" sx={{ display: "flex", pl: `${ICON_LEFT - (CELL - ICON) / 2}px`, pb: "7px" }}>
-          {Array.from({ length: count }, (_, c) => (
-            <ButtonBase
-              key={c}
-              aria-label={`Costume ${c + 1} of ${count}`}
-              aria-pressed={c === costume}
-              data-track="Settings > Costume: pick"
-              data-track-detail={`${characterLabel(ckind)} ${c}`}
-              onClick={() => onChange({ mainCostume: c })}
-              sx={{ width: CELL, height: CELL, borderRadius: RADIUS.small, ...picked(c === costume), ...FOCUS }}
-            >
-              <CharacterIcon ckind={ckind} costume={c} size={ICON} />
-            </ButtonBase>
-          ))}
-        </Box>
+        <Collapse in={hasMain} timeout={UNFOLD_MS} unmountOnExit>
+          <Box role="group" aria-label="Alt" sx={{ display: "flex", pl: `${ICON_LEFT - (CELL - ICON) / 2}px`, pt: "1px", pb: "7px" }}>
+            {Array.from({ length: count }, (_, c) => (
+              <ButtonBase
+                key={c}
+                aria-label={`Alt ${c + 1} of ${count}`}
+                aria-pressed={c === alt}
+                data-track="Settings > Alt: pick"
+                data-track-detail={`${characterLabel(shown)} ${c}`}
+                onClick={() => onChange({ mainCostume: c })}
+                sx={{ width: CELL, height: CELL, borderRadius: RADIUS.small, ...picked(c === alt), ...FOCUS }}
+              >
+                <CharacterIcon ckind={shown} costume={c} size={ICON} />
+              </ButtonBase>
+            ))}
+          </Box>
+        </Collapse>
       </Box>
     </Box>
   );

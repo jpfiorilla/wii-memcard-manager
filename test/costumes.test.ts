@@ -11,6 +11,7 @@ it('the opponent is whoever is not your main, and the CPU in a ditto', () => {
   expect(opponentSide({ hmn: FOX, cpu: MARTH }, MARTH)).toBe('hmn')
   expect(opponentSide({ hmn: MARTH, cpu: MARTH }, MARTH)).toBe('cpu')
   expect(opponentOf({ hmn: FOX, cpu: MARTH }, MARTH)).toBe(FOX)
+  expect(opponentSide({ hmn: FOX, cpu: MARTH }, null)).toBe('cpu')
 })
 
 it('offers every color there is an icon for', () => {

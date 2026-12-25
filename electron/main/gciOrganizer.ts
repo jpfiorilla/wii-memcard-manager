@@ -48,7 +48,7 @@ export async function organizeGciFolder(
   gciFolder: string,
   rootGcis: RootGci[],
   keep: number,
-  mainCharacter: number,
+  mainCharacter: number | null,
 ): Promise<{ moves: OrganizeMove[]; errors: string[] }> {
   const headers = new Map<string, { opponent: number } | null>()
   const sorted = [...rootGcis].sort((a, b) => b.mtimeMs - a.mtimeMs)

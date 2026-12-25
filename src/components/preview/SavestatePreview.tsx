@@ -393,10 +393,10 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} />
           {isLoop && (
             <>
-              <StageButton label="Back one frame" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
+              <StageButton label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
                 <ChevronLeftIcon />
               </StageButton>
-              <StageButton label="Forward one frame" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
+              <StageButton label="Frame advance" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
                 <ChevronRightIcon />
               </StageButton>
               <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>

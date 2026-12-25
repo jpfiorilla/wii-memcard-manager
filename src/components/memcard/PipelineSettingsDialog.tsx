@@ -44,7 +44,7 @@ export function PipelineSettingsDialog({
           </SettingRow>
           <MainPicker ckind={pipeline.mainCharacter} alt={pipeline.mainCostume} onChange={(main) => void updatePipeline(main)} />
           <SettingRow
-            label="File older scenarios by opponent"
+            label="Sort old scenarios by matchup"
             about="Scenarios that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."
           >
             <Switch checked={pipeline.autoOrganizeGcis} onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })} />

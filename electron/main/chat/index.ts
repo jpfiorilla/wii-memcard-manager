@@ -21,6 +21,7 @@ export type ChatState = {
   hasClip: boolean
   hasKey: boolean
   level: Level
+  settings: store.ChatSettings
 }
 
 const KEYS_PAGE = 'https://platform.claude.com/keys/api-keys'
@@ -50,8 +51,8 @@ const reach: Reach = {
 }
 
 async function stateOf(gciPath: string): Promise<ChatState> {
-  const [recording, scene, hasKey, { level }] = await Promise.all([recordingAt(gciPath), readClip(gciPath), store.hasKey(), store.readSettings()])
-  return { turns: await store.readTurns(recording.id), starters: scene ? startersFor(scene) : [], hasClip: scene !== null, hasKey, level }
+  const [recording, scene, hasKey, settings] = await Promise.all([recordingAt(gciPath), readClip(gciPath), store.hasKey(), store.readSettings()])
+  return { turns: await store.readTurns(recording.id), starters: scene ? startersFor(scene) : [], hasClip: scene !== null, hasKey, level: settings.level, settings }
 }
 
 let asking: AbortController | null = null
@@ -86,11 +87,28 @@ async function ask(gciPath: string, question: string, frame: number, onLook: (wh
   }
 }
 
+const MOST_QUESTION = 2000
+
+/** Opens a new chat in the Claude app with the question typed in. He presses send there, and it runs on his plan. */
+async function askInApp(gciPath: string, question: string, frame: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { id, name } = await recordingAt(gciPath)
+  const text = `${question.trim().slice(0, MOST_QUESTION)}\n\n(About "${name}" in Wii Memcard Manager, scenario id ${id}. My player is on frame ${frame}. Use look_at_scenario.)`
+  try {
+    await shell.openExternal(`claude://claude.ai/new?q=${encodeURIComponent(text)}`)
+    track('flow', 'Chat: opened in the Claude app')
+    return { ok: true }
+  } catch (e) {
+    log.warn('[chat] could not open the Claude app', e)
+    return { ok: false, error: "Couldn't open the Claude app. It has to be installed on this computer." }
+  }
+}
+
 async function setKey(key: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     // Costs nothing, and says right away when it was pasted wrong.
     await connect(key.trim()).models.list({ limit: 1 })
     await store.saveKey(key.trim())
+    await store.saveSettings({ answersIn: 'here' })
     return { ok: true }
   } catch (e) {
     return { ok: false, error: explain(e) }
@@ -120,7 +138,11 @@ export function registerChatIpc() {
   ipcMain.handle('chat:ask', (e, gciPath: string, question: string, frame: number) => ask(gciPath, question, frame, (what) => !e.sender.isDestroyed() && e.sender.send('chat:looked', what)))
   ipcMain.handle('chat:stop', () => asking?.abort())
   ipcMain.handle('chat:setKey', (_e, key: string) => setKey(key))
-  ipcMain.handle('chat:removeKey', () => store.removeKey())
+  ipcMain.handle('chat:askInApp', (_e, gciPath: string, question: string, frame: number) => askInApp(gciPath, question, frame))
+  ipcMain.handle('chat:removeKey', async () => {
+    await store.removeKey()
+    await store.saveSettings({ answersIn: 'app' })
+  })
   ipcMain.handle('chat:openKeysPage', () => shell.openExternal(KEYS_PAGE))
   ipcMain.handle('chat:settings', () => store.readSettings())
   ipcMain.handle('chat:setSettings', (_e, change: Partial<store.ChatSettings>) => store.saveSettings(change))

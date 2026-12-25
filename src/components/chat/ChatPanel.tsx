@@ -7,6 +7,7 @@ import { useScene } from "@/components/preview/useScene";
 import type { CardRecording } from "@/vite-env";
 import { CONTROL, FOCUS, HOVER, LINE, PINK, QUIET, RADIUS, RAISED, SIZE, TEXT, VOID } from "@/theme/tokens";
 import { ChatMenu } from "./ChatMenu";
+import { ConnectApp } from "./ConnectApp";
 import { ChatTurnView, QuestionBubble } from "./ChatTurnView";
 import { KeySetup } from "./KeySetup";
 import { NotesDialog } from "./NotesDialog";
@@ -41,19 +42,27 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
   const { chat, pending, error } = c;
   const isPendingHere = pending?.recordingId === recording.id;
   const turnCount = chat?.turns.length ?? 0;
-  const canAsk = Boolean(chat?.hasKey && chat.hasClip);
+  const isApp = chat?.settings.answersIn === "app";
+  const isSetUp = Boolean(chat && (isApp ? chat.settings.hasApp : chat.hasKey));
+  const canAsk = Boolean(isSetUp && chat?.hasClip);
 
   // The newest is what you came for.
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [turnCount, isPendingHere, error, recording.id]);
+  }, [turnCount, isPendingHere, error, c.isOpenInApp, recording.id]);
   useEffect(() => {
     if (canAsk) boxRef.current?.focus();
   }, [canAsk]);
 
   if (!chat) return null;
-  if (!chat.hasKey) return <KeySetup onDone={() => void c.refresh()} />;
+  if (!isSetUp) {
+    return isApp ? (
+      <ConnectApp onAlready={() => void c.change({ hasApp: true })} onUseKey={() => void c.change({ answersIn: "here" })} />
+    ) : (
+      <KeySetup onDone={() => void c.refresh()} onUseApp={() => void c.change({ answersIn: "app" })} />
+    );
+  }
   if (!chat.hasClip) {
     return (
       <Typography sx={{ m: "auto", maxWidth: 240, textAlign: "center", color: QUIET, fontSize: SIZE.body, lineHeight: "20px", textWrap: "balance" }}>
@@ -83,6 +92,11 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
               {pending.looked ? `Looking at ${pending.looked}` : "Thinking"}
             </Box>
           </>
+        )}
+        {isApp && c.isOpenInApp && !error && (
+          <Typography role="status" sx={{ mt: turnCount ? 0 : "auto", fontSize: SIZE.body, lineHeight: "20px", color: QUIET, textWrap: "pretty" }}>
+            Your question is in the Claude app. Press send there.
+          </Typography>
         )}
         {error && !isPendingHere && (
           <>
@@ -138,7 +152,7 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
             }}
             sx={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: CONTROL - 2, maxHeight: 118, pl: "12px", pr: 0, py: "9px", resize: "none", fieldSizing: "content", border: 0, outline: 0, bgcolor: "transparent", color: TEXT, font: "inherit", fontSize: SIZE.body, lineHeight: "20px", "&::placeholder": { color: QUIET, opacity: 1 } }}
           />
-          <Tooltip describeChild placement="top" title={isPendingHere ? "Stop" : pending ? "Still answering about another scenario" : "Ask"}>
+          <Tooltip describeChild placement="top" title={isPendingHere ? "Stop" : pending ? "Still answering about another scenario" : isApp ? "Open it in the Claude app" : "Ask"}>
             <span>
               <ButtonBase
                 type={isPendingHere ? "button" : "submit"}
@@ -154,9 +168,10 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
           </Tooltip>
         </Box>
         <ChatMenu
-          level={chat.level}
+          settings={chat.settings}
+          hasKey={chat.hasKey}
           hasTurns={turnCount > 0}
-          onLevel={(level) => void c.setLevel(level)}
+          onChange={(next) => void c.change(next)}
           onNotes={() => setIsNotesOpen(true)}
           onClear={() => void c.clear()}
           onRemoveKey={() => void window.chat.removeKey().then(c.refresh)}

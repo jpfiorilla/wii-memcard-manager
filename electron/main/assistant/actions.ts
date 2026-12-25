@@ -1,4 +1,5 @@
 /** Carries out what an AI app asked for, with the same code the window uses. */
+import { BrowserWindow } from 'electron'
 import { z } from 'zod'
 import { TOOLS, type ToolArgs, type ToolName } from '../../mcp/tools'
 import { ckindFromName, ckindName } from '../gcmemcard/tmceExportHeader'
@@ -13,7 +14,9 @@ import {
   trashRecording,
 } from '../memcard'
 import { selectRecordings, isCustomPlaylistId, type Recording } from '../playlists'
-import { describeClip } from '../chat/events'
+import { describeClip, lookAt } from '../chat/events'
+import { howToAnswerInApp } from '../chat/prompt'
+import { describeMoves } from '../chat/tools'
 import { addNote, readNotes, readSettings } from '../chat/store'
 import { readClip } from '../preview'
 import { readUserSettings } from '../userSettings'
@@ -45,6 +48,12 @@ function findAll(recs: Recording[], ids: string[]): Recording[] {
 
 function assertPlaylist(id: string, known: { id: string }[]) {
   if (!known.some((p) => p.id === id)) throw new Error(`No playlist with id ${id}. Call list_playlists.`)
+}
+
+async function clipOf(id: string) {
+  const rec = need((await library()).find((r) => r.id === id), `No scenario with id ${id}. Call list_scenarios for current ids.`)
+  const scene = need(await readClip(rec.path), `Only the first moment of "${rec.name}" is known, because its replay is gone.`)
+  return { name: rec.name, path: rec.path, scene }
 }
 
 type Outcome = { id: string; name: string; error?: string }
@@ -86,9 +95,28 @@ const actions: { [N in ToolName]: (args: ToolArgs<N>) => Promise<unknown> } = {
   },
 
   async look_at_scenario({ id }) {
-    const rec = need((await library()).find((r) => r.id === id), `No scenario with id ${id}. Call list_scenarios for current ids.`)
-    const scene = need(await readClip(rec.path), `Only the first moment of "${rec.name}" is known, because its replay is gone.`)
-    return { id, name: rec.name, what_happened: describeClip(scene) }
+    const { name, scene } = await clipOf(id)
+    return { id, name, what_happened: describeClip(scene), how_to_answer: howToAnswerInApp() }
+  },
+
+  async look_at_frames({ id, from, to }) {
+    const { name, scene } = await clipOf(id)
+    if (from > scene.frames.length) throw new Error(`"${name}" only has ${scene.frames.length} frames.`)
+    return { name, frames: lookAt(scene, from, to) }
+  },
+
+  async frame_data({ character, moves }) {
+    return { frame_data: describeMoves(character, moves) }
+  },
+
+  async show_in_player({ id, from, to = from }) {
+    const { name, scene, path } = await clipOf(id)
+    if (to < from || to > scene.frames.length) throw new Error(`"${name}" has frames 1 to ${scene.frames.length}.`)
+    if (!(await getPlaylistView()).card.some((r) => r.path === path)) throw new Error(`"${name}" isn't in the playlist that's open, so the player can't show it. Say the frame instead.`)
+    const [window] = BrowserWindow.getAllWindows()
+    if (!window) throw new Error("The app's window is closed. Say the frame instead.")
+    window.webContents.send('chat:show', { path, from: from - 1, to })
+    return { showing: name, frames: to > from ? `${from}-${to}` : from }
   },
 
   async read_notes() {
@@ -182,8 +210,8 @@ export async function runToolForApp(tool: string, args: unknown): Promise<unknow
   if (Object.hasOwn(TOOLS, tool)) {
     const { appCanChange, appCanUseNotes } = await readSettings()
     const isNotes = NOTE_TOOLS.includes(tool as ToolName)
-    if (isNotes && !appCanUseNotes) throw new Error('The user hasn\'t let AI apps use their notes. They can turn on "Use your notes" in Wii Memcard Manager\'s settings.')
-    if (!isNotes && !TOOLS[tool as ToolName].annotations.readOnlyHint && !appCanChange) throw new Error('Nothing was changed: AI apps can only look right now. The user can turn on "Make changes" in Wii Memcard Manager\'s settings.')
+    if (isNotes && !appCanUseNotes) throw new Error('The user hasn\'t let AI apps use their notes. They can turn on "Use your notes" in Wii Memcard Manager\'s Chat tab or settings.')
+    if (!isNotes && !TOOLS[tool as ToolName].annotations.readOnlyHint && !appCanChange) throw new Error('Nothing was changed: AI apps can only look right now. The user can turn on "Make changes" in Wii Memcard Manager\'s Chat tab or settings.')
   }
   return runTool(tool, args)
 }

@@ -5,11 +5,12 @@
 import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
-import { app, clipboard, ipcMain, shell } from 'electron'
-import { socketPath, type ToolReply, type ToolRequest } from '../../mcp/tools'
+import { BrowserWindow, app, clipboard, ipcMain, shell } from 'electron'
+import { DESCRIBE, describeTools, socketPath, type ToolReply, type ToolRequest } from '../../mcp/tools'
 import { during } from '../activity'
 import { log } from '../log'
 import { track } from '../usage'
+import { sawApp } from '../chat/store'
 import { runToolForApp } from './actions'
 
 const MAX_REQUEST = 1_000_000
@@ -17,6 +18,8 @@ const MAX_REQUEST = 1_000_000
 async function answer(line: string): Promise<ToolReply> {
   try {
     const { tool, args } = JSON.parse(line) as ToolRequest
+    if (await sawApp()) for (const w of BrowserWindow.getAllWindows()) w.webContents.send('chat:connected')
+    if ((tool as string) === DESCRIBE) return { ok: true, result: describeTools() }
     track('flow', `AI app: ${tool}`)
     log.info(`[assistant] ${tool}`, args)
     return { ok: true, result: await during('Doing what your AI app asked', () => runToolForApp(tool, args)) }

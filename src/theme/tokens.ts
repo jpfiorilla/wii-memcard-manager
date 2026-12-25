@@ -19,6 +19,8 @@ export const PINK = "#ff3d9a";
 /** Pink that's readable as text. */
 export const PINK_TEXT = "#ff6eb5";
 export const FOCUS_BLUE = "#7dd3fc";
+/** Sits over any stage, whatever color it is there. */
+export const ON_STAGE_BACKGROUND = "rgba(13, 2, 33, 0.72)";
 
 /** Type: 12 for counts, 14 for nearly everything, 18 for titles, 22 for the name and percents. */
 export const SIZE = { small: 12, body: 14, title: 18, big: 22 };

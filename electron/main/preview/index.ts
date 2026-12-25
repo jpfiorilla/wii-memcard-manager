@@ -63,8 +63,8 @@ async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promis
   let kept: Motion | null = null
   try {
     kept = JSON.parse(await fs.readFile(file, 'utf8')) as Motion
-    if (kept.around !== undefined) return kept
-    // Kept before there was frame data, so read its replay again if it's still there.
+    if (kept.hasLCancels) return kept
+    // Kept before there was all of this, so read its replay again if it's still there.
   } catch {
     /* made before previews existed, or by hand */
   }
@@ -84,29 +84,39 @@ async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promis
   return kept
 }
 
+async function sceneOf(gciPath: string, still: boolean): Promise<PreviewResult> {
+  const { gciFolder } = await readUserSettings()
+  const resolved = path.resolve(gciPath)
+  if (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci') {
+    return { ok: false, error: 'Not in the scenarios folder' }
+  }
+  const gci = await fs.readFile(resolved)
+  const save = readSavestate(gci)
+  if (!save) return { ok: false, error: "Can't read this scenario" }
+  const motion = still ? null : await findMotion(gci, resolved, save)
+  const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu }]
+  const header = decodeTmceExportHeader(gci)
+  const base = {
+    stage: save.stage,
+    hmn: save.hmn[0].ckind,
+    cpu: save.cpu[0].ckind,
+    hmnCostume: header?.hmnCostume ?? 0,
+    cpuCostume: header?.cpuCostume ?? 0,
+  }
+  return { ok: true, scene: await buildScene(base, frames, artStore(), motion && readInputs(gci), motion?.around) }
+}
+
+/** The whole clip, for talking about it. Null when there's no movement or frame data to go by. */
+export async function readClip(gciPath: string): Promise<Scene | null> {
+  const r = await sceneOf(gciPath, false)
+  return r.ok && r.scene.states ? r.scene : null
+}
+
 async function preview(gciPath: string, still: boolean): Promise<PreviewResult> {
   try {
-    const { gciFolder } = await readUserSettings()
-    const resolved = path.resolve(gciPath)
-    if (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci') {
-      return { ok: false, error: 'Not in the scenarios folder' }
-    }
-    const gci = await fs.readFile(resolved)
-    const save = readSavestate(gci)
-    if (!save) return { ok: false, error: "Can't read this scenario" }
-    const motion = still ? null : await findMotion(gci, resolved, save)
-    const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu }]
-    const header = decodeTmceExportHeader(gci)
-    const base = {
-      stage: save.stage,
-      hmn: save.hmn[0].ckind,
-      cpu: save.cpu[0].ckind,
-      hmnCostume: header?.hmnCostume ?? 0,
-      cpuCostume: header?.cpuCostume ?? 0,
-    }
-    const scene = await buildScene(base, frames, artStore(), motion && readInputs(gci), motion?.around)
-    if (!still) track('view', motion ? 'Savestate preview: loop' : 'Savestate preview: still')
-    return { ok: true, scene }
+    const r = await sceneOf(gciPath, still)
+    if (r.ok && !still) track('view', r.scene.frames.length > 1 ? 'Savestate preview: loop' : 'Savestate preview: still')
+    return r
   } catch (e) {
     console.warn(`[preview] ${path.basename(gciPath)}: ${e instanceof Error ? e.message : String(e)}`)
     return { ok: false, error: 'Preview unavailable' }

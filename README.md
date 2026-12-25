@@ -47,6 +47,17 @@ nametag, port or character from clip settings, then by who pressed D-pad down.
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
 
+**Chat:** Open the Chat tab beside the scenarios (Command L) and ask Claude about the clip in the player: why something
+got shielded, whether a combo was true, how late you were. Frames in its answers are buttons that take the player there.
+It needs an [API key](https://platform.claude.com/keys/api-keys), which you pay for by the question, apart from any
+Claude plan. The key stays in your computer's keychain. The menu under the box sets what Claude can look at: this clip,
+your notes too, or all your scenarios. Nothing is sent until you ask something.
+
+**Use with AI apps:** Settings > Connect Claude adds the app to the Claude desktop app, and Other apps copies the same
+connection for any AI app that supports [MCP](https://modelcontextprotocol.io). It works on this computer only, while
+Wii Memcard Manager is open. AI apps can look at your scenarios. Reading your notes and making changes are separate
+settings, both off to start with. What you ask, and what it reads to answer, goes to the AI app you connected.
+
 Real-world scenarios the app is designed around are in [`docs/user-stories.md`](docs/user-stories.md).
 
 ## Set up

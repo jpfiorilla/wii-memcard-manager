@@ -1,4 +1,5 @@
 /** A scenario's inputs as a rhythm: what was pressed when, and what's been changed to practice it. Pure, so it's unit-tested. */
+import type { Part } from "./part";
 import type { ControllerInput } from "@/vite-env";
 
 export type Row = "stick" | "press";
@@ -25,8 +26,6 @@ export type RhythmEdits = {
 export const NO_EDITS: RhythmEdits = { moved: {}, out: [], added: [] };
 export const isEdited = (e: RhythmEdits) => Object.keys(e.moved).length + e.out.length + e.added.length > 0;
 
-/** Part of a clip, from its first frame up to but not including `to`. */
-export type Part = { from: number; to: number };
 export const MIN_PART = 10;
 
 /** Button bits as in Controller.tsx. */

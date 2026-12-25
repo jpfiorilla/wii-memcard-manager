@@ -1,7 +1,7 @@
 {
   "name": "wii-memcard-manager",
   "productName": "Wii Memcard Manager",
-  "version": "1.8.10",
+  "version": "1.9.0",
   "main": "dist-electron/main/index.js",
   "description": "Desktop tool for .gci / .raw workflows with Nintendont (TM:CE GTME.raw, etc.)",
   "author": "",
@@ -14,16 +14,18 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/prepare-mcp.mjs && vite",
     "build:icons": "node scripts/build-icons.mjs",
-    "build": "node scripts/prepare-tm-sync.mjs && node scripts/prepare-savestates.mjs && tsc && vite build && electron-builder --publish never",
+    "build": "node scripts/prepare-tm-sync.mjs && node scripts/prepare-savestates.mjs && node scripts/prepare-mcp.mjs && tsc && vite build && electron-builder --publish never",
     "fetch:tm-sync": "node scripts/fetch-tm-sync.mjs",
     "preview": "vite preview",
     "pretest": "vite build --mode=test",
     "test": "vitest run",
-    "test:app": "vite build && vitest run --config vitest.app.config.ts"
+    "test:app": "vite build && vitest run --config vitest.app.config.ts",
+    "test:chat": "vitest run --config vitest.questions.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^7.3.9",
@@ -35,6 +37,7 @@
     "notistack": "^3.0.2"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@tailwindcss/vite": "^4.2.2",
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
@@ -52,6 +55,7 @@
     "vite": "^8.0.3",
     "vite-plugin-electron": "^0.29.0",
     "vite-plugin-electron-renderer": "^0.14.6",
-    "vitest": "^2.1.5"
+    "vitest": "^2.1.5",
+    "zod": "^4.6.7"
   }
 }

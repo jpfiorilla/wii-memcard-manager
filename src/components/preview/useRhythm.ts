@@ -1,7 +1,8 @@
 /** The changes to one scenario's rhythm, kept between visits. */
 import { useMemo, useState } from "react";
 import type { Scene } from "@/vite-env";
-import { NO_EDITS, isEdited, notesFrom, withEdits, type Part, type RhythmEdits } from "./rhythm";
+import { NO_EDITS, isEdited, notesFrom, withEdits, type RhythmEdits } from "./rhythm";
+import type { Part } from "./part";
 
 type Saved = { edits: RhythmEdits; part: Part | null };
 const keyFor = (id: string) => `rhythm.${id}`;

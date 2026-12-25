@@ -12,6 +12,8 @@ import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } 
 import { registerPreviewIpc } from './preview'
 import { registerExportIpc } from './preview/exportIpc'
 import { registerActivityIpc } from './activityIpc'
+import { registerAssistantIpc, startAssistant } from './assistant'
+import { registerChatIpc } from './chat'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -121,6 +123,8 @@ registerActivityIpc()
 registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
+registerAssistantIpc()
+registerChatIpc()
 registerExportIpc()
 
 /**
@@ -156,6 +160,7 @@ app.whenReady().then(async () => {
   createWindow(startHidden)
   await resumeMemcardSession()
   startClipper()
+  startAssistant()
   if (process.platform === 'darwin') {
     const img = createTrayMenuBarImage(process.env.APP_ROOT, process.env.VITE_PUBLIC)
     if (img.isEmpty()) {

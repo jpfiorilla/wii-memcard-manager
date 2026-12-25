@@ -100,6 +100,21 @@ export function ckindName(id: number): string | null {
   return CKIND_NAMES[id] ?? null
 }
 
+const NICKNAMES: Record<string, string> = {
+  falcon: 'captainfalcon', cf: 'captainfalcon', donkeykong: 'dk', gnw: 'gamewatch', gw: 'gamewatch', gameandwatch: 'gamewatch', mrgameandwatch: 'gamewatch', mrgamewatch: 'gamewatch',
+  ics: 'iceclimbers', icies: 'iceclimbers', puff: 'jigglypuff', pika: 'pikachu', ylink: 'younglink', yl: 'younglink', doc: 'drmario', drmario: 'drmario', ganon: 'ganondorf',
+}
+
+const plainName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** "Dr. Mario", "dk", "Captain Falcon" and such to a character id; null when it's nobody. */
+export function ckindFromName(raw: string): number | null {
+  const n = plainName(raw)
+  const wanted = NICKNAMES[n] ?? n
+  const at = CKIND_NAMES.findIndex((c) => plainName(c) === wanted)
+  return at < 0 ? null : at
+}
+
 export type TmceExportHeader = {
   version: number
   hmn: number

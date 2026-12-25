@@ -1,6 +1,6 @@
 /** Which frame of a clip to show now, going round and round. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Part } from "./rhythm";
+import type { Part } from "./part";
 
 export const FPS = 60;
 /** Hold the first and last moments so the loop reads as start → finish. */
@@ -23,37 +23,42 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
   const lead = part ? 0 : holdStartMs;
   const loopMs = lead + ((to - from) / FPS) * 1000 + (part ? PART_GAP_MS : HOLD_END_MS);
   const [frame, setFrame] = useState(from);
+  const now = useRef(from);
   const elapsed = useRef(0);
   const start = useRef(0);
 
-  const seek = (target: number) => {
-    const next = Math.max(from, Math.min(to - 1, target));
+  /** Stays inside the part, unless it's on the way out of it. */
+  const seek = (target: number, isLeaving = false) => {
+    const [first, end] = isLeaving ? [0, count] : [from, to];
+    now.current = Math.max(first, Math.min(end - 1, target));
     // Half a frame in, so carrying on from here shows this frame first.
-    elapsed.current = lead + ((next - from + 0.5) / FPS) * 1000;
+    elapsed.current = lead + ((now.current - from + 0.5) / FPS) * 1000;
     start.current = performance.now() - elapsed.current;
-    setFrame(next);
-    return next;
+    setFrame(now.current);
+    return now.current;
   };
 
-  // A new part plays from its start.
+  // A new part plays from its start. Leaving one carries on from where that was.
   const [shown, setShown] = useState({ from, to });
   if (shown.from !== from || shown.to !== to) {
     setShown({ from, to });
-    setFrame(from);
+    if (part) setFrame(from);
   }
+  const isPart = part !== null;
   useEffect(() => {
-    elapsed.current = 0;
-    start.current = performance.now();
-  }, [from, to]);
+    if (isPart) now.current = from;
+    elapsed.current = isPart || now.current === 0 ? 0 : lead + ((now.current + 0.5) / FPS) * 1000;
+    start.current = performance.now() - elapsed.current;
+  }, [isPart, from, to, lead]);
 
   useEffect(() => {
     if (isPaused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     start.current = performance.now() - elapsed.current;
     let raf = 0;
-    const tick = (now: number) => {
-      elapsed.current = Math.max(0, now - start.current) % loopMs;
-      const at = from + Math.floor(((elapsed.current - lead) / 1000) * FPS);
-      setFrame(Math.max(from, Math.min(to - 1, at)));
+    const tick = (time: number) => {
+      elapsed.current = Math.max(0, time - start.current) % loopMs;
+      now.current = Math.max(from, Math.min(to - 1, from + Math.floor(((elapsed.current - lead) / 1000) * FPS)));
+      setFrame(now.current);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

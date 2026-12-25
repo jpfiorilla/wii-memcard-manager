@@ -46,6 +46,8 @@ export type FighterPose = {
   /** Frames of hitstun left. Holds in hitlag. */
   stun?: number
   invul?: boolean
+  /** On the frame an aerial lands: whether it was L-canceled. */
+  lCancel?: boolean
 }
 
 export type Savestate = {

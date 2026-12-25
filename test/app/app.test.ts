@@ -34,13 +34,26 @@ it('Shift and Command clicks select several, and deleting them can be undone', a
   await app.rows.nth(3).click({ modifiers: [mod] })
   await app.rows.nth(9).click({ modifiers: [mod] })
   expect(await chosen().count()).toBe(4)
-  await app.page.getByText('4 scenarios selected').waitFor()
+  await app.page.getByText('4 selected').waitFor()
 
   const folder = path.join(app.dir, 'scenarios')
   await app.page.keyboard.press('Delete')
   await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(21), 10_000)
   await app.page.getByText('Undo delete').click()
   await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(25), 10_000)
+})
+
+it('Command L goes to Chat and back, and nothing is sent without a key', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const open = () => app.page.getByRole('tab', { selected: true }).textContent()
+  await app.page.keyboard.press(`${mod}+l`)
+  expect(await open()).toBe('Chat')
+  await app.page.getByLabel('Claude API key').waitFor()
+  expect(await app.pageScrolls()).toBe(false)
+  await app.page.getByLabel('Claude API key').click()
+  await app.page.keyboard.press(`${mod}+l`)
+  expect(await open()).toMatch(/^Scenarios/)
+  expect(await app.rows.count()).toBe(25)
 })
 
 it('selected scenarios go in a new playlist', async () => {

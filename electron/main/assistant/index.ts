@@ -11,15 +11,17 @@ import { during } from '../activity'
 import { log } from '../log'
 import { track } from '../usage'
 import { sawApp } from '../chat/store'
+import { describeSession, runInSession } from '../chat/session'
 import { runToolForApp } from './actions'
 
 const MAX_REQUEST = 1_000_000
 
 async function answer(line: string): Promise<ToolReply> {
   try {
-    const { tool, args } = JSON.parse(line) as ToolRequest
+    const { tool, args, chat } = JSON.parse(line) as ToolRequest
+    if (chat) return { ok: true, result: tool === DESCRIBE ? describeSession(chat) : await runInSession(chat, tool, args) }
     if (await sawApp()) for (const w of BrowserWindow.getAllWindows()) w.webContents.send('chat:connected')
-    if ((tool as string) === DESCRIBE) return { ok: true, result: describeTools() }
+    if (tool === DESCRIBE) return { ok: true, result: describeTools() }
     track('flow', `AI app: ${tool}`)
     log.info(`[assistant] ${tool}`, args)
     return { ok: true, result: await during('Doing what your AI app asked', () => runToolForApp(tool, args)) }
@@ -64,7 +66,7 @@ export function startAssistant() {
   app.on('will-quit', () => server.close())
 }
 
-const mcpDir = () => (app.isPackaged ? path.join(process.resourcesPath, 'mcp') : path.join(process.env.APP_ROOT!, 'build/mcp'))
+export const mcpDir = () => (app.isPackaged ? path.join(process.resourcesPath, 'mcp') : path.join(process.env.APP_ROOT!, 'build/mcp'))
 
 /** For AI apps that take a config: runs the server with this app's own Node, so nothing else is needed. */
 const otherAppConfig = () =>

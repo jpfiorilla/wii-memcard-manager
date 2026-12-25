@@ -1,11 +1,18 @@
+import fs from 'node:fs'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { askClaude, explain } from '../electron/main/chat/ask'
+import { askClaudeCode } from '../electron/main/chat/claudeCode'
 import { knownNumbers, uncheckedNumbers } from '../electron/main/chat/check'
 import { describeClip, eventsOf, lookAt, startersFor } from '../electron/main/chat/events'
+import { describeSession, runInSession } from '../electron/main/chat/session'
 import { newTrail, runChatTool, toolsFor, type Reach } from '../electron/main/chat/tools'
 import type { Level } from '../electron/main/chat/types'
 import type { Scene } from '../electron/main/preview/scene'
+import { DESCRIBE } from '../electron/mcp/tools'
 import { piecesOf } from '../src/components/chat/pieces'
 import { exchange } from './clip'
 
@@ -137,6 +144,38 @@ describe('asking', () => {
 
     const stuck = pretend(say('It took 987 frames.'), say('It took 987 frames.'))
     expect(await askClaude(q(stuck.client))).toMatchObject({ unchecked: [987] })
+  })
+
+  it('answers from Claude Code with the same checks', async () => {
+    const sessions = new Map<string, unknown>()
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmm-chat-'))
+    const socket = process.platform === 'win32' ? `\\\\.\\pipe\\wmm-test-${process.pid}` : path.join(dir, 's')
+    // The app's side of the socket, without the app.
+    const app = net.createServer((c) =>
+      c.setEncoding('utf8').on('data', async (line: string) => {
+        const { tool, args, chat } = JSON.parse(line)
+        sessions.set(chat, tool)
+        const result = tool === DESCRIBE ? describeSession(chat) : await runInSession(chat, tool, args)
+        c.end(JSON.stringify({ ok: true, result }) + '\n')
+      }),
+    )
+    await new Promise<void>((r) => app.listen(socket, r))
+    const runner = {
+      bin: process.execPath,
+      flags: [path.resolve('test/claude-code-stand-in.mjs')],
+      env: process.env,
+      cwd: dir,
+      server: { command: process.execPath, args: [path.resolve('test/claude-code-server.mjs')], env: { SOCKET: socket } },
+    }
+    const { client: _, ...plain } = q(null as never)
+    const a = await askClaudeCode(plain, runner)
+    expect(a).toMatchObject({ answer: 'They shielded on [110] and your upAir hit on [113].', looked: ['what happened in this clip', 'frames 105 to 118'], unchecked: [], isOnPlan: true, cost: 0 })
+    expect(await askClaudeCode({ ...plain, question: 'made up' }, runner)).toMatchObject({ unchecked: [] })
+    await expect(askClaudeCode({ ...plain, question: 'limit' }, runner)).rejects.toThrow(/resets at 8pm/)
+    await expect(askClaudeCode({ ...plain, question: 'signed out' }, runner)).rejects.toThrow(/signed out/)
+    // Over as soon as it's answered.
+    for (const token of sessions.keys()) expect(() => describeSession(token)).toThrow(/over/)
+    app.close()
   })
 
   it('says what went wrong in plain words', async () => {

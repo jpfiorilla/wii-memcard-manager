@@ -1,14 +1,17 @@
 /** The Chat tab: one chat per scenario, with his own API key. Nothing is sent until he asks something. */
 import crypto from 'node:crypto'
+import path from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
 import { app, ipcMain, shell } from 'electron'
+import { mcpDir } from '../assistant'
 import { runTool } from '../assistant/actions'
 import { during } from '../activity'
 import { log } from '../log'
 import { readLibrary } from '../memcard'
 import { readClip } from '../preview'
 import { track } from '../usage'
-import { askClaude, explain } from './ask'
+import { askClaude, explain, type Question } from './ask'
+import { askClaudeCode, planStatus, type PlanStatus } from './claudeCode'
 import { describeClip, startersFor } from './events'
 import * as store from './store'
 import type { Reach } from './tools'
@@ -20,6 +23,8 @@ export type ChatState = {
   /** False when only the first moment is known, so there's nothing to talk about. */
   hasClip: boolean
   hasKey: boolean
+  /** Only looked up when that's how he's asking. */
+  plan: PlanStatus | null
   level: Level
   settings: store.ChatSettings
 }
@@ -29,6 +34,12 @@ const KEYS_PAGE = 'https://platform.claude.com/keys/api-keys'
 const connect = (apiKey: string) =>
   // Never from the environment, so a key set up for something else isn't used by surprise.
   new Anthropic({ apiKey, authToken: null, baseURL: (!app.isPackaged && process.env.WMM_CLAUDE_URL) || 'https://api.anthropic.com' })
+
+/** The socket's server, run with this app's own Node, in an empty folder so nothing of his gets picked up. */
+const runner = () => ({
+  cwd: path.join(app.getPath('userData'), 'chat', 'empty'),
+  server: { command: process.execPath, args: [path.join(mcpDir(), 'server.mjs')], env: { ELECTRON_RUN_AS_NODE: '1' } },
+})
 
 async function recordingAt(gciPath: string) {
   const found = (await readLibrary())?.recordings.find((r) => r.path === gciPath)
@@ -52,7 +63,7 @@ const reach: Reach = {
 
 async function stateOf(gciPath: string): Promise<ChatState> {
   const [recording, scene, hasKey, settings] = await Promise.all([recordingAt(gciPath), readClip(gciPath), store.hasKey(), store.readSettings()])
-  return { turns: await store.readTurns(recording.id), starters: scene ? startersFor(scene) : [], hasClip: scene !== null, hasKey, level: settings.level, settings }
+  return { turns: await store.readTurns(recording.id), starters: scene ? startersFor(scene) : [], hasClip: scene !== null, hasKey, plan: settings.answers === 'plan' ? await planStatus() : null, level: settings.level, settings }
 }
 
 let asking: AbortController | null = null
@@ -66,16 +77,16 @@ async function ask(gciPath: string, question: string, frame: number, onLook: (wh
     const recording = await recordingAt(gciPath)
     const scene = await readClip(gciPath)
     if (!scene) return { ok: false, error: "This one's replay is gone, so there's nothing to go by." }
-    const { level } = await store.readSettings()
-    const client = connect(await store.readKey())
+    const { level, answers } = await store.readSettings()
     const notes = level === 'clip' ? '' : store.describeNotes(await store.readNotes())
+    const ask = async (q: Omit<Question, 'client'>) => (answers === 'plan' ? askClaudeCode(q, runner()) : askClaude({ ...q, client: connect(await store.readKey()) }))
     const found = await during('Asking Claude', async () =>
-      askClaude({ client, scene, name: recording.name, level, notes, earlier: await store.readTurns(recording.id), question, frame, reach, signal: mine.signal, onLook }),
+      ask({ scene, name: recording.name, level, notes, earlier: await store.readTurns(recording.id), question, frame, reach, signal: mine.signal, onLook }),
     )
     const turn: Turn = { id: crypto.randomUUID(), question, ...found }
     const turns = [...(await store.readTurns(recording.id)), turn]
     await store.saveTurns(recording.id, turns)
-    track('flow', 'Chat: answered', level)
+    track('flow', `Chat: answered on ${answers === 'plan' ? 'the plan' : 'a key'}`, level)
     if (found.unchecked.length) track('flow', 'Chat: answered with unchecked numbers')
     return { ok: true, turns }
   } catch (e) {
@@ -108,7 +119,7 @@ async function setKey(key: string): Promise<{ ok: true } | { ok: false; error: s
     // Costs nothing, and says right away when it was pasted wrong.
     await connect(key.trim()).models.list({ limit: 1 })
     await store.saveKey(key.trim())
-    await store.saveSettings({ answersIn: 'here' })
+    await store.saveSettings({ answers: 'key' })
     return { ok: true }
   } catch (e) {
     return { ok: false, error: explain(e) }
@@ -141,7 +152,7 @@ export function registerChatIpc() {
   ipcMain.handle('chat:askInApp', (_e, gciPath: string, question: string, frame: number) => askInApp(gciPath, question, frame))
   ipcMain.handle('chat:removeKey', async () => {
     await store.removeKey()
-    await store.saveSettings({ answersIn: 'app' })
+    await store.saveSettings({ answers: undefined })
   })
   ipcMain.handle('chat:openKeysPage', () => shell.openExternal(KEYS_PAGE))
   ipcMain.handle('chat:settings', () => store.readSettings())

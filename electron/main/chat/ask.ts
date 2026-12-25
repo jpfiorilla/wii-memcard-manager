@@ -2,7 +2,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { Scene } from '../preview/scene'
 import { knownNumbers, uncheckedNumbers } from './check'
-import { describeClip } from './events'
+import { clipContext, fixNumbers } from './context'
 import { systemPrompt } from './prompt'
 import { newTrail, runChatTool, toolsFor, type Reach, type Trail } from './tools'
 import type { Level, Turn } from './types'
@@ -30,7 +30,7 @@ export type Question = {
   signal?: AbortSignal
   onLook?: (what: string) => void
 }
-export type Answer = Pick<Turn, 'answer' | 'looked' | 'unchecked' | 'cost' | 'notes'>
+export type Answer = Pick<Turn, 'answer' | 'looked' | 'unchecked' | 'cost' | 'isOnPlan' | 'notes'>
 
 const costOf = (u: Anthropic.Usage) =>
   (u.input_tokens * PRICE.input + u.output_tokens * PRICE.output + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead) / 1e6
@@ -47,11 +47,8 @@ function history(earlier: Turn[]): Anthropic.MessageParam[] {
 export async function askClaude(q: Question): Promise<Answer> {
   const { client, scene, level, signal } = q
   const trail: Trail = newTrail()
-  const clip = describeClip(scene)
-  const context = `The clip is "${q.name}".\n${clip}${q.notes ? `\n\nNotes on their play, with ids:\n${q.notes}` : ''}`
-  trail.shown.push(context, q.question, ...q.earlier.flatMap((t) => [t.question, ...(t.wrong === undefined && !t.unchecked.length ? [t.answer] : []), t.wrong ?? '']))
-  const messages: Anthropic.MessageParam[] = [...history(q.earlier), { role: 'user', content: `${q.question}\n\n(The player is on frame ${q.frame}.)` }]
-  trail.frames.push([q.frame, q.frame])
+  const { context, prompt } = clipContext(q, trail)
+  const messages: Anthropic.MessageParam[] = [...history(q.earlier), { role: 'user', content: prompt }]
 
   let cost = 0
   let hasRetried = false
@@ -98,10 +95,7 @@ export async function askClaude(q: Question): Promise<Answer> {
     const unchecked = uncheckedNumbers(answer, knownNumbers(trail.shown, trail.frames), scene.frames.length)
     if (unchecked.length && !hasRetried && !isLast) {
       hasRetried = true
-      messages.push({
-        role: 'user',
-        content: `(From the app, not them. They haven't seen that answer yet. ${unchecked.join(', ')} ${unchecked.length > 1 ? "aren't" : "isn't"} in anything you were shown or looked up. Look it up or leave it out, then give the whole answer again without mentioning this.)`,
-      })
+      messages.push({ role: 'user', content: fixNumbers(unchecked) })
       continue
     }
     return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost, notes: trail.notes }

@@ -46,7 +46,7 @@ export function ChatTurnView({ turn, frameCount, goTo, onGoTo, onMarkWrong, onNo
                 {turn.looked.map((l) => (
                   <span key={l}>{l[0].toUpperCase() + l.slice(1)}</span>
                 ))}
-                <Box component="span" sx={{ color: QUIET }}>{cents(turn.cost)}</Box>
+                <Box component="span" sx={{ color: QUIET }}>{turn.isOnPlan ? "On your Claude plan" : cents(turn.cost)}</Box>
               </Box>
             }
           >

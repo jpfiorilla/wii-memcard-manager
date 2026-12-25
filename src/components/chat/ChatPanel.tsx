@@ -11,6 +11,7 @@ import { ConnectApp } from "./ConnectApp";
 import { ChatTurnView, QuestionBubble } from "./ChatTurnView";
 import { KeySetup } from "./KeySetup";
 import { NotesDialog } from "./NotesDialog";
+import { PlanSetup } from "./PlanSetup";
 import type { Chat } from "./useChat";
 
 const QUESTION_MAX = 1000;
@@ -42,8 +43,9 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
   const { chat, pending, error } = c;
   const isPendingHere = pending?.recordingId === recording.id;
   const turnCount = chat?.turns.length ?? 0;
-  const isApp = chat?.settings.answersIn === "app";
-  const isSetUp = Boolean(chat && (isApp ? chat.settings.hasApp : chat.hasKey));
+  const isApp = chat?.settings.answers === "app";
+  const isPlan = chat?.settings.answers === "plan";
+  const isSetUp = Boolean(chat && (isApp ? chat.settings.hasApp : isPlan ? chat.plan === "ready" : chat.hasKey));
   const canAsk = Boolean(isSetUp && chat?.hasClip);
 
   // The newest is what you came for.
@@ -56,11 +58,12 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
   }, [canAsk]);
 
   if (!chat) return null;
+  if (!isSetUp && isPlan) return <PlanSetup isMissing={chat.plan === "missing"} onCheck={c.refresh} onUseApp={() => void c.change({ answers: "app" })} />;
   if (!isSetUp) {
     return isApp ? (
-      <ConnectApp onAlready={() => void c.change({ hasApp: true })} onUseKey={() => void c.change({ answersIn: "here" })} />
+      <ConnectApp onAlready={() => void c.change({ hasApp: true })} onUseKey={() => void c.change({ answers: "key" })} />
     ) : (
-      <KeySetup onDone={() => void c.refresh()} onUseApp={() => void c.change({ answersIn: "app" })} />
+      <KeySetup onDone={() => void c.refresh()} onUseApp={() => void c.change({ answers: "app" })} />
     );
   }
   if (!chat.hasClip) {

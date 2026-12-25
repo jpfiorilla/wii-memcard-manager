@@ -28,13 +28,18 @@ Settings…**, which opens `clipper.json` in the app's data folder (Wii address,
 clip rules, padding). Saving the file applies it, waiting for any game in progress to end. On first
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
+**Hotkeys:** Space plays and pauses, `←` `→` go 1 second, `,` `.` go 1 frame, `H` shows hitboxes, `I` shows
+controller inputs, `↑` `↓` pick the previous or next scenario, `⌫` deletes, and `⌘,` (`Ctrl+,`) opens settings. They're all defined in
+`src/hotkeys.ts`; use `Tip` to show one in a tooltip.
+
 **Auto-Improover (scenarios on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
-scenario of the 7 seconds before each press into your scenarios folder (you as the human, your
-opponent as the CPU replaying their inputs), named like `falco FoD 2.22 12-18` (opponent first, then stage, game clock and day), in a file ending in the day it was made (`falco FoD 2.22 - 2026.12.18.gci`). The folder watch
+scenario of the 6.5 seconds before each press into your scenarios folder (you as the human, your
+opponent as the CPU replaying their inputs), named like `falco FoD 2.22 2026-12-18` (opponent first, then stage, game clock and day), in a file ending in the day it was made (`falco FoD 2.22 - 2026-12-18.gci`). The folder watch
 puts it on the card, so the next TM Sync has it. Built on Aitch's
 [tm_replay](https://github.com/AlexanderHarrison/tm_replay), the library Melee Improover uses
 (`native/slp-savestates`). Turn it off in the header or menu bar; Settings sets how many seconds
-before each press it starts. **From replays…** does the same for replays you already have: pick a
+before each press it starts. If you die within two seconds of that start, it starts once you're off the
+respawn platform instead. **From replays…** does the same for replays you already have: pick a
 tournament or set under your base replays folder. Offline games without connect codes find you by
 nametag, port or character from clip settings, then by who pressed D-pad down.
 

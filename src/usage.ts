@@ -19,6 +19,9 @@ const CONTROL =
 
 const send = (kind: Kind, id: string, detail?: string) => window.ipcRenderer?.send("usage:track", kind, id, detail);
 
+/** Keys are counted apart from clicks, so the report shows which way each thing gets used. */
+export const reportHotkey = (id: string) => send("click", `Hotkey > ${id}`);
+
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 function dialogTitle(el: Element): string | null {

@@ -30,6 +30,7 @@ export function useAppSettings() {
           maxReplaysPerCard: s.maxReplaysPerCard,
           autoOrganizeGcis: s.autoOrganizeGcis,
           mainCharacter: s.mainCharacter,
+          mainCostume: s.mainCostume,
         });
       } finally {
         if (!cancelled) setHydrated(true);

@@ -38,6 +38,8 @@ export type Config = {
   /** Which player is you. A player matches if any non-empty list matches. All empty = every player. */
   me: {
     characters: string[];
+    /** Your tag in brackets, for tournament replays. */
+    tag?: string;
     nametags: string[];
     connectCodes: string[];
     ports: number[];
@@ -59,9 +61,9 @@ export type Config = {
   defaultsVersion?: number;
 };
 
-const DEFAULTS_VERSION = 2;
-/** What `savestates.frames` was before version 2. New files got it written in, so it says nothing about a choice. */
-const OLD_SAVESTATE_FRAMES = 360;
+const DEFAULTS_VERSION = 3;
+/** The default `savestates.frames` in each earlier version. New files got it written in, so finding it says nothing about a choice. */
+const OLD_SAVESTATE_FRAMES: Record<number, number> = { 1: 360, 2: 420 };
 
 export const DEFAULT_CONFIG: Config = {
   enabled: true,
@@ -69,7 +71,7 @@ export const DEFAULT_CONFIG: Config = {
   outputDir: "~/Slippi/Clips",
   me: { characters: [], nametags: [], connectCodes: [], ports: [] },
   rules: [{ name: "kill combo", minHits: 2, requireKill: true, strict: true }],
-  savestates: { enabled: true, button: "dpad-down", frames: 420, slots: 2 },
+  savestates: { enabled: true, button: "dpad-down", frames: 390, slots: 2 },
   padding: { before: 120, after: 90 },
   settleSeconds: 5,
   stalledSeconds: 120,
@@ -100,8 +102,9 @@ export function loadConfig(file: string): Config {
     writeRawConfig(file, { ...DEFAULT_CONFIG, ...seed, enabled: true });
   }
   const saved = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<Config>;
-  if ((saved.defaultsVersion ?? 1) < DEFAULTS_VERSION) {
-    if (saved.savestates?.frames === OLD_SAVESTATE_FRAMES) saved.savestates.frames = DEFAULT_CONFIG.savestates.frames;
+  const version = saved.defaultsVersion ?? 1;
+  if (version < DEFAULTS_VERSION) {
+    if (saved.savestates?.frames === OLD_SAVESTATE_FRAMES[version]) saved.savestates.frames = DEFAULT_CONFIG.savestates.frames;
     saved.defaultsVersion = DEFAULTS_VERSION;
     writeRawConfig(file, saved);
   }

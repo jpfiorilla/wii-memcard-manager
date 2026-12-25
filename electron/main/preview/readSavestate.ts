@@ -13,8 +13,8 @@ const FIRST_BLOCK_SIZE = 400
 const BLOCK_SIZE = 0x2000
 const BLOCK_META = 32
 
-const MATCH_INIT_SIZE = 312
-const SAVESTATE_V1_SIZE = 54616
+export const MATCH_INIT_SIZE = 312
+export const SAVESTATE_V1_SIZE = 54616
 const FT_STATE = 520
 
 type Layout = { stride: number; follower: number; pos: number; percent: number }

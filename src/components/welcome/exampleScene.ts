@@ -33,7 +33,7 @@ function frameAt(i: number, t: number): SceneFrame {
   };
 }
 
-const base = { stage: example.stage, hmn: MARTH, cpu: FOX, outlines: example.outlines };
+const base = { stage: example.stage, hmn: MARTH, cpu: FOX, hmnCostume: 0, cpuCostume: 0, outlines: example.outlines };
 const still = (i: number): Scene => ({ ...base, frames: [frameAt(i, 0)] });
 
 /** One real moment, three ways: during the game, when the button is pressed, and played again. */

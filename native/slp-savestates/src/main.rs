@@ -5,9 +5,10 @@
 //!
 //! Usage: slp-savestates --slp <replay.slp> --out <folder> (--port <0-3> | --code <CONNECT#123>)
 //!                       [--frames 360] [--slots 2] [--button dpad-down|dpad-left|dpad-right]
-//!                       [--stamp 2026.12.18] [--time 2026-12-18T21:40:05]
+//!                       [--stamp 2026-12-18] [--time 2026-12-18T21:40:05]
+//! If you die within two seconds of the start, it starts once you're off the respawn platform instead.
 //! --port picks you by port (the app works it out for offline games with no connect codes).
-//! --stamp ends each file name, e.g. "falco FoD 2.22 - 2026.12.18.gci".
+//! --stamp ends each file name, e.g. "falco FoD 2.22 - 2026-12-18.gci".
 //! --time is when the game started on your clock. Replays keep it in UTC, which TM-CE would show as is.
 //! Prints one JSON object per press: {"frame":..,"file":..,"name":..} or {"frame":..,"error":..}.
 
@@ -110,6 +111,37 @@ fn parse_time(s: &str) -> Option<Time> {
     })
 }
 
+/// Dying this soon after the start (two seconds) means the start is worth moving.
+const DEAD_AIR_WITHIN: usize = 120;
+/// Never leave less than this before the press (one second).
+const SHORTEST: usize = 60;
+
+/// Dead, or coming down on or standing on the respawn platform.
+fn is_gone(f: &Frame) -> bool {
+    use StandardActionState::*;
+    matches!(
+        f.state,
+        ActionState::Standard(
+            DeadDown | DeadLeft | DeadRight | DeadUp | DeadUpStar | DeadUpStarIce | DeadUpFall
+                | DeadUpFallHitCamera | DeadUpFallHitCameraFlat | DeadUpFallIce | DeadUpFallHitCameraIce
+                | Rebirth | RebirthWait
+        )
+    )
+}
+
+/// If you die right after the start, start once you're off the respawn platform instead: there's
+/// nothing to practice before that. `can_start` is needed because tm_replay looks backwards from a
+/// frame it can't start on, which would land before the death again.
+fn skip_dead_air(start: usize, press: usize, gone: impl Fn(usize) -> bool, can_start: impl Fn(usize) -> bool) -> usize {
+    // Where the savestate would really start.
+    let actual = (0..=start).rev().find(|&i| can_start(i)).unwrap_or(start);
+    let Some(died) = (actual..press.min(start + DEAD_AIR_WITHIN + 1)).find(|&i| gone(i)) else { return start };
+    (died..press)
+        .find(|&i| !gone(i) && can_start(i))
+        .filter(|&back| press - back >= SHORTEST)
+        .unwrap_or(start)
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
@@ -158,6 +190,11 @@ fn run() -> Result<(), String> {
     if presses.is_empty() {
         return Ok(());
     }
+    let everyone: Vec<_> = [&game.frames[me], &game.frames[opp], &game.follower_frames[me], &game.follower_frames[opp]]
+        .into_iter()
+        .flatten()
+        .collect();
+    let can_start = |i: usize| everyone.iter().all(|f| f.get(i).is_some_and(good_frame));
     std::fs::create_dir_all(&out).map_err(|e| format!("could not create {}: {e}", out.display()))?;
 
     let base = Path::new(&slp).file_stem().and_then(|s| s.to_str()).unwrap_or("game").to_string();
@@ -166,11 +203,11 @@ fn run() -> Result<(), String> {
     // The day the game was played, so savestates from different days can be told apart in the list.
     let day = match game.info.start_time.fields() {
         TimeFields { month: 0, .. } => String::new(),
-        t => format!(" {:02}-{:02}", t.month, t.day),
+        t => format!(" {:04}-{:02}-{:02}", t.year, t.month, t.day),
     };
 
     for (n, &press) in presses.iter().enumerate() {
-        let start = press.saturating_sub(window);
+        let start = skip_dead_air(press.saturating_sub(window), press, |i| is_gone(&frames[i]), can_start);
         let duration = press - start;
         // Shown in TM-CE's savestate list: max 31 ASCII characters.
         let secs = press.saturating_sub(123) / 60;
@@ -206,6 +243,46 @@ fn run() -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::skip_dead_air;
+
+    /// Dead or on the platform for these frames, with the press at 1000 and the start 420 before it.
+    fn start_with(gone: std::ops::Range<usize>) -> usize {
+        skip_dead_air(580, 1000, |i| gone.contains(&i), |i| !gone.contains(&i))
+    }
+
+    #[test]
+    fn dying_early_starts_after_the_respawn() {
+        assert_eq!(start_with(600..800), 800);
+        assert_eq!(start_with(700..900), 900);
+    }
+
+    #[test]
+    fn already_dead_at_the_start_counts_too() {
+        assert_eq!(start_with(500..700), 700);
+    }
+
+    #[test]
+    fn dying_later_is_part_of_the_moment() {
+        assert_eq!(start_with(701..900), 580);
+        assert_eq!(start_with(2000..2100), 580);
+    }
+
+    #[test]
+    fn a_press_during_or_right_after_the_respawn_keeps_the_death() {
+        assert_eq!(start_with(600..1100), 580);
+        assert_eq!(start_with(600..941), 580);
+        assert_eq!(start_with(600..940), 940);
+    }
+
+    #[test]
+    fn waits_for_a_frame_it_can_start_on() {
+        let start = skip_dead_air(580, 1000, |i| (600..800).contains(&i), |i| !(600..815).contains(&i));
+        assert_eq!(start, 815);
+    }
 }
 
 fn main() {

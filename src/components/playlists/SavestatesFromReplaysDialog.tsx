@@ -20,6 +20,7 @@ import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { DpadDown } from "@/components/controls/DpadDown";
 import { FolderRow } from "@/components/controls/FolderRow";
+import { TagField } from "@/components/controls/TagField";
 import { SettingRow } from "@/components/controls/SettingRow";
 import { RADIUS, picked } from "@/theme/tokens";
 import type {
@@ -36,12 +37,13 @@ const TIPS = {
     <>
       Goes through Slippi replays you already have and makes a scenario for every <DpadDown /> press, the same as Auto-Improover does when a game ends on the Wii. They go in with your other scenarios, dated by when the game was played.
     </>,
+  tag: "Your name in brackets. Tournament replays have both tags, so this skips sets you weren't in and tells you apart in dittos.",
   base: "Your base replays folder: the one your tournaments and sets live under. The app remembers it. Pick a folder inside it below.",
   includeSubfolders: "Also go through every folder inside the one you picked, e.g. every set in a tournament.",
   redo: "Go through games that were already turned into scenarios too. Brings back scenarios you deleted.",
   notYours:
     <>
-      Online games go by your connect code. Offline games go by your nametag, port or character from clip settings, then by who pressed <DpadDown />.
+      Online games go by your connect code. Offline games go by your main, then your tag, then your alt, then who pressed <DpadDown />.
     </>,
   done: "Already made into scenarios, or a scenario from that game is already in your folder. Deleting a scenario doesn't undo that.",
 };
@@ -66,7 +68,7 @@ function FolderList({ nodes, selected, isIncludingSubfolders, onSelect }: Folder
       dense
       disablePadding
       aria-label="Replay folders"
-      sx={{ maxHeight: 280, overflowY: "auto", border: "1px solid", borderColor: "divider", borderRadius: RADIUS.control, p: "4px" }}
+      sx={{ maxHeight: 232, overflowY: "auto", border: "1px solid", borderColor: "divider", borderRadius: RADIUS.control, p: "4px" }}
     >
       {nodes.map((n) => {
         const count = isIncludingSubfolders ? n.total : n.direct;
@@ -103,6 +105,7 @@ function FolderList({ nodes, selected, isIncludingSubfolders, onSelect }: Folder
  */
 export function SavestatesFromReplaysDialog({ open, onClose, progress }: SavestatesFromReplaysDialogProps) {
   const [setup, setSetup] = useState<SavestateBatchSetup | null>(null);
+  const [tag, setTag] = useState("");
   const [nodes, setNodes] = useState<SavestateFolderNode[]>([]);
   const [isRedo, setIsRedo] = useState(false);
   const [scan, setScan] = useState<SavestateBatchScan | null>(null);
@@ -113,7 +116,10 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
   useEffect(() => {
     if (!open) return;
     if (progress?.running) setIsShowingRun(true);
-    window.savestates.getSetup().then(setSetup);
+    window.savestates.getSetup().then(({ tag, ...s }) => {
+      setSetup(s);
+      setTag(tag);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -149,6 +155,7 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
   const start = async () => {
     if (!setup) return;
     setError(null);
+    await window.savestates.setTag(tag);
     const r = await window.savestates.run({ ...setup, redo: isRedo });
     if (r.ok) setIsShowingRun(true);
     else setError(r.error);
@@ -188,6 +195,11 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
             )}
 
             <Box>
+              <SettingRow label="Your tag" about={TIPS.tag}>
+                <Box sx={{ width: 240 }}>
+                  <TagField label="Your tag" value={tag} onChange={setTag} />
+                </Box>
+              </SettingRow>
               <SettingRow label="Include subfolders" about={TIPS.includeSubfolders}>
                 <Switch checked={setup?.includeSubfolders ?? true} onChange={(_, v) => setup && setSetup({ ...setup, includeSubfolders: v })} />
               </SettingRow>

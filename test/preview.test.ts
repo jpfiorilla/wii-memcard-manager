@@ -4,6 +4,8 @@ import path from 'node:path'
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, describe, expect, it } from 'vitest'
 import { animationName, ArtStore } from '../electron/main/preview/art'
+import { hitboxesOf } from '../electron/main/preview/hitboxes'
+import { readInputs } from '../electron/main/preview/inputs'
 import { likelyReplays } from '../electron/main/preview/likelyReplays'
 import { motionFromFrames, type ReplayFrames } from '../electron/main/preview/motion'
 import { decompress, parseExportBuffer, readExportBuffer, readSavestate } from '../electron/main/preview/readSavestate'
@@ -135,5 +137,41 @@ describe('art and scenes', () => {
     expect(downloads).toBe(1)
     expect(scene.outlines).toEqual(['M0 0', 'M1 1'])
     expect(scene.frames[2].sprites.find((s) => s.you)).toMatchObject({ o: 1, x: 2 })
+  })
+})
+
+describe('hitboxes', () => {
+  const FAIR = 66
+  const at = (animFrame: number, facing = 1) => hitboxesOf({ ...pose(MARTH, 10), y: 5, action: FAIR, animFrame }, facing)
+
+  it("Marth's forward air hits on frames 4 to 7", () => {
+    expect([3, 4, 7, 8].map((f) => at(f).length > 0)).toEqual([false, true, true, false])
+  })
+
+  it('are where the character is, on the side they face', () => {
+    const [[x, y]] = at(4)
+    const [[flipped]] = at(4, -1)
+    expect(x).toBeGreaterThan(10)
+    expect(y).toBeGreaterThan(5)
+    expect(flipped - 10).toBeCloseTo(10 - x)
+  })
+})
+
+describe('controller inputs', () => {
+  it('reads both players from a recording', () => {
+    const inputs = readInputs(fs.readFileSync(GOLDEN_DK_HIGH_UPB_GCI_PATH))!
+    const { length } = readSavestate(fs.readFileSync(GOLDEN_DK_HIGH_UPB_GCI_PATH))!
+    expect([inputs.hmn.length, inputs.cpu.length]).toEqual([length, length])
+    expect(inputs.hmn.every(([, x, y]) => Math.abs(x) <= 80 && Math.abs(y) <= 80)).toBe(true)
+    expect(inputs.hmn.some(([buttons]) => buttons !== 0)).toBe(true)
+    expect(readInputs(Buffer.alloc(100))).toBeNull()
+  })
+
+  it('line up with the frame they lead to', async () => {
+    const frames = [0, 1, 2].map((n) => ({ hmn: [pose(MARTH, n)], cpu: [pose(DK, 9)] }))
+    const A = 0x40
+    const scene = await buildScene({ stage: BATTLEFIELD, hmn: MARTH, cpu: DK }, frames, { load: async () => new Map() }, { hmn: [[A, 0, 0, 0, 0, 0], [0, 80, 0, 0, 0, 0]], cpu: [] })
+    expect(scene.frames.map((f) => f.inputs?.[0]?.slice(0, 2))).toEqual([[0, 0], [A, 0], [0, 80]])
+    expect(scene.frames[1].inputs?.[1]).toBeNull()
   })
 })

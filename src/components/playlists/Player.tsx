@@ -2,9 +2,8 @@ import { useState } from "react";
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import { PreviewBox } from "@/components/preview/PreviewBox";
+import { Tip } from "@/components/controls/Tip";
 import type { CardRecording } from "@/vite-env";
 import { CONTROL, FIELD, FOCUS, HOVER, LINE, RADIUS, SIZE, STAGE } from "@/theme/tokens";
 
@@ -64,14 +63,15 @@ type PlayerProps = {
   /** Name of the last deleted one that can still be brought back. */
   undoName: string | null;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
-  onMove: (by: 1 | -1) => void;
   onRename: (name: string) => void;
+  /** How many Delete is about. */
+  deletes: number;
   onDelete: () => void;
   onUndo: () => void;
 };
 
 /** The picked savestate, big, with everything you do to one right under it. */
-export function Player({ recording, isPaused, undoName, onMenu, onMove, onRename, onDelete, onUndo }: PlayerProps) {
+export function Player({ recording, isPaused, undoName, onMenu, onRename, deletes, onDelete, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label="Scenario" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -83,25 +83,11 @@ export function Player({ recording, isPaused, undoName, onMenu, onMove, onRename
         {recording ? (
           <PreviewBox recording={recording} isPaused={isPaused} />
         ) : (
-          <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>Nothing matches this playlist yet</Typography>
+          <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>No scenarios in this playlist yet</Typography>
         )}
       </Box>
 
       <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px" }}>
-        <Tooltip describeChild title="Previous (up arrow)">
-          <span>
-            <ButtonBase aria-label="Previous" disabled={!recording} onClick={() => onMove(-1)} sx={{ ...button, width: CONTROL }}>
-              <KeyboardArrowUpIcon />
-            </ButtonBase>
-          </span>
-        </Tooltip>
-        <Tooltip describeChild title="Next (down arrow)">
-          <span>
-            <ButtonBase aria-label="Next" disabled={!recording} onClick={() => onMove(1)} sx={{ ...button, width: CONTROL }}>
-              <KeyboardArrowDownIcon />
-            </ButtonBase>
-          </span>
-        </Tooltip>
         {recording ? <NameField key={recording.path} name={recording.name} onRename={onRename} /> : <Box sx={{ flex: 1 }} />}
         {undoName !== null && (
           <Tooltip describeChild title={`Bring back ${undoName}`}>
@@ -110,14 +96,14 @@ export function Player({ recording, isPaused, undoName, onMenu, onMove, onRename
             </ButtonBase>
           </Tooltip>
         )}
-        <Tooltip describeChild title="Move to the Trash (delete key)">
+        <Tip lines={[{ label: "Move to the Trash", hotkeys: ["delete"] }]}>
           <span>
             <ButtonBase data-track="Delete recording" data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px" }}>
               <DeleteOutlineIcon sx={{ fontSize: 20 }} />
-              Delete
+              Delete {deletes > 1 && deletes}
             </ButtonBase>
           </span>
-        </Tooltip>
+        </Tip>
       </Box>
     </Box>
   );

@@ -116,13 +116,20 @@ async function savestatesFor(replay: string) {
 export function clipperState() {
   return {
     savestates: Boolean(config?.savestates.enabled),
-    seconds: Math.round((config?.savestates.frames ?? DEFAULT_CONFIG.savestates.frames) / 60),
+    seconds: Math.round((config?.savestates.frames ?? DEFAULT_CONFIG.savestates.frames) / 6) / 10,
     mirror: status,
   }
 }
 
 export function registerClipperIpc() {
-  registerBatchSavestatesIpc(() => config)
+  registerBatchSavestatesIpc(
+    () => config,
+    (tag) => {
+      if (!config || (config.me.tag ?? '') === tag) return
+      config = { ...config, me: { ...config.me, tag } }
+      setConfigValue(clipperConfigPath(), 'me', config.me)
+    },
+  )
   ipcMain.handle('clipper:getState', () => clipperState())
   ipcMain.handle('clipper:setSavestates', (_e, enabled: boolean) => {
     if (config) setConfigValue(clipperConfigPath(), 'savestates', { ...config.savestates, enabled: Boolean(enabled) })

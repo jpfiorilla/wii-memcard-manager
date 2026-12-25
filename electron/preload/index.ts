@@ -76,6 +76,10 @@ contextBridge.exposeInMainWorld('preview', {
 contextBridge.exposeInMainWorld('savestates', {
   getSetup: () => ipcRenderer.invoke('savestates:getSetup'),
   setBase: (base: string) => ipcRenderer.invoke('savestates:setBase', base),
+  knownTags: () => ipcRenderer.invoke('savestates:knownTags'),
+  tagFolders: () => ipcRenderer.invoke('savestates:tagFolders'),
+  learnTags: (folder: string) => ipcRenderer.invoke('savestates:learnTags', folder),
+  setTag: (tag: string) => ipcRenderer.invoke('savestates:setTag', tag),
   tree: (base: string) => ipcRenderer.invoke('savestates:tree', base),
   scan: (req: unknown) => ipcRenderer.invoke('savestates:scan', req),
   run: (req: unknown) => ipcRenderer.invoke('savestates:run', req),
@@ -110,12 +114,15 @@ contextBridge.exposeInMainWorld('memcard', {
     wiiSyncPort?: number
     maxReplaysPerCard?: number
     autoOrganizeGcis?: boolean
-    mainCharacter?: number
+    mainCharacter?: number | null
+    mainCostume?: number | null
     includeArchive?: boolean
   }) => ipcRenderer.invoke('memcard:mergeUserSettings', partial),
   getPlaylistView: () => ipcRenderer.invoke('memcard:getPlaylistView'),
   setActivePlaylist: (id: string) => ipcRenderer.invoke('memcard:setActivePlaylist', id),
   savePlaylist: (p: unknown) => ipcRenderer.invoke('memcard:savePlaylist', p),
+  setInPlaylist: (id: string, scenarios: string[], isIn: boolean) => ipcRenderer.invoke('memcard:setInPlaylist', id, scenarios, isIn),
+  setOpponentTag: (scenarios: string[], tag: string) => ipcRenderer.invoke('memcard:setOpponentTag', scenarios, tag),
   deletePlaylist: (id: string) => ipcRenderer.invoke('memcard:deletePlaylist', id),
   trashRecording: (filePath: string) => ipcRenderer.invoke('memcard:trashRecording', filePath),
   undoTrash: (filePath: string) => ipcRenderer.invoke('memcard:undoTrash', filePath),

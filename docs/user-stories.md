@@ -124,7 +124,7 @@ Each preview uses the real stage's colors, dimmed: blue sky and brick for Yoshi'
 ### 17. That one where he recovers high
 **What happened:** They remember the situation, not the file name or the day.
 **They want:** To find it by what it looks like.
-**Worked when:** They narrow to the matchup, switch the list from names to stills, recognize it, and
+**Worked when:** They narrow to the matchup, switch from List to Grid, recognize it, and
 read off the name to pick in TM:CE's list on the Wii.
 **Watch out for:** The name shown has to be the one TM:CE shows, not the file name.
 
@@ -141,3 +141,42 @@ other.
 **They want:** To call it what it is, in their own words.
 **Worked when:** They rename it while it's playing, and the Wii shows the new name too.
 **Watch out for:** TM:CE names are at most 31 characters and only allow some punctuation.
+
+### 21. What did I actually press?
+**What happened:** They missed a punish they thought they had, and want to know why.
+**They want:** To see their own inputs, and the opponent's, on the frame they happened.
+**Worked when:** They turn on controller inputs, step to the moment frame by frame, and see the late press.
+**Watch out for:** The controllers can't cover someone recovering low, which is often the moment that matters.
+
+### 22. Keeping the good ones
+**What happened:** They hit an edgeguard on Peach they want to practice for weeks. By Friday, 25 newer
+scenarios have pushed it off Latest.
+**They want:** It in a pile with the other edgeguards, whoever they were against.
+**Worked when:** They right-click it, pick "Edgeguards", and keep going through the list. Another day,
+they pick Edgeguards from the "…" menu and it's on the card.
+**Watch out for:** Adding must not change what's on the card or which scenario is playing. This is a side
+feature: it lives in menus, not on the main screen.
+
+### 23. Got it down
+**What happened:** They've practiced one of the edgeguards until it's automatic.
+**They want:** It out of the pile, but not gone.
+**Worked when:** They untick the playlist in the same menu, and the scenario is still in Latest and its matchup.
+**Watch out for:** Taking it out of a playlist and deleting it must never look like the same thing.
+
+### 24. A set with the tags swapped
+**What happened:** They download a tournament set from Lucky Stats. They played Marth against a Roy, but
+the set was reported wrong, so its files say they were the Roy.
+**They want:** Their own moments, and to know later who each one was against.
+**Worked when:** The app goes by their main, so the scenario is from the Marth's side and remembers the
+Roy player's tag as the opponent.
+**Watch out for:** What the files say about who played what can be wrong. Their tag settles dittos, and
+says whether they were in the set at all.
+
+### 25. Same person, different name
+**What happened:** They keep running into someone online. The replay says a connect code and a username
+that changes, but they know who it is.
+**They want:** That person's tag on everything against them.
+**Worked when:** They right-click one scenario, pick "Who is this?", start typing, and the tag is suggested
+because they've met in bracket. Every scenario with that code now has it.
+**Watch out for:** Scenarios with no code can't be found by themselves, so they select them all (Shift or
+Command click) and name them in one go.

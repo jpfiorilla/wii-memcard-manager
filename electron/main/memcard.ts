@@ -1,4 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { readOpponents, setOpponentTag } from './clipper/scenarioPlayers'
+import type { PlayerNames } from './clipper/whoPlayed'
 import { log } from './log'
 import { beginActivity, during } from './activity'
 import fs from 'node:fs/promises'
@@ -39,6 +41,7 @@ import {
   sanitizeCustomPlaylist,
   selectRecordings,
   summarizePlaylists,
+  withScenarios,
   type CustomPlaylist,
   type PlaylistSummary,
 } from './playlists'
@@ -310,31 +313,30 @@ async function markCardDeliveredBySd(mountPath: string, localPath: string, fileN
 
 async function notifySdVolumeMountedMacos(latest: MemcardUserSettings, volName: string) {
   if (process.platform !== 'darwin') return
-  const savesRel = latest.nintendontSavesRelativePath
   if (!latest.autoCopyToSd) {
     await showMemcardNotification(
-      'SD volume detected',
-      `${volName} — ${savesRel} found. Auto-copy to SD is off (change in Settings to transfer).`,
+      'SD card ready',
+      `${volName}. Automatic copying is off.`,
     )
     return
   }
   const pending = await peekPendingSdAll()
   if (pending.length === 0) {
     await showMemcardNotification(
-      'SD card synced',
-      `${volName} — ${savesRel} found. No pending files; already up to date.`,
+      'SD card ready',
+      `${volName} is already up to date.`,
     )
     return
   }
   await showMemcardNotification(
-    'SD volume ready',
-    `${volName} — copying ${pending.length} pending file(s) to the card…`,
+    'SD card ready',
+    `Copying the latest memory card to ${volName}.`,
   )
 }
 
 async function notifyVolumeUnmountedMacos(mountPath: string) {
   if (process.platform !== 'darwin') return
-  await showMemcardNotification('Volume ejected', `${path.basename(mountPath)} was unmounted.`)
+  await showMemcardNotification('SD card ejected', path.basename(mountPath))
 }
 
 async function notifyAfterBatchPipelineMacos(
@@ -344,31 +346,30 @@ async function notifyAfterBatchPipelineMacos(
   if (process.platform !== 'darwin') return
   if (errors.length > 0) {
     const msg = errors.slice(0, 3).join(' · ')
-    await showMemcardNotification('Batch build: issues', msg + (errors.length > 3 ? '…' : ''))
+    await showMemcardNotification('Problems building the memory card', msg + (errors.length > 3 ? '…' : ''))
   }
   if (outputs.length === 0) return
 
   const s = await readUserSettings()
-  const codes = outputs.map((o) => o.gameCode).join(', ')
   const pending = await peekPendingSdAll()
 
   if (!s.autoCopyToSd) {
     await showMemcardNotification(
-      'Staging .raw built',
-      `${codes} — saved to staging. Turn on auto-copy to SD in Settings to copy to the card.`,
+      'Memory card ready',
+      'Waiting for the next TM Sync.',
     )
     return
   }
   if (pending.length === 0) {
     await showMemcardNotification(
       'Memory card ready',
-      `${codes} — copied to SD (nintendont/saves).`,
+      'Copied to SD card.',
     )
     return
   }
   await showMemcardNotification(
-    'Staging .raw built',
-    `${codes} — ${pending.length} file(s) still queued (insert SD or check ${s.nintendontSavesRelativePath}).`,
+    'Memory card ready',
+    'Copies over when an SD card is in, or with the next TM Sync.',
   )
 }
 
@@ -445,6 +446,7 @@ export async function resumeMemcardSession() {
     maxReplaysPerCard: s.maxReplaysPerCard,
     autoOrganizeGcis: s.autoOrganizeGcis,
     mainCharacter: s.mainCharacter,
+    mainCostume: s.mainCostume,
     wiiSyncEnabled: s.wiiSyncEnabled,
     wiiSyncPort: s.wiiSyncPort,
     activePlaylist: s.activePlaylist,
@@ -493,7 +495,7 @@ export type PlaylistView = {
   shuffles: boolean
   playlists: PlaylistSummary[]
   /** Recordings the active playlist puts on the card, in card order. */
-  card: { path: string; name: string; opponent: number | null; mtimeMs: number }[]
+  card: { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }[]
   gameSaves: number
   recordingCount: number
   archiveCount: number
@@ -544,10 +546,11 @@ export async function getPlaylistView(): Promise<PlaylistView> {
     gameCode: 'GTME',
   })
   const picked = selectRecordings(lib.recordings, active, s.customPlaylists, cap, s.shuffleSeed)
+  const against = readOpponents()
   return {
     ...base,
     playlists: summarizePlaylists(lib.recordings, s.customPlaylists, cap, ckindName),
-    card: picked.map((r) => ({ path: r.path, name: r.name, opponent: r.opponent, mtimeMs: r.mtimeMs })),
+    card: picked.map((r) => ({ id: r.id, against: against(r.id), path: r.path, name: r.name, opponent: r.opponent, opponentCostume: r.opponentCostume, mtimeMs: r.mtimeMs })),
     gameSaves: lib.gameSaves.length,
     recordingCount: lib.recordings.length,
     archiveCount: lib.archiveCount,
@@ -558,14 +561,15 @@ export async function setActivePlaylist(id: string): Promise<void> {
   const s = await readUserSettings()
   const resolved = resolvePlaylistId(id, s.customPlaylists)
   log.info(`[playlist] now "${playlistName(resolved, s.customPlaylists, ckindName)}" (${resolved})`)
-  await mergeUserSettings({ activePlaylist: resolved })
+  const customPlaylists = s.customPlaylists.map((c) => (c.id === resolved ? { ...c, usedAt: Date.now() } : c))
+  await mergeUserSettings({ activePlaylist: resolved, customPlaylists })
   playlistsChanged()
   void rebuildNow()
 }
 
 export async function savePlaylist(raw: Partial<CustomPlaylist>): Promise<{ ok: true; playlist: CustomPlaylist } | { ok: false; error: string }> {
   const s = await readUserSettings()
-  const p = sanitizeCustomPlaylist({ ...raw, id: raw.id || `yours:${randomUUID().slice(0, 8)}` })
+  const p = sanitizeCustomPlaylist({ ...raw, id: raw.id || `yours:${randomUUID().slice(0, 8)}`, usedAt: Date.now() })
   if (!p) return { ok: false, error: 'A playlist needs a name.' }
   const exists = s.customPlaylists.some((c) => c.id === p.id)
   const customPlaylists = exists ? s.customPlaylists.map((c) => (c.id === p.id ? p : c)) : [...s.customPlaylists, p]
@@ -574,6 +578,13 @@ export async function savePlaylist(raw: Partial<CustomPlaylist>): Promise<{ ok: 
   playlistsChanged()
   if (s.activePlaylist === p.id) void rebuildNow()
   return { ok: true, playlist: p }
+}
+
+/** Puts scenarios in a hand-picked playlist or takes them out. */
+export async function setInPlaylist(id: string, scenarios: string[], isIn: boolean) {
+  const p = (await readUserSettings()).customPlaylists.find((c) => c.id === id)
+  if (!p?.scenarios) return { ok: false as const, error: "That playlist isn't there anymore." }
+  return savePlaylist(withScenarios(p, scenarios, isIn))
 }
 
 export async function deletePlaylist(id: string): Promise<void> {
@@ -693,6 +704,11 @@ export function registerMemcardIpc() {
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))
   ipcMain.handle('memcard:savePlaylist', async (_e, p: Partial<CustomPlaylist>) => savePlaylist(p))
+  ipcMain.handle('memcard:setOpponentTag', (_e, scenarios: string[], tag: string) => {
+    for (const id of scenarios) setOpponentTag(String(id), String(tag).trim())
+    playlistsChanged()
+  })
+  ipcMain.handle('memcard:setInPlaylist', async (_e, id: string, scenarios: string[], isIn: boolean) => setInPlaylist(id, scenarios.map(String), isIn === true))
   ipcMain.handle('memcard:deletePlaylist', async (_e, id: string) => deletePlaylist(id))
 
   ipcMain.handle('memcard:pickDirectory', async (event, defaultPath?: string | null) => {

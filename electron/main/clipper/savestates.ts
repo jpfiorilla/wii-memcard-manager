@@ -16,6 +16,10 @@ import { characters } from '@slippi/slippi-js'
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { identifyMe, type ReplayPlayer } from './identify'
 import { localTime } from './localTime'
+import { readUserSettings } from '../userSettings'
+import { readTags, tagsWithYou } from './playerTags'
+import { rememberPlayers } from './scenarioPlayers'
+import { whoPlayed, type WhoPlayed } from './whoPlayed'
 
 export type SavestateResult = { frame: number; file?: string; name?: string; error?: string }
 
@@ -43,12 +47,17 @@ const BUTTON_BITS: Record<Config['savestates']['button'], number> = {
 }
 
 /** The two players in a replay, with how often each pressed the clip button, and when it was played. */
-function readReplay(replay: string, button: Config['savestates']['button']): { players: ReplayPlayer[]; startAt: string | null } {
+function readReplay(replay: string, button: Config['savestates']['button'], myTag: string | undefined): {
+  players: ReplayPlayer[]
+  startAt: string | null
+  whoPlayed: (you: number) => WhoPlayed | null
+} {
   const game = new SlippiGame(replay)
   const players = game.getSettings()?.players ?? []
   const frames = game.getFrames()
   const last = game.getLatestFrame()?.frame ?? -123
   const bit = BUTTON_BITS[button]
+  const tags = readTags(replay, players)
   const read = players.map((p) => {
     let presses = 0
     let wasDown = false
@@ -60,17 +69,20 @@ function readReplay(replay: string, button: Config['savestates']['button']): { p
     return {
       playerIndex: p.playerIndex,
       character: p.characterId == null ? '' : characters.getCharacterName(p.characterId),
+      costume: p.characterColor ?? 0,
+      tag: tags[p.playerIndex] ?? '',
       nametag: p.nametag ?? '',
       connectCode: p.connectCode ?? '',
       presses,
     }
   })
-  return { players: read, startAt: game.getMetadata()?.startAt ?? null }
+  const metadata = game.getMetadata()
+  return { players: read, startAt: metadata?.startAt ?? null, whoPlayed: (you) => whoPlayed(players, metadata?.players, you, tagsWithYou(tags, you, myTag)) }
 }
 
 /** The day a savestate was made, for its file name. TM-CE and file names both rule out "/". */
 const stampFor = (d: Date) =>
-  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export type SavestateOutcome = {
   results: SavestateResult[]
@@ -82,14 +94,15 @@ export type SavestateOutcome = {
  * Writes a savestate for each clip-button press by you in `replay` into `gciFolder`: one result
  * per press, with an error for presses tm_replay couldn't export (e.g. mid special move). Which
  * player is you comes from identify.ts, so offline games without connect codes work too. Files
- * are named after the savestate and the day they were made ("falco FoD 2.22 - 2026.12.18.gci").
+ * are named after the savestate and the day they were made ("falco FoD 2.22 - 2026-12-18.gci").
  */
 export async function makeSavestates(replay: string, gciFolder: string, config: Config): Promise<SavestateOutcome> {
   const s = config.savestates
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`scenario maker missing at ${helper}`)
-  const { players, startAt } = readReplay(replay, s.button)
-  const me = identifyMe(players, config.me)
+  const { players, startAt, whoPlayed: playedAs } = readReplay(replay, s.button, config.me.tag)
+  const { mainCharacter, mainCostume } = await readUserSettings()
+  const me = identifyMe(players, config.me, mainCharacter === null ? undefined : characters.getCharacterName(mainCharacter), mainCostume)
   if ('error' in me) {
     recordInLedger(replay, 0)
     return { results: [], skipped: me.error }
@@ -113,6 +126,7 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
   }
   const files = results.flatMap((x) => (x.file ? [x.file] : []))
   recordInLedger(replay, files.length)
+  rememberPlayers(files, playedAs(me.playerIndex), replay)
   await rememberMotion(files, replay)
   return { results, skipped: results.length ? undefined : 'no clip button presses' }
 }

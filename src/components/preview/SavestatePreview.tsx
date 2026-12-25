@@ -18,7 +18,7 @@ import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
-import type { Part } from "./part";
+import { partBetween, type Part } from "./part";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
 import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
@@ -69,13 +69,51 @@ function Progress({ done }: { done: number }) {
   );
 }
 
-/** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. */
-function Scrubber({ at, count, part, onSeek, onHold }: { at: number; count: number; part: Part | null; onSeek: (frame: number) => void; onHold: (isHolding: boolean) => void }) {
-  const seekTo = (e: React.PointerEvent<HTMLElement>) => {
+type ScrubberProps = {
+  at: number;
+  count: number;
+  part: Part | null;
+  onSeek: (frame: number) => void;
+  onPart: (part: Part | null) => void;
+  onHold: (isHolding: boolean) => void;
+};
+
+/** What a drag on the timeline is doing. */
+type Drag = { does: "seek" } | { does: "select"; from: number } | { does: "move"; from: number; part: Part };
+/** How close to an end of the part counts as taking hold of it. */
+const GRAB = 8;
+
+/** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. With Shift, drag picks a part to loop. */
+function Scrubber({ at, count, part, onSeek, onPart, onHold }: ScrubberProps) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const place = (e: React.PointerEvent<HTMLElement>) => {
     const { left, width } = e.currentTarget.getBoundingClientRect();
-    onSeek(Math.round(((e.clientX - left) / width) * (count - 1)));
+    const frame = Math.max(0, Math.min(count - 1, Math.round(((e.clientX - left) / width) * (count - 1))));
+    const toEnd = (end: number) => Math.abs((end / (count - 1)) * width - (e.clientX - left));
+    return { frame, toEnd };
   };
-  const release = () => onHold(false);
+  const dragFor = (e: React.PointerEvent<HTMLElement>): Drag => {
+    const { frame, toEnd } = place(e);
+    if (part) {
+      if (toEnd(part.from) <= GRAB) return { does: "select", from: part.to - 1 };
+      if (toEnd(part.to - 1) <= GRAB) return { does: "select", from: part.from };
+      if (e.shiftKey) return { does: "select", from: frame < part.from ? part.to - 1 : part.from };
+      if (frame > part.from && frame < part.to) return { does: "move", from: frame, part };
+    }
+    return e.shiftKey ? { does: "select", from: at } : { does: "seek" };
+  };
+  const follow = (e: React.PointerEvent<HTMLElement>, now: Drag) => {
+    const { frame } = place(e);
+    if (now.does === "seek") onSeek(frame);
+    else if (now.does === "select") {
+      const next = partBetween(now.from, frame, count);
+      if (next) onPart(next);
+    } else {
+      const by = Math.max(-now.part.from, Math.min(count - now.part.to, frame - now.from));
+      onPart({ from: now.part.from + by, to: now.part.to + by });
+    }
+  };
+  const pct = (frame: number) => `${(frame / (count - 1)) * 100}%`;
   return (
     <Box
       role="slider"
@@ -87,11 +125,20 @@ function Scrubber({ at, count, part, onSeek, onHold }: { at: number; count: numb
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
+        const next = { ...dragFor(e) } as Drag;
+        // Shift from nothing starts where you press, not where it's playing.
+        if (next.does === "select" && !part) next.from = place(e).frame;
+        // Going somewhere outside the part is done with it.
+        if (next.does === "seek" && part) onPart(null);
+        setDrag(next);
         onHold(true);
-        seekTo(e);
+        if (next.does === "seek") follow(e, next);
       }}
-      onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && seekTo(e)}
-      onLostPointerCapture={release}
+      onPointerMove={(e) => drag && follow(e, drag)}
+      onLostPointerCapture={() => {
+        setDrag(null);
+        onHold(false);
+      }}
       sx={{
         position: "relative",
         flex: 1,
@@ -108,14 +155,14 @@ function Scrubber({ at, count, part, onSeek, onHold }: { at: number; count: numb
       {part && (
         <Box
           data-testid="part"
-          sx={{ position: "absolute", height: 15, minWidth: 4, borderRadius: "3px", bgcolor: "rgba(255, 61, 154, 0.28)", boxShadow: `inset 0 0 0 1px ${PINK}`, pointerEvents: "none" }}
-          style={{ left: `${(part.from / (count - 1)) * 100}%`, width: `${((part.to - 1 - part.from) / (count - 1)) * 100}%` }}
+          sx={{ position: "absolute", top: 9, height: 22, minWidth: 12, boxSizing: "border-box", borderRadius: "5px", border: `2px solid ${PINK}`, borderInlineWidth: 5, bgcolor: "rgba(255, 61, 154, 0.2)", cursor: "grab", "&:active": { cursor: "grabbing" } }}
+          style={{ left: pct(part.from), width: `${((part.to - 1 - part.from) / (count - 1)) * 100}%` }}
         />
       )}
       <Box
         className="knob"
-        sx={{ position: "absolute", width: 14, height: 14, ml: "-7px", borderRadius: "50%", bgcolor: "text.primary", opacity: 0, transition: "opacity 120ms" }}
-        style={{ left: `${(at / (count - 1)) * 100}%` }}
+        sx={{ position: "absolute", width: part ? 2 : 14, height: 14, ml: part ? "-1px" : "-7px", borderRadius: part ? 0 : "50%", bgcolor: "text.primary", opacity: part ? 1 : 0, pointerEvents: "none", transition: "opacity 120ms" }}
+        style={{ left: pct(at) }}
       />
     </Box>
   );
@@ -165,6 +212,8 @@ type SavestatePreviewProps = {
   onLeave?: () => void;
   /** Kept at the frame on screen, for whoever needs to know. */
   frameRef?: RefObject<number>;
+  /** The part that's picked on the timeline, or null for the whole clip. */
+  onPart?: (part: Part | null) => void;
 };
 
 /** A click leaves nothing focused, so the next hotkey doesn't light up the button and keep it from fading. */
@@ -188,7 +237,7 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, isPaused = false, goTo = null, onLeave, frameRef }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, isPaused = false, goTo = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
@@ -200,28 +249,41 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
-  const part = goTo && goTo.to - goTo.from > 1 ? goTo : null;
+  const [part, setPartOnly] = useState<Part | null>(null);
   const [at, jump] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, part, isStill ? STILL_HOLD_START_MS : undefined);
   /** On their own, so it's no longer where they were sent. */
-  const seek = (to: number) => {
+  const setPart = (next: Part | null) => {
     onLeave?.();
-    jump(to);
+    setPartOnly(next);
+  };
+  const seek = (to: number) => {
+    if (!goTo) return jump(to);
+    setPart(null);
+    jump(to, true);
   };
   useEffect(() => {
     if (frameRef) frameRef.current = at;
   }, [frameRef, at]);
+  useEffect(() => {
+    onPart?.(part);
+    return () => onPart?.(null);
+  }, [onPart, part]);
   const [sentTo, setSentTo] = useState<Part | null>(null);
   if (goTo !== sentTo) {
     setSentTo(goTo);
-    if (goTo) setIsHeld(!part);
+    if (goTo) {
+      const isRange = goTo.to - goTo.from > 1;
+      setIsHeld(!isRange);
+      setPartOnly(isRange ? goTo : null);
+    }
   }
-  useEffect(() => {
-    if (goTo && goTo.to - goTo.from === 1) jumpRef.current(goTo.from);
-  }, [goTo]);
   const jumpRef = useRef(jump);
   useEffect(() => {
     jumpRef.current = jump;
   });
+  useEffect(() => {
+    if (goTo && goTo.to - goTo.from === 1) jumpRef.current(goTo.from, true);
+  }, [goTo]);
   const frame = scene.frames[at];
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
   const clear = coveredBy(showsInputs && hasInputs, frameData);
@@ -254,6 +316,7 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
       secondBack: { down: () => startSkipping(-1), up: stopSkipping },
       secondForward: { down: () => startSkipping(1), up: stopSkipping },
     }),
+    ...(part && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
     ...(!isStill && states && { frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
@@ -322,10 +385,11 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
                   lines={[
                     { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
                     { label: "Back or forward 1 second", hotkeys: ["secondBack", "secondForward"] },
+                    part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
-                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onHold={setIsScrubbing} />
+                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
                   </Box>
                 </Tip>
               </Box>

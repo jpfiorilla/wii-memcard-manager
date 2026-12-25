@@ -40,6 +40,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   /** Where an answer sent the player, until they go somewhere else. */
   const [sent, setSent] = useState<{ path: string; part: Part } | null>(null);
   const frameRef = useRef(0);
+  /** Picked on the timeline of the one in the player. */
+  const [part, setPart] = useState<Part | null>(null);
   const exportVideo = useExportVideo();
   const card = view.card;
   const paths = card.map((r) => r.path);
@@ -52,6 +54,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
 
   const chat = useChat(selected, tab === "chat");
   const goTo = sent && sent.path === selected?.path ? sent.part : null;
+  const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
   const leave = useCallback(() => setSent(null), []);
   // The Claude app wants to show something.
   useEffect(
@@ -106,7 +109,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     next: { down: () => startMoving(1), up: stopMoving },
     delete: { down: () => remove(chosen) },
     chat: { down: () => openTab(tab === "chat" ? "scenarios" : "chat") },
-    exportVideo: { down: () => selected && void exportVideo(selected) },
+    exportVideo: { down: () => selected && void exportVideo(selected, part) },
   });
 
   return (
@@ -114,7 +117,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
       <Player
         recording={selected}
         isPaused={hoveredPath !== null}
-        link={{ goTo, onLeave: leave, frameRef }}
+        link={{ goTo, onLeave: leave, frameRef, onPart: setPart }}
         undoName={undoName}
         onRename={(name) => void rename(name)}
         deletes={chosen.length}
@@ -150,7 +153,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onSetInPlaylist={onSetInPlaylist}
         onNewPlaylist={onNewPlaylist}
         onWho={setAsking}
-        onExport={(recording) => void exportVideo(recording)}
+        partOf={partOf}
+        onExport={(recording) => void exportVideo(recording, partOf(recording))}
       />
       {asking && <OpponentDialog recordings={asking} onClose={() => setAsking(null)} onSave={(tag) => onSetOpponentTag(asking, tag)} />}
     </Box>

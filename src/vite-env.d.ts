@@ -246,6 +246,12 @@ export type ActivityApi = {
 export type PreviewApi = {
   /** `still`: just the first moment, without looking for its movement. */
   get: (gciPath: string, still?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
+  /** Shows the spinner until endExport. */
+  beginExport: () => Promise<void>
+  /** Puts the video in Downloads, or nothing when making it didn't work. */
+  endExport: (name: string, video?: Uint8Array) => Promise<{ ok: true } | { ok: false; error: string }>
+  /** Shows the last exported one in Finder. */
+  showExport: () => Promise<void>
 }
 
 declare global {

@@ -10,6 +10,7 @@ import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
+import { registerExportIpc } from './preview/exportIpc'
 import { registerActivityIpc } from './activityIpc'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
@@ -120,6 +121,7 @@ registerActivityIpc()
 registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
+registerExportIpc()
 
 /**
  * Packaged macOS builds run as a background menu-bar app: registered as a login item the first

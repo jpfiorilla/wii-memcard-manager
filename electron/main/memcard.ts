@@ -448,6 +448,7 @@ export async function resumeMemcardSession() {
     maxReplaysPerCard: s.maxReplaysPerCard,
     autoOrganizeGcis: s.autoOrganizeGcis,
     mainCharacter: s.mainCharacter,
+    mainCostume: s.mainCostume,
     wiiSyncEnabled: s.wiiSyncEnabled,
     wiiSyncPort: s.wiiSyncPort,
     activePlaylist: s.activePlaylist,

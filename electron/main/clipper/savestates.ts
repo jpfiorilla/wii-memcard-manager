@@ -69,6 +69,7 @@ function readReplay(replay: string, button: Config['savestates']['button'], myTa
     return {
       playerIndex: p.playerIndex,
       character: p.characterId == null ? '' : characters.getCharacterName(p.characterId),
+      costume: p.characterColor ?? 0,
       tag: tags[p.playerIndex] ?? '',
       nametag: p.nametag ?? '',
       connectCode: p.connectCode ?? '',
@@ -100,8 +101,8 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`scenario maker missing at ${helper}`)
   const { players, startAt, whoPlayed: playedAs } = readReplay(replay, s.button, config.me.tag)
-  const { mainCharacter } = await readUserSettings()
-  const me = identifyMe(players, config.me, characters.getCharacterName(mainCharacter))
+  const { mainCharacter, mainCostume } = await readUserSettings()
+  const me = identifyMe(players, config.me, characters.getCharacterName(mainCharacter), mainCostume)
   if ('error' in me) {
     recordInLedger(replay, 0)
     return { results: [], skipped: me.error }

@@ -115,6 +115,7 @@ contextBridge.exposeInMainWorld('memcard', {
     maxReplaysPerCard?: number
     autoOrganizeGcis?: boolean
     mainCharacter?: number
+    mainCostume?: number | null
     includeArchive?: boolean
   }) => ipcRenderer.invoke('memcard:mergeUserSettings', partial),
   getPlaylistView: () => ipcRenderer.invoke('memcard:getPlaylistView'),

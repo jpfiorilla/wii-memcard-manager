@@ -28,6 +28,7 @@ export type MemcardUserSettings = {
   maxReplaysPerCard: number
   autoOrganizeGcis: boolean
   mainCharacter: number
+  mainCostume: number | null
   activePlaylist: string
   customPlaylists: CustomPlaylist[]
   includeArchive: boolean

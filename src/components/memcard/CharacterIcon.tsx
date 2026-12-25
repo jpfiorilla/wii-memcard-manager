@@ -34,6 +34,11 @@ export function characterLabel(ckind: number): string | null {
   return CHARACTERS[ckind]?.[1] ?? null;
 }
 
+/** How many colors each one has, by character ID: the icons in public/charactericons. */
+const COSTUMES = [6, 5, 4, 4, 6, 4, 5, 4, 5, 5, 4, 4, 5, 4, 4, 5, 5, 6, 5, 5, 4, 5, 5, 5, 4, 5];
+
+export const costumeCount = (ckind: number) => COSTUMES[ckind] ?? 1;
+
 /** Per-costume stock icons live in public/charactericons/<slug>/<costume>.png (0 = default). */
 export function CharacterIcon({
   ckind,

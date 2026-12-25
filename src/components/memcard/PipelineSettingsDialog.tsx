@@ -4,6 +4,7 @@ import { NumberField } from "@/components/controls/NumberField";
 import { SettingRow } from "@/components/controls/SettingRow";
 import type { PipelineSettingsState } from "@/types/memcard";
 import { CharacterIcon, characterLabel } from "./CharacterIcon";
+import { ColorPicker } from "./ColorPicker";
 import { WiiSyncSection } from "./WiiSyncSection";
 import { AutoImprooverSettings } from "./AutoImprooverSettings";
 
@@ -50,19 +51,22 @@ export function PipelineSettingsDialog({
             <TextField
               select
               value={pipeline.mainCharacter}
-              onChange={(e) => void updatePipeline({ mainCharacter: Number(e.target.value) })}
+              onChange={(e) => void updatePipeline({ mainCharacter: Number(e.target.value), mainCostume: null })}
               SelectProps={{ SelectDisplayProps: { "aria-label": "You play" }, MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } } }}
               sx={{ width: 180 }}
             >
               {CHARACTER_IDS.map((id) => (
                 <MenuItem key={id} value={id} data-track="Settings > You play: pick character" data-track-detail={characterLabel(id) ?? String(id)}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <CharacterIcon ckind={id} size={18} />
+                    <CharacterIcon ckind={id} costume={id === pipeline.mainCharacter ? (pipeline.mainCostume ?? 0) : 0} size={18} />
                     {characterLabel(id)}
                   </Box>
                 </MenuItem>
               ))}
             </TextField>
+          </SettingRow>
+          <SettingRow isGroup label="Color" about="Also tells you apart in dittos from replays without connect codes.">
+            <ColorPicker ckind={pipeline.mainCharacter} costume={pipeline.mainCostume} onChange={(mainCostume) => void updatePipeline({ mainCostume })} />
           </SettingRow>
           <SettingRow
             label="File older scenarios by opponent"

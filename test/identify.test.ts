@@ -19,3 +19,12 @@ it('a ditto offline goes by who pressed the button', () => {
   expect(identifyMe([p(0, { character: 'Marth', presses: 2 }), p(1, { character: 'Marth' })], me)).toEqual({ playerIndex: 0 })
   expect(identifyMe([p(0, { character: 'Marth' }), p(1, { character: 'Marth' })], me)).toEqual({ error: 'no clip button presses' })
 })
+
+it('your color settles a ditto offline, after your tag and before the presses', () => {
+  const ditto = [p(0, { character: 'Marth', costume: 3, tag: 'horse' }), p(1, { character: 'Marth', costume: 0, tag: 'Snoo', presses: 2 })]
+  const noTags = ditto.map((x) => ({ ...x, tag: '' }))
+  expect(identifyMe(noTags, me, 'Marth', 3)).toEqual({ playerIndex: 0 })
+  expect(identifyMe(noTags, me, 'Marth', null)).toEqual({ playerIndex: 1 })
+  expect(identifyMe(noTags, me, 'Marth', 4)).toEqual({ playerIndex: 1 })
+  expect(identifyMe(ditto, { ...me, tag: 'Snoo' }, 'Marth', 3)).toEqual({ playerIndex: 1 })
+})

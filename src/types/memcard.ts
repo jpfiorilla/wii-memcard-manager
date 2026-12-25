@@ -41,4 +41,5 @@ export type PipelineSettingsState = {
   maxReplaysPerCard: number
   autoOrganizeGcis: boolean
   mainCharacter: number
+  mainCostume: number | null
 }

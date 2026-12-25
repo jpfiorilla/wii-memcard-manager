@@ -7,9 +7,9 @@ import { QUIET, TEXT } from "@/theme/tokens";
 export function Keycaps({ hotkeys }: { hotkeys: HotkeyId[] }) {
   return (
     <Box component="span" sx={{ display: "inline-flex", gap: "4px", flex: "none" }}>
-      {hotkeys.map((id) => (
+      {hotkeys.flatMap((id) => HOTKEYS[id].cap).map((cap) => (
         <Box
-          key={id}
+          key={cap}
           component="kbd"
           sx={{
             boxSizing: "border-box",
@@ -26,7 +26,7 @@ export function Keycaps({ hotkeys }: { hotkeys: HotkeyId[] }) {
             font: '600 11px/1 "DM Sans", system-ui, sans-serif',
           }}
         >
-          {HOTKEYS[id].cap}
+          {cap}
         </Box>
       ))}
     </Box>

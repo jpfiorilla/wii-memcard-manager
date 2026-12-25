@@ -1,11 +1,15 @@
 import type { SceneFrame } from "@/vite-env";
+import type { FrameDataMode } from "./useSavedToggle";
 
 /** Game units shown across at the closest zoom, enough to see the ledge or platform they're near. */
 const MIN_VIEW_WIDTH = 165;
 const PAD = { side: 22, below: 16, above: 26 };
 
-/** How much of the picture's height the controllers and the row under them can cover, from the bottom. */
-export const CONTROLLERS_COVER = 0.3;
+/** How much of the picture's height is covered from the bottom, by what's shown above the percents. */
+export function coveredBy(hasControllers: boolean, frameData: FrameDataMode | null): number {
+  const under = frameData === "clip" ? 0.24 : frameData ? 0.2 : 0;
+  return hasControllers ? (under ? under + 0.2 : 0.3) : under;
+}
 
 type Bounds = [left: number, right: number, bottom: number, top: number];
 

@@ -21,11 +21,11 @@ the two without being told.
 
 | In Melee | Here | What it teaches | Status |
 |---|---|---|---|
-| Shieldstun stripes on the character | Soft violet stripes on the shieldstun line | How short shieldstun is | In the mockup |
-| Percent shakes for 10 frames when you're hit, harder for a bigger hit | Percent does the same, much smaller | How hard each hit was | In the mockup |
-| Both characters freeze in hitlag | The frame count freezes too | Hitlag isn't part of the move | In the mockup |
-| Invul turns green in the debug collision view | Green name and green frames | When you can't be hit | In the mockup |
-| Characters shake while charging a smash | The line shivers while the charge holds the move | A charge holds the move in place | Approved, not in the mockup yet |
+| Shieldstun stripes on the character | Soft violet stripes on the shieldstun line | How short shieldstun is | Built |
+| Percent shakes for 10 frames when you're hit, harder for a bigger hit | Percent does the same, much smaller | How hard each hit was | Built |
+| Both characters freeze in hitlag | The frame count freezes too | Hitlag isn't part of the move | Built |
+| Invul turns green in the debug collision view | Green name and green frames | When you can't be hit | Built |
+| Characters shake while charging a smash | The line shivers while the charge holds the move | A charge holds the move in place | Built |
 | Percent gets darker as it climbs | Nothing. Pink and blue already mean you and them | | Leaving it out |
 
 ## Going forward

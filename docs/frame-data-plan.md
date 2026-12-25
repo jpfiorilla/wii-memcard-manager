@@ -1,6 +1,6 @@
 # Frame data
 
-A toggle that shows what each character is doing and when they can act. Nothing is built yet.
+A toggle that shows what each character is doing and when they can act. Built on the `frame-data` branch.
 The mockups are on the "Frame data" page of the design canvas, and use a real stretch of your
 wcbq set.
 
@@ -100,7 +100,8 @@ white, so a color stands out.
   exactly those frames.
 - **Shieldstun has soft stripes,** like the character does. They move one step a frame, so they stop when the
   clip stops. Its length comes from the replay, so it's right for light shields too.
-- When hitstun ends in the air, orange "Hitstun" turns into white "Tumble".
+- When hitstun ends in the air, orange "Hitstun" turns into white "Tumble", or "Fall" after a light hit.
+- Hitstun's last number is the first frame they can act, like IASA. So `35 / 36` is their last stuck frame.
 - Intangible and invincible are both just "invul" here.
 - Pink and blue still mean you and them, and yellow still means hitboxes. No red, because it looks like an
   error.
@@ -124,8 +125,8 @@ specials.
 | Ledge | Ledge, Ledge jump, Ledge attack, Ledge roll, Ledge getup |
 | Other | Item, Clank, Dead, Respawn |
 
-Specials say "Neutral B", "Side B", "Up B" and "Down B", or the name everyone uses, like "Shine" or
-"Laser". 52 of the 185 states are specials, so that list takes some work per character.
+Specials say neutralB, sideB, upB and downB, except Fox and Falco, who have Shine and Laser. Landings from
+aerials say which one, like "upAir land".
 
 ## Where the numbers come from
 
@@ -145,8 +146,9 @@ Specials say "Neutral B", "Side B", "Up B" and "Down B", or the name everyone us
 
 - It needs the replay. Scenarios that only show a still can't have this.
 - Scenarios made before this get it if their replay is still where it was.
-- Throws take longer on heavier characters, so their numbers need care.
-
-## Question for you
-
-**Any names you'd change?**
+- Throws take longer on heavier characters. The replay shows how much, but libmelee has no lengths for them.
+  They're measured in replays for all four of Marth's, and some of Fox, Falco, Peach, Sheik and Roy. The rest
+  only show a count.
+- Peach's grab, getup and knockdown are listed a frame too long.
+- Nana isn't shown.
+- MP4s include it when "Export what you see" is on.

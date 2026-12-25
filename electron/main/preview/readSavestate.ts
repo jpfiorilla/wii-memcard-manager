@@ -41,6 +41,11 @@ export type FighterPose = {
   shield?: number
   /** Nana. */
   follower?: boolean
+  /** Frames of hitlag left. This and the next two are only known for replay frames. */
+  lag?: number
+  /** Frames of hitstun left. Holds in hitlag. */
+  stun?: number
+  invul?: boolean
 }
 
 export type Savestate = {

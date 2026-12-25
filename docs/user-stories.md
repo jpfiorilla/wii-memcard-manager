@@ -188,3 +188,10 @@ Command click) and name them in one go.
 out. They point at the player again and the buttons are where they were.
 **Watch out for:** Hotkeys work whether or not the buttons show. Buttons never fade while the pointer is on
 them, or while their menu is open.
+
+### 27. The new version
+**What happened:** Something they asked for is out. They don't want to paste a command to get it.
+**They want:** To press one button.
+**Worked when:** "Update" shows up by itself, they press it, and the app comes back as the new version.
+**Watch out for:** Never restart by itself. It might be saving the game they're playing on the Wii. If the
+update can't take the app's place, the old app has to still be there.

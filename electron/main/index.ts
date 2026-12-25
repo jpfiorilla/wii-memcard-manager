@@ -14,6 +14,7 @@ import { registerExportIpc } from './preview/exportIpc'
 import { registerActivityIpc } from './activityIpc'
 import { registerAssistantIpc, startAssistant } from './assistant'
 import { registerChatIpc } from './chat'
+import { registerUpdatesIpc, startUpdates } from './updates'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -125,6 +126,7 @@ registerClipperIpc()
 registerPreviewIpc()
 registerAssistantIpc()
 registerChatIpc()
+registerUpdatesIpc()
 registerExportIpc()
 
 /**
@@ -161,6 +163,7 @@ app.whenReady().then(async () => {
   await resumeMemcardSession()
   startClipper()
   startAssistant()
+  startUpdates()
   if (process.platform === 'darwin') {
     const img = createTrayMenuBarImage(process.env.APP_ROOT, process.env.VITE_PUBLIC)
     if (img.isEmpty()) {

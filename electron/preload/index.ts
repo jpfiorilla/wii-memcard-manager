@@ -50,6 +50,17 @@ contextBridge.exposeInMainWorld('assistant', {
   copyConfig: (): Promise<void> => ipcRenderer.invoke('assistant:copyConfig'),
 })
 
+contextBridge.exposeInMainWorld('updates', {
+  get: () => ipcRenderer.invoke('updates:get'),
+  check: () => ipcRenderer.invoke('updates:check'),
+  install: () => ipcRenderer.invoke('updates:install'),
+  onChanged: (callback: (state: unknown) => void) => {
+    const listener = (_e: unknown, state: unknown) => callback(state)
+    ipcRenderer.on('updates:changed', listener)
+    return () => ipcRenderer.removeListener('updates:changed', listener)
+  },
+})
+
 contextBridge.exposeInMainWorld('chat', {
   get: (gciPath: string) => ipcRenderer.invoke('chat:get', gciPath),
   ask: (gciPath: string, question: string, frame: number) => ipcRenderer.invoke('chat:ask', gciPath, question, frame),

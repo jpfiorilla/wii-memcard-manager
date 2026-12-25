@@ -86,7 +86,7 @@ npm run build
 TM Sync's source and docs are in [`tm-sync/`](tm-sync/README.md).
 
 To release, bump the version in `package.json`, `tm-sync/source/version.h` and `tm-sync/meta.xml`,
-then push a `v<version>` tag. CI builds both and attaches them to the release.
+and merge to `main`. CI builds both, tags it and publishes the release, and installed copies update themselves.
 
 ## License
 

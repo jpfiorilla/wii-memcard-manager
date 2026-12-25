@@ -63,7 +63,7 @@ export function watch(config: Config, onResult: (result: GameResult) => void): (
       const idle = (now() - t.lastChange) / 1000;
       if (idle < config.settleSeconds || (t.triedAtSize === st.size && idle < config.stalledSeconds)) continue;
 
-      const endActivity = beginActivity("Looking for kill combos in the last game");
+      const endActivity = beginActivity("Looking for kill combos in your last game");
       try {
         const result = analyzeGame(file, config);
         t.triedAtSize = st.size;

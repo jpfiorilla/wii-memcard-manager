@@ -150,7 +150,7 @@ function gciNames(gciFolder: string): string[] {
 
 function blockerFor(config: Config | null, gciFolder: string | null): string | null {
   if (!config) return 'Clip settings could not be read (menu bar → Edit Clip Settings…).'
-  if (!gciFolder) return 'Choose a scenarios folder first.'
+  if (!gciFolder) return 'Choose your scenarios folder first.'
   return null
 }
 
@@ -231,7 +231,7 @@ export function registerBatchSavestatesIpc(getConfig: () => Config | null, setTa
   ipcMain.handle('savestates:getSetup', () => withTag(readSetup(getConfig())))
   ipcMain.handle('savestates:knownTags', () => knownTags(readSetup(getConfig()).base))
   ipcMain.handle('savestates:tagFolders', () => tagFolders())
-  ipcMain.handle('savestates:learnTags', (_e, folder: string) => during('Looking for tags in replays', () => learnTagsFrom(folder)))
+  ipcMain.handle('savestates:learnTags', (_e, folder: string) => during('Looking for tags in your replays', () => learnTagsFrom(folder)))
   // So they're known before anyone asks.
   void knownTags(readSetup(getConfig()).base)
   ipcMain.handle('savestates:setTag', (_e, tag: string) => setTag(String(tag).trim()))
@@ -250,11 +250,11 @@ export function registerBatchSavestatesIpc(getConfig: () => Config | null, setTa
     if (progress?.running) return { ok: false, error: 'Already making scenarios.' }
     const config = getConfig()
     const p = await plan(req, config)
-    if (p.blocker || !config || !p.gciFolder) return { ok: false, error: p.blocker ?? 'Choose a scenarios folder first.' }
+    if (p.blocker || !config || !p.gciFolder) return { ok: false, error: p.blocker ?? 'Choose your scenarios folder first.' }
     if (!p.todo.length) return { ok: false, error: 'No new replays in that folder.' }
     writeSetup({ base: req.base, sub: req.sub, includeSubfolders: req.includeSubfolders })
     const params: RunParams = { folder: p.folder, gciFolder: p.gciFolder, todo: p.todo, config, redo: req.redo }
-    during('Making scenarios from replays', () => run(params)).catch((e) => {
+    during('Making scenarios from your replays', () => run(params)).catch((e) => {
       console.error(`[savestates] batch failed: ${e instanceof Error ? e.message : String(e)}`)
       if (progress) {
         progress.running = false

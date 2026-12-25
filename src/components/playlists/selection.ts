@@ -14,7 +14,10 @@ export function onCard({ lead, anchor, others }: Selection, card: string[]): Sel
 
 export type ClickKeys = { shift: boolean; more: boolean };
 
-/** Clicking works as it does in a file list: on its own, with Shift for a range, with Command or Ctrl to add or take out one. */
+/**
+ * Clicking works as it does in a file list: on its own, with Shift for a range, with Command or Ctrl to add or take out one.
+ * Unlike there, clicking one of several selected keeps them all and only moves the player to it.
+ */
 export function clicked(now: Selection, path: string, { shift, more }: ClickKeys, card: string[]): Selection {
   const selected = now.lead === null ? [] : [now.lead, ...now.others];
   if (shift && now.anchor !== null) {
@@ -23,7 +26,7 @@ export function clicked(now: Selection, path: string, { shift, more }: ClickKeys
     const kept = more ? selected.filter((p) => !range.includes(p)) : [];
     return { lead: path, anchor: now.anchor, others: [...kept, ...range.filter((p) => p !== path)] };
   }
-  if (!more) return only(path);
+  if (!more) return selected.includes(path) ? { lead: path, anchor: path, others: selected.filter((p) => p !== path) } : only(path);
   if (!selected.includes(path)) return { lead: path, anchor: path, others: selected };
   const left = selected.filter((p) => p !== path);
   // The last one stays: the player always shows something.

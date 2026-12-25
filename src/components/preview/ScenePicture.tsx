@@ -1,12 +1,15 @@
 import { useId } from "react";
 import type { Scene } from "@/vite-env";
 import { PINK } from "@/theme/tokens";
+import { isWithin, stateAt } from "./frameCount";
 import { STAGES, type StageShape } from "./stages";
 
 const YOU = PINK;
 export const THEM = "#7cc4ff";
 const OUTLINE = "#0b0716";
 export const HITBOX = "#ffc145";
+/** Also hitboxes that connected. */
+export const HITSTUN = "#ff9147";
 
 /** How deep the surface goes, and the depth below which it's all body (so no surface shows down the sides). */
 const SURFACE_DEPTH = 3.5;
@@ -57,6 +60,26 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
     <svg width={width} height={height} viewBox={camera} style={{ display: "block" }} aria-hidden>
       <g transform="scale(1 -1)">
         {stage && <Stage stage={stage} />}
+        {frame.rings?.map(({ x, y, age }, i) => {
+          // Bold on the frame they jump. After that only a faint trace, so it can't be mistaken for that frame.
+          const isJump = age === 0;
+          const width = isJump ? 6 : 7 + age * 0.5;
+          return (
+            <ellipse
+              key={i}
+              data-testid="jump-ring"
+              cx={x}
+              cy={y}
+              rx={width}
+              ry={width * 0.28}
+              fill="#fff"
+              fillOpacity={isJump ? 0.35 : 0}
+              stroke="#fff"
+              strokeWidth={isJump ? 1.4 : 0.4}
+              opacity={isJump ? 1 : 0.4 - age * 0.05}
+            />
+          );
+        })}
         {frame.sprites.map((s, i) => {
           const color = s.you ? YOU : THEM;
           return (
@@ -71,11 +94,13 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
           );
         })}
         {showsHitboxes &&
-          frame.sprites.flatMap((s, i) =>
-            (s.hitboxes ?? []).map(([x, y, r], k) => (
-              <circle key={`${i}-${k}`} data-testid="hitbox" cx={x} cy={y} r={r} fill={HITBOX} fillOpacity={0.4} stroke={HITBOX} strokeWidth={0.5} />
-            )),
-          )}
+          frame.sprites.flatMap((s, i) => {
+            const state = s.follower ? undefined : scene.states && stateAt(scene.states[s.you ? 0 : 1], at);
+            const color = isWithin(at, state?.connected) ? HITSTUN : HITBOX;
+            return (s.hitboxes ?? []).map(([x, y, r], k) => (
+              <circle key={`${i}-${k}`} data-testid="hitbox" cx={x} cy={y} r={r} fill={color} fillOpacity={0.4} stroke={color} strokeWidth={0.5} />
+            ));
+          })}
         {frame.items?.map((it, i) => <circle key={i} cx={it.x} cy={it.y} r={1.6} fill="#ffe28a" />)}
       </g>
     </svg>

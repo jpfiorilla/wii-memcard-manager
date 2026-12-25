@@ -180,3 +180,11 @@ that changes, but they know who it is.
 because they've met in bracket. Every scenario with that code now has it.
 **Watch out for:** Scenarios with no code can't be found by themselves, so they select them all (Shift or
 Command click) and name them in one go.
+
+### 26. Just the clip
+**What happened:** They're watching a clip loop, or showing it to a friend, and the buttons are in the way.
+**They want:** The stage, the characters, the percents, and where the clip is.
+**Worked when:** They move the pointer off the player, or leave it still for a moment, and the buttons fade
+out. They point at the player again and the buttons are where they were.
+**Watch out for:** Hotkeys work whether or not the buttons show. Buttons never fade while the pointer is on
+them, or while their menu is open.

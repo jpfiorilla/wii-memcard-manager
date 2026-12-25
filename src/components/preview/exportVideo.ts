@@ -3,14 +3,18 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { BufferTarget, CanvasSource, Mp4OutputFormat, Output } from "mediabunny";
 import { characterIconUrl } from "@/components/memcard/CharacterIcon";
-import { ON_STAGE_BACKGROUND, PINK_TEXT } from "@/theme/tokens";
+import { ON_STAGE_BACKGROUND, PINK, PINK_TEXT } from "@/theme/tokens";
 import type { Scene } from "@/vite-env";
-import { CONTROLLERS_COVER, cameraFor } from "./camera";
+import { cameraFor, coveredBy } from "./camera";
 import { Controller } from "./Controller";
 import { ScenePicture, THEM } from "./ScenePicture";
+import { percentShake } from "./frameCount";
+import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
 import { STAGES } from "./stages";
+import type { FrameDataMode } from "./useSavedToggle";
 
-const WIDTH = 854;
+/** 73:60, the shape Melee is. */
+const WIDTH = 584;
 const HEIGHT = 480;
 const FPS = 60;
 const BITRATE = 10_000_000;
@@ -20,8 +24,10 @@ const MAX_BYTES = 45_000_000;
 /** The percents, laid out like the ones in the player. */
 const PERCENT = { width: 120, height: 40, margin: 12, radius: 10, icon: 26, gap: 8, font: '700 22px "DM Sans", system-ui, sans-serif' };
 
-/** Each controller, above its percent like in the player. */
-const CONTROLLER = { width: 168, height: 88, bottom: 60 };
+/** What goes above the percents starts here, from the bottom. */
+const ABOVE_PERCENTS = 60;
+const CONTROLLER = { width: 168, height: 88 };
+const GAP = 8;
 
 type Icon = ImageBitmap | null;
 
@@ -48,7 +54,7 @@ function drawBox(ctx: CanvasRenderingContext2D, x: number, y: number, width: num
   ctx.fill();
 }
 
-function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value: number, color: string) {
+function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value: number, color: string, shake: [x: number, y: number]) {
   const { width, height, margin, gap, font } = PERCENT;
   const y = HEIGHT - margin - height;
   drawBox(ctx, x, y, width, height);
@@ -58,21 +64,25 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
   ctx.imageSmoothingEnabled = false;
   if (icon) ctx.drawImage(icon, left, y + (height - PERCENT.icon) / 2, PERCENT.icon, PERCENT.icon);
   ctx.fillStyle = color;
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, left + PERCENT.icon + gap, y + height / 2 + 1);
+  ctx.fillText(text, left + PERCENT.icon + gap + shake[0], y + height / 2 + 1 + shake[1]);
 }
 
-type Extras = { hitboxes: boolean; inputs: boolean };
+type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null };
 
 /** The whole clip as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, inputs }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d", { alpha: false })!;
   const [you, them] = await Promise.all([loadIcon(scene.hmn, scene.hmnCostume), loadIcon(scene.cpu, scene.cpuCostume)]);
-  await document.fonts.load(PERCENT.font).catch(() => []);
-  const cameras = cameraFor(scene.frames, WIDTH / HEIGHT, inputs && scene.frames[0].inputs ? CONTROLLERS_COVER : 0);
+  await Promise.all([PERCENT.font, ...FRAME_DATA_FONTS].map((font) => document.fonts.load(font))).catch(() => []);
+  const { states } = scene;
+  const shown = states ? frameData : null;
+  const frameDataHeight = shown === "clip" ? LANES_HEIGHT : shown ? STRIP.height : 0;
+  const cameras = cameraFor(scene.frames, WIDTH / HEIGHT, coveredBy(inputs && Boolean(scene.frames[0].inputs), shown));
 
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
@@ -102,12 +112,19 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs }: Extras): P
       ctx.drawImage(picture, 0, 0);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {
-        const y = HEIGHT - CONTROLLER.bottom - CONTROLLER.height;
+        const y = HEIGHT - ABOVE_PERCENTS - (frameDataHeight && frameDataHeight + GAP) - CONTROLLER.height;
         drawBox(ctx, sides[i], y, CONTROLLER.width, CONTROLLER.height);
         ctx.drawImage(controller, sides[i], y);
       }
-      drawPercent(ctx, PERCENT.margin, you, frame.percents[0], PINK_TEXT);
-      drawPercent(ctx, WIDTH - PERCENT.margin - PERCENT.width, them, frame.percents[1], THEM);
+      const y = HEIGHT - ABOVE_PERCENTS - frameDataHeight;
+      if (states && shown === "move") {
+        drawStrip(ctx, states[0], at, { x: PERCENT.margin, y }, PINK);
+        drawStrip(ctx, states[1], at, { x: WIDTH - PERCENT.margin - STRIP.width, y }, THEM);
+      } else if (states && shown === "clip") {
+        drawLanes(ctx, states, at, scene.frames.length, { x: PERCENT.margin, y }, WIDTH - PERCENT.margin * 2);
+      }
+      drawPercent(ctx, PERCENT.margin, you, frame.percents[0], PINK_TEXT, percentShake(scene.frames, at, 0));
+      drawPercent(ctx, WIDTH - PERCENT.margin - PERCENT.width, them, frame.percents[1], THEM, percentShake(scene.frames, at, 1));
       await video.add(at / FPS, 1 / FPS);
     }
     await output.finalize();

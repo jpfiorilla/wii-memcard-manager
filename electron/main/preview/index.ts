@@ -60,12 +60,15 @@ const noReplay = new Set<string>()
 
 async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promise<Motion | null> {
   const file = motionFile(gci)
+  let kept: Motion | null = null
   try {
-    return JSON.parse(await fs.readFile(file, 'utf8')) as Motion
+    kept = JSON.parse(await fs.readFile(file, 'utf8')) as Motion
+    if (kept.around !== undefined) return kept
+    // Kept before there was frame data, so read its replay again if it's still there.
   } catch {
     /* made before previews existed, or by hand */
   }
-  if (noReplay.has(file)) return null
+  if (noReplay.has(file)) return kept
   const madeAt = (await fs.stat(gciPath)).mtimeMs
   for (const replay of likelyReplays(readLedger(), madeAt)) {
     try {
@@ -78,7 +81,7 @@ async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promis
     }
   }
   noReplay.add(file)
-  return null
+  return kept
 }
 
 async function preview(gciPath: string, still: boolean): Promise<PreviewResult> {
@@ -101,7 +104,7 @@ async function preview(gciPath: string, still: boolean): Promise<PreviewResult> 
       hmnCostume: header?.hmnCostume ?? 0,
       cpuCostume: header?.cpuCostume ?? 0,
     }
-    const scene = await buildScene(base, frames, artStore(), motion && readInputs(gci))
+    const scene = await buildScene(base, frames, artStore(), motion && readInputs(gci), motion?.around)
     if (!still) track('view', motion ? 'Savestate preview: loop' : 'Savestate preview: still')
     return { ok: true, scene }
   } catch (e) {

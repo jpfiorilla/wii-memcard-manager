@@ -12,6 +12,12 @@ it('selects a range from the last plain click, either way', () => {
   expect(all(clicked(down, 'e', plain, card))).toBe('e')
 })
 
+it('plays one of several without letting go of the rest, until a click outside them', () => {
+  const inside = clicked(clicked(only('b'), 'd', shift, card), 'c', plain, card)
+  expect([all(inside), inside.lead]).toEqual(['bcd', 'c'])
+  expect(clicked(inside, 'e', plain, card)).toEqual(only('e'))
+})
+
 it('adds and takes out one at a time, but never the last', () => {
   const two = clicked(only('a'), 'c', more, card)
   expect(all(two)).toBe('ac')

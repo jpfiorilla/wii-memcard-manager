@@ -175,3 +175,24 @@ describe('controller inputs', () => {
     expect(scene.frames[1].inputs?.[1]).toBeNull()
   })
 })
+
+describe('double jump rings', () => {
+  const DOUBLE_JUMP = 27
+  const ringsOf = async (moves: [action: number, animFrame: number][]) => {
+    const frames = moves.map(([action, animFrame], i) => ({ hmn: [{ ...pose(MARTH, i), y: 20 + i, action, animFrame }], cpu: [pose(DK, 30)] }))
+    const scene = await buildScene({ stage: BATTLEFIELD, hmn: MARTH, cpu: DK, hmnCostume: 0, cpuCostume: 0 }, frames, { load: async () => new Map() })
+    return scene.frames.map((f) => f.rings ?? [])
+  }
+
+  it('starts where the jump did, stays there, and is soon gone', async () => {
+    const rings = await ringsOf([[25, 5], ...Array.from({ length: 12 }, (_, i): [number, number] => [DOUBLE_JUMP, i])])
+    expect(rings[0]).toEqual([])
+    expect(rings[1]).toEqual([{ x: 1, y: 21, age: 0 }])
+    expect(rings[7]).toEqual([{ x: 1, y: 21, age: 6 }])
+    expect(rings[8]).toEqual([])
+  })
+
+  it("isn't there when the scenario starts partway through a jump", async () => {
+    expect(await ringsOf([[DOUBLE_JUMP, 6], [DOUBLE_JUMP, 7]])).toEqual([[], []])
+  })
+})

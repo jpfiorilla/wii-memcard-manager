@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { statesOf } from '../electron/main/preview/frameStates'
+import { statesOf, withConnections } from '../electron/main/preview/frameStates'
 import type { FighterPose } from '../electron/main/preview/readSavestate'
 import { countOf, isHitting, percentShake } from '../src/components/preview/frameCount'
 
@@ -27,6 +27,14 @@ describe('statesOf', () => {
   it('knows when a hitbox is out', () => {
     const [s] = statesOf(run(UP_TILT, 1, 14))
     expect(s.counts.filter((_, i) => isHitting(s, i))).toEqual([6, 7, 8, 9, 10, 11, 12])
+  })
+
+  it('knows which hits connected, and not what a projectile did', () => {
+    const upTilt = (lag: number) => [...run(UP_TILT, 1, 7), ...Array.from({ length: lag }, (_, i) => pose(UP_TILT, 7, { lag: lag - i })), ...run(UP_TILT, 8, 10)]
+    const them = [...run(WAIT, 0, 7), ...hit(FLY, 4, 36, 10)]
+    const connected = (poses: FighterPose[]) => withConnections(statesOf(poses), statesOf(them), poses)[0].connected
+    expect(connected(upTilt(4))).toEqual([[7, 16]])
+    expect(connected(upTilt(0))).toBeUndefined()
   })
 
   it('says nothing about late when the next move comes out on the IASA frame', () => {

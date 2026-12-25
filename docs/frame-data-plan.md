@@ -52,7 +52,10 @@ Two modes, on one button.
   mark on the line. Nothing else gets that mark.
 - From IASA on, the count is how late you are: `+1`, `+2` and so on. If you're frame perfect, you go from
   `31 / 32` straight into the next move and never see a `+`. The line gets thinner after IASA.
-- Yellow is when hitboxes are out, the same yellow as in the preview. The frame number turns yellow then too.
+- Yellow is when hitboxes are out, the same yellow as in the preview. The frame number turns yellow then too, and
+  the block on the line is dim before and after.
+- When a hit connects, its hitboxes, block and number turn the orange of hitstun until they're gone. Hits on shield
+  stay yellow.
 - Pink is you and blue is them, like everywhere else.
 - Moves without IASA count to the end of the animation. Hitstun counts to the end of hitstun.
   Landing lag counts to the end of the lag, L-canceled or not.

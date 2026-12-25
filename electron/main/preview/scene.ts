@@ -1,6 +1,6 @@
 /** Turns savestate/replay poses into what the window draws: SVG outlines plus where each one goes. */
 import { animationName, characters, type ArtStore } from './art'
-import { statesOf, type FrameState } from './frameStates'
+import { statesOf, withConnections, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import type { Motion, MotionFrame } from './motion'
@@ -138,6 +138,10 @@ export async function buildScene(
     }
     return frame
   })
-  const statesFor = (side: 'hmn' | 'cpu') => statesOf(frames.map((f) => f[side][0]), around?.[side].lead, around?.[side].tail)
-  return { ...base, outlines, frames: out, ...(around && { states: [statesFor('hmn'), statesFor('cpu')] }) }
+  if (!around) return { ...base, outlines, frames: out }
+  const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
+    const poses = frames.map((f) => f[side][0])
+    return { poses, states: statesOf(poses, around[side].lead, around[side].tail) }
+  })
+  return { ...base, outlines, frames: out, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
 }

@@ -16,6 +16,8 @@ export function countOf(s: FrameState, frame: number): FrameCount {
   return goal === undefined ? { text: `${n}`, isFree: false } : { text: `${n} / `, goal: `${goal}`, isFree: false };
 }
 
+export const isWithin = (frame: number, ranges?: [number, number][]) => Boolean(ranges?.some(([from, to]) => frame >= from && frame < to));
+
 /** Whether a hitbox is out. */
 export function isHitting(s: FrameState, frame: number): boolean {
   const n = s.counts[frame - s.from];

@@ -1,0 +1,171 @@
+/**
+ * Draws frame data: what each character is doing, how far into it, and when they can act. The preview
+ * and exported videos both draw it with this, so they always match. The colors and the cues borrowed
+ * from the game are explained in docs/frame-data-plan.md and docs/melee-cues.md.
+ */
+import type { FrameState } from "@/vite-env";
+import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
+import { countOf, lastStuck, stateAt } from "./frameCount";
+import { HITBOX, THEM } from "./ScenePicture";
+
+const HITSTUN = "#ff9147";
+const SHIELDSTUN = "#b18cff";
+const INVUL = "#5fe39a";
+const LINE = "rgba(255, 255, 255, 0.2)";
+const LEFTOVER = "rgba(255, 255, 255, 0.35)";
+/** Solid, so the names read over any stage. */
+const LANES_BACKGROUND = "#150a2c";
+
+export const STRIP = { width: 216, height: 48 };
+export const LANES_HEIGHT = 66;
+const PAD = 12;
+const CORNER = 10;
+const font = (weight: number, size: number) => `${weight} ${size}px "DM Sans", system-ui, sans-serif`;
+export const FRAME_DATA_FONTS = [font(600, 14), font(700, 14), font(500, 12)];
+
+type Ctx = CanvasRenderingContext2D;
+type Point = { x: number; y: number };
+
+const isWithin = (frame: number, ranges?: [number, number][]) => Boolean(ranges?.some(([from, to]) => frame >= from && frame < to));
+
+/** What a frame means for the other player: still a combo, stuck in shield, or can't be hit. Most mean nothing special. */
+function colorOf(s: FrameState, frame: number): string | null {
+  if (s.kind === "hitstun") return HITSTUN;
+  if (s.kind === "shieldstun") return SHIELDSTUN;
+  return isWithin(frame, s.invul) ? INVUL : null;
+}
+
+function box(ctx: Ctx, x: number, y: number, width: number, height: number, color: string, radius: number) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, Math.max(0, width), height, radius);
+  ctx.fill();
+}
+
+/** Shieldstun's stripes. They move a step a frame, so they hold still when the clip does. */
+function stripes(ctx: Ctx, x: number, y: number, width: number, height: number, step: number, opacity: number) {
+  if (width <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, 2);
+  ctx.clip();
+  ctx.fillStyle = SHIELDSTUN;
+  ctx.globalAlpha = opacity * 0.45;
+  ctx.fillRect(x, y, width, height);
+  ctx.globalAlpha = opacity;
+  const lean = height * 0.47;
+  for (let left = x - 20 + ((step * 1.5) % 10); left < x + width + lean; left += 10) {
+    ctx.beginPath();
+    ctx.moveTo(left + lean, y);
+    ctx.lineTo(left + lean + 5, y);
+    ctx.lineTo(left + 5, y + height);
+    ctx.lineTo(left, y + height);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** One character's current move: its name, the count, and a line of the whole move. */
+export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y }: Point, color: string) {
+  box(ctx, x, y, STRIP.width, STRIP.height, ON_STAGE_BACKGROUND, CORNER);
+  const s = stateAt(states, frame);
+  if (!s) return;
+  const special = colorOf(s, frame);
+  const count = countOf(s, frame);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.font = font(600, 14);
+  ctx.fillStyle = special ?? TEXT;
+  ctx.fillText(s.name, x + PAD, y + 18);
+
+  ctx.textAlign = "right";
+  let right = x + STRIP.width - PAD;
+  if (count.goal) {
+    ctx.font = font(700, 14);
+    ctx.fillStyle = TEXT;
+    ctx.fillText(count.goal, right, y + 18);
+    right -= ctx.measureText(count.goal).width;
+  }
+  ctx.font = font(count.isFree ? 700 : 600, 14);
+  ctx.fillStyle = count.isFree ? TEXT : QUIET;
+  ctx.fillText(count.text, right, y + 18);
+  ctx.textAlign = "left";
+  if (!s.length) return;
+
+  // Shivers while a smash is held, like the character does.
+  const shiver = isWithin(frame, s.charging) ? Math.sin(frame * 2.4) * 1.5 : 0;
+  const left = x + PAD + shiver;
+  const width = STRIP.width - PAD * 2;
+  const length = Math.max(s.length, s.iasa ?? 0);
+  const at = (n: number) => left + (Math.max(0, Math.min(length, n)) / length) * width;
+  const bar = (from: number, to: number, thick: number, fill: string, opacity = 1) => {
+    ctx.globalAlpha = opacity;
+    box(ctx, at(from), y + 33 - thick / 2, at(to) - at(from), thick, fill, thick > 3 ? 2 : thick / 2);
+    ctx.globalAlpha = 1;
+  };
+  const n = s.counts[frame - s.from];
+  if (s.kind === "shieldstun") {
+    stripes(ctx, left, y + 29.5, width, 7, n, 0.42);
+    stripes(ctx, left, y + 29.5, at(n) - left, 7, n, 1);
+    return;
+  }
+  const end = s.iasa ? s.iasa - 1 : length;
+  bar(0, end, 3, LINE);
+  bar(end, length, 1, LEFTOVER);
+  bar(0, Math.min(n, end), 3, s.kind === "hitstun" ? HITSTUN : color);
+  if (n > end) bar(end, n, 3, TEXT);
+  for (const [first, last] of s.hits ?? []) bar(first - 1, last, 7, HITBOX, n >= first ? 1 : 0.55);
+  for (const [from, to] of s.invul ?? []) {
+    const first = s.counts[from - s.from];
+    bar(first - 1, s.counts[to - 1 - s.from], 7, INVUL, frame >= from ? 1 : 0.55);
+  }
+  if (s.iasa) box(ctx, at(end) - 1.5, y + 26, 3, 14, TEXT, 1.5);
+}
+
+/** Everything both of them do in the clip, over the timeline. */
+export function drawLanes(ctx: Ctx, lanes: [FrameState[], FrameState[]], frame: number, count: number, { x, y }: Point, width: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, LANES_HEIGHT, CORNER);
+  ctx.clip();
+  ctx.fillStyle = LANES_BACKGROUND;
+  ctx.fillRect(x, y, width, LANES_HEIGHT);
+  const at = (f: number) => x + (f / count) * width;
+  ctx.textBaseline = "middle";
+  ctx.font = font(500, 12);
+  lanes.forEach((states, player) => {
+    const top = y + (player ? 36 : 6);
+    for (const s of states) {
+      const left = at(s.from);
+      const wide = at(s.to) - left - 1;
+      const stun = s.kind === "hitstun" ? HITSTUN : s.kind === "shieldstun" ? SHIELDSTUN : null;
+      const color = stun ?? (player ? THEM : PINK);
+      const free = s.counts.findIndex((n) => n > lastStuck(s));
+      const stuckTo = s.kind === "open" ? s.from : free < 0 || s.kind === "shieldstun" ? s.to : s.from + free;
+      if (s.kind === "shieldstun") stripes(ctx, left, top, wide, 24, 0, 0.6);
+      else {
+        ctx.globalAlpha = stun ? 0.34 : 0.42;
+        box(ctx, left, top, Math.min(wide, at(stuckTo) - left), 24, color, 3);
+        ctx.globalAlpha = 1;
+      }
+      const underline = (from: number, to: number, fill: string) => box(ctx, at(from), top + 20, Math.min(at(to), left + wide) - at(from), 4, fill, 1);
+      for (const [from, to] of s.invul ?? []) underline(from, to, INVUL);
+      for (const [first, last] of s.hits ?? []) {
+        const on = s.counts.flatMap((n, i) => (n >= first && n <= last ? [s.from + i] : []));
+        if (on.length) underline(on[0], on[on.length - 1] + 1, HITBOX);
+      }
+      ctx.strokeStyle = s.kind === "open" ? "rgba(255, 255, 255, 0.14)" : color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(left + 0.5, top + 0.5, Math.max(0, wide - 1), 23, 3);
+      ctx.stroke();
+      if (ctx.measureText(s.name).width + 10 > wide) continue;
+      const isMostlyInvul = (s.invul ?? []).reduce((sum, [from, to]) => sum + to - from, 0) * 2 >= s.to - s.from;
+      ctx.fillStyle = stun ?? (isMostlyInvul ? INVUL : s.kind === "open" ? QUIET : TEXT);
+      ctx.fillText(s.name, left + 5, top + 11);
+    }
+  });
+  ctx.fillStyle = TEXT;
+  ctx.fillRect(at(frame + 0.5) - 1, y, 2, LANES_HEIGHT);
+  ctx.restore();
+}

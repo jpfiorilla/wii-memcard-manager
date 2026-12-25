@@ -6,20 +6,24 @@ import PauseIcon from "@mui/icons-material/Pause";
 import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
-import { FOCUS, ON_STAGE_BACKGROUND, PINK, PINK_TEXT, RADIUS, SIZE, picked } from "@/theme/tokens";
+import { PINK, PINK_TEXT, SIZE } from "@/theme/tokens";
 import { Tip } from "@/components/controls/Tip";
-import { useHotkeys, type HotkeyId } from "@/hotkeys";
+import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
 import { ScenePicture, HITBOX, THEM } from "./ScenePicture";
-import { CONTROLLERS_COVER, cameraFor } from "./camera";
+import { cameraFor, coveredBy } from "./camera";
+import { FrameDataButton } from "./FrameDataButton";
+import { FrameLanes, FrameStrip } from "./FrameDataView";
+import { percentShake } from "./frameCount";
+import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
 import { partBetween, type Part } from "./rhythm";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
-import { useClicks } from "./useClicks";
 import { useHoldToRepeat } from "./useHoldToRepeat";
+import { useInputSounds } from "./useInputSounds";
 import { FPS, useLoop } from "./useLoop";
 import { savedPart, useRhythm } from "./useRhythm";
-import { SHOWS_HITBOXES, SHOWS_INPUTS, useSavedToggle } from "./useSavedToggle";
+import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -60,9 +64,6 @@ function useAspect() {
   }, []);
   return [ref, aspect] as const;
 }
-
-/** Sits over any stage, whatever color it is there. */
-const ON_STAGE = { height: 40, borderRadius: RADIUS.control, bgcolor: ON_STAGE_BACKGROUND };
 
 /** How far through the clip it is. */
 function Progress({ done }: { done: number }) {
@@ -172,43 +173,6 @@ function Scrubber({ at, count, part, onSeek, onPart, onHold }: ScrubberProps) {
   );
 }
 
-type StageButtonProps = {
-  label: string;
-  /** What the tooltip says it does, when that changes. */
-  does?: string;
-  hotkey: HotkeyId;
-  note?: string;
-  track: string;
-  isOn?: boolean;
-  isUnavailable?: boolean;
-  tipSide?: "top" | "bottom";
-  onClick?: () => void;
-  /** Called as the pointer goes down, for something that repeats while held. Give it with onStep. */
-  onHold?: () => void;
-  /** Once, from the keyboard. */
-  onStep?: () => void;
-  children: React.ReactNode;
-};
-
-function StageButton({ label, does = label, hotkey, note, track, isOn, isUnavailable, tipSide = "top", onClick, onHold, onStep, children }: StageButtonProps) {
-  return (
-    <Tip placement={tipSide} lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }]} note={note}>
-      <ButtonBase
-        aria-label={label}
-        aria-pressed={isOn}
-        aria-disabled={isUnavailable}
-        data-track={track}
-        onPointerDown={(e) => e.button === 0 && onHold?.()}
-        // With onHold, a click only counts from the keyboard: the pointer already did it going down.
-        onClick={(e) => !isUnavailable && (onHold ? e.detail === 0 && onStep?.() : onClick?.())}
-        sx={{ ...ON_STAGE, flex: "none", width: 40, "&:hover": { bgcolor: "rgba(48, 34, 80, 0.85)" }, ...(isOn && picked(true)), ...(isUnavailable && { color: "text.disabled", cursor: "default" }), ...FOCUS }}
-      >
-        {children}
-      </ButtonBase>
-    </Tip>
-  );
-}
-
 /** A fighter's swing with its hitboxes on it. */
 function HitboxIcon() {
   return (
@@ -235,14 +199,16 @@ function MetronomeIcon() {
 /** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
 const PERCENT_WIDTH = 120;
 
-function Percent({ ckind, costume, value, color }: { ckind: number; costume: number; value: number; color: string }) {
+type PercentProps = { ckind: number; costume: number; value: number; color: string; shake: [x: number, y: number] };
+
+function Percent({ ckind, costume, value, color, shake }: PercentProps) {
   return (
     <Box
       data-testid="percent"
-      sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+      sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, "@container (max-width: 640px)": { width: 92 }, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
     >
       <CharacterIcon ckind={ckind} costume={costume} size={26} />
-      <span>{value}%</span>
+      <span style={{ transform: `translate(${shake[0]}px, ${shake[1]}px)` }}>{value}%</span>
     </Box>
   );
 }
@@ -271,6 +237,8 @@ export function SavestatePreview({ scene, size, isPaused = false, id }: Savestat
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
+  const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
+  const [frameDataMode, setFrameDataMode] = useFrameDataMode();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
   const hasRhythm = !isStill && isRhythmOn && hasInputs;
@@ -278,9 +246,15 @@ export function SavestatePreview({ scene, size, isPaused = false, id }: Savestat
   const isStopped = isPaused || isHeld || isScrubbing;
   const [at, seek, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? STILL_HOLD_START_MS : undefined);
   const rhythm = useRhythm(isStill ? undefined : id, scene);
-  useClicks(rhythm.notes, clock, hasRhythm && !isStopped);
+  // The stick is half of all inputs and drowns out the presses, so it's silent until it's wanted.
+  const [hearsStick, toggleStick] = useSavedToggle("rhythm.hearsStick");
+  const [mutesPresses, togglePresses] = useSavedToggle("rhythm.mutesPresses");
+  const isMuted = { stick: !hearsStick, press: mutesPresses };
+  const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), clock, hasRhythm && !isStopped);
   const frame = scene.frames[at];
-  const clear = Math.min(0.55, (showsInputs && hasInputs ? CONTROLLERS_COVER : 0) + (hasRhythm ? RHYTHM_COVER : 0));
+  const { states } = scene;
+  const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
+  const clear = Math.min(0.55, coveredBy(showsInputs && hasInputs, frameData) + (hasRhythm ? RHYTHM_COVER : 0));
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
@@ -290,11 +264,16 @@ export function SavestatePreview({ scene, size, isPaused = false, id }: Savestat
 
   const step = (by: 1 | -1) => {
     setIsHeld(true);
-    seek(at + by);
+    const next = seek(at + by);
+    if (hasRhythm && next !== at) playFrame(next);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
   const skip = (by: 1 | -1) => seek(at + by * FPS);
   const { start: startSkipping, stop: stopSkipping } = useHoldToRepeat(skip, everySkip);
+  const pickFrameData = (mode: typeof frameDataMode) => {
+    setFrameDataMode(mode);
+    if (!showsFrameData) toggleFrameData();
+  };
   const canPlay = !isStill && isLoop;
   useHotkeys({
     ...(canPlay && {
@@ -307,6 +286,7 @@ export function SavestatePreview({ scene, size, isPaused = false, id }: Savestat
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs }, rhythm: { down: toggleRhythm } }),
     ...(!hasRhythm && part && { wholeClip: { down: () => setPart(null) } }),
+    ...(!isStill && states && { frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
 
   return (
@@ -327,13 +307,24 @@ export function SavestatePreview({ scene, size, isPaused = false, id }: Savestat
           )}
         </ButtonBase>
       )}
-      {!isStill && showsInputs && frame.inputs && (
-        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: hasRhythm ? 60 + RHYTHM_COVERS : 60, display: "flex", justifyContent: "space-between", pointerEvents: "none" }}>
-          {frame.inputs.map((input, i) => (
-            <Box key={i} sx={{ ...ON_STAGE, height: "auto", visibility: input ? "visible" : "hidden" }}>
-              {input && <Controller input={input} label={i ? "Their controller" : "Your controller"} />}
+      {!isStill && (
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: hasRhythm ? 60 + RHYTHM_COVERS : 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
+          {showsInputs && frame.inputs && (
+            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+              {frame.inputs.map((input, i) => (
+                <Box key={i} sx={{ ...ON_STAGE, height: "auto", visibility: input ? "visible" : "hidden" }}>
+                  {input && <Controller input={input} label={i ? "Their controller" : "Your controller"} />}
+                </Box>
+              ))}
             </Box>
-          ))}
+          )}
+          {states && frameData === "move" && (
+            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+              <FrameStrip states={states[0]} at={at} color={PINK} label="You" />
+              <FrameStrip states={states[1]} at={at} color={THEM} label="Them" />
+            </Box>
+          )}
+          {states && frameData === "clip" && <FrameLanes states={states} at={at} count={scene.frames.length} />}
         </Box>
       )}
       {hasRhythm && (
@@ -346,13 +337,15 @@ export function SavestatePreview({ scene, size, isPaused = false, id }: Savestat
             count={scene.frames.length}
             part={part}
             onPart={setPart}
+            isMuted={isMuted}
+            onMute={(row) => (row === "stick" ? toggleStick() : togglePresses())}
             onShow={(frame) => isStopped && seek(frame)}
           />
         </Box>
       )}
       {!isStill && (
-        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}>
-          <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} />
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 12, containerType: "inline-size", display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}>
+          <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)} />
           {isLoop && (
             <>
               <StageButton tipSide={tipSide} label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
@@ -407,7 +400,8 @@ export function SavestatePreview({ scene, size, isPaused = false, id }: Savestat
           >
             <MetronomeIcon />
           </StageButton>
-          <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} />
+          <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
+          <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} shake={percentShake(scene.frames, at, 1)} />
         </Box>
       )}
       {isLoop && isStill && (

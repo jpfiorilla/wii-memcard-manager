@@ -1,44 +1,33 @@
-/** Plays the notes as clicks in time with the loop. */
+/** Plays the inputs in time with the loop, and one frame of them when stepping. */
 import { useEffect, useRef } from "react";
 import type { Note } from "./rhythm";
+import { playInput } from "./sounds";
 import type { LoopClock } from "./useLoop";
 
-const PRESS_HZ = 1320;
-const STICK_HZ = 880;
 const CHECK_MS = 25;
 const AHEAD_MS = 120;
 /** Behind another window the timer only comes round about once a second. */
 const AHEAD_HIDDEN_MS = 1600;
 
 let context: AudioContext | null = null;
-
-function click(ctx: AudioContext, at: number, hz: number) {
-  const tone = ctx.createOscillator();
-  const volume = ctx.createGain();
-  tone.type = "square";
-  tone.frequency.value = hz;
-  volume.gain.setValueAtTime(0.0001, at);
-  volume.gain.exponentialRampToValueAtTime(0.25, at + 0.002);
-  volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
-  tone.connect(volume).connect(ctx.destination);
-  tone.start(at);
-  tone.stop(at + 0.04);
-  return tone;
+function audio() {
+  context ??= new AudioContext();
+  void context.resume();
+  return context;
 }
 
-export function useClicks(notes: Note[], clock: LoopClock, isPlaying: boolean) {
+/** Give it only the ones to be heard. */
+export function useInputSounds(notes: Note[], clock: LoopClock, isPlaying: boolean) {
   const latest = useRef(notes);
   useEffect(() => {
     latest.current = notes;
   });
   useEffect(() => {
     if (!isPlaying) return;
-    context ??= new AudioContext();
-    const ctx = context;
-    void ctx.resume();
+    const ctx = audio();
     /** When each one was last set to sound, so it isn't set twice for the same time round. */
     const last = new Map<string, number>();
-    let coming: { tone: OscillatorNode; at: number }[] = [];
+    let coming: { sounds: AudioScheduledSourceNode[]; at: number }[] = [];
     const check = () => {
       const now = performance.now();
       const ahead = document.hidden ? AHEAD_HIDDEN_MS : AHEAD_MS;
@@ -51,7 +40,7 @@ export function useClicks(notes: Note[], clock: LoopClock, isPlaying: boolean) {
         for (; at < now + ahead; at += loopMs) {
           if (at <= (last.get(n.id) ?? 0) + loopMs / 2) continue;
           last.set(n.id, at);
-          coming.push({ tone: click(ctx, ctx.currentTime + (at - now) / 1000, n.row === "stick" ? STICK_HZ : PRESS_HZ), at });
+          coming.push({ sounds: playInput(ctx, n, ctx.currentTime + (at - now) / 1000), at });
         }
       }
     };
@@ -60,7 +49,14 @@ export function useClicks(notes: Note[], clock: LoopClock, isPlaying: boolean) {
     return () => {
       clearInterval(timer);
       const now = performance.now();
-      coming.filter((c) => c.at > now).forEach((c) => c.tone.stop());
+      coming.filter((c) => c.at > now).forEach((c) => c.sounds.forEach((s) => s.stop()));
     };
   }, [clock, isPlaying]);
+  /** What's on one frame, now. */
+  return (frame: number) => {
+    const here = notes.filter((n) => n.at === frame && !n.isOut);
+    if (!here.length) return;
+    const ctx = audio();
+    here.forEach((n) => playInput(ctx, n, ctx.currentTime));
+  };
 }

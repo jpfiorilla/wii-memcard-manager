@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Box, ButtonBase, ListSubheader, Menu, MenuItem } from "@mui/material";
 import UndoIcon from "@mui/icons-material/Undo";
+import VolumeOffIcon from "@mui/icons-material/VolumeOff";
+import VolumeUpIcon from "@mui/icons-material/VolumeUp";
 import ZoomOutMapIcon from "@mui/icons-material/ZoomOutMap";
 import { Keycaps, Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
-import { FOCUS, PINK, QUIET, RADIUS, RAISED, SIZE } from "@/theme/tokens";
+import { FOCUS, PINK, QUIET, RADIUS, RAISED, SIZE, TEXT } from "@/theme/tokens";
 import { NO_EDITS, addNote, changeOf, isEdited, moveNote, nameOf, partBetween, toggleNote, type Note, type Part, type RhythmEdits, type Row } from "./rhythm";
 import { useWidth } from "./useWidth";
 
@@ -40,6 +42,8 @@ type RhythmRowsProps = {
   count: number;
   part: Part | null;
   onPart: (part: Part | null) => void;
+  isMuted: Record<Row, boolean>;
+  onMute: (row: Row) => void;
   /** Shows a frame, paused. */
   onShow: (frame: number) => void;
 };
@@ -47,7 +51,7 @@ type RhythmRowsProps = {
 type OpenMenu = { x: number; y: number; note: Note } | { x: number; y: number; row: Row; frame: number };
 
 /** Your inputs over time, sticks above presses. Drag one to move it, drag across the rows to pick a part. */
-export function RhythmRows({ notes, edits, onChange, at, count, part, onPart, onShow }: RhythmRowsProps) {
+export function RhythmRows({ notes, edits, onChange, at, count, part, onPart, isMuted, onMute, onShow }: RhythmRowsProps) {
   const [ref, width] = useWidth();
   const [picked, setPicked] = useState<string | null>(null);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
@@ -101,8 +105,19 @@ export function RhythmRows({ notes, edits, onChange, at, count, part, onPart, on
       sx={{ position: "relative", height: RHYTHM_HEIGHT, borderRadius: RADIUS.control, bgcolor: PANEL, pointerEvents: "auto", userSelect: "none" }}
     >
       {ROWS.map(({ row, label }) => (
-        <Box key={row} aria-hidden sx={{ position: "absolute", left: 12, top: middleOf(row), transform: "translateY(-50%)", fontSize: SIZE.small, color: QUIET }}>
-          {label}
+        <Box key={row} sx={{ position: "absolute", left: 4, top: middleOf(row), transform: "translateY(-50%)" }}>
+          <Tip placement="top" lines={[{ label: isMuted[row] ? "Unmute" : "Mute" }]}>
+            <ButtonBase
+              aria-label={`Mute ${label.toLowerCase()}`}
+              aria-pressed={isMuted[row]}
+              data-track={`Rhythm: mute ${row}`}
+              onClick={() => onMute(row)}
+              sx={{ ...tool, width: "auto", px: "6px", gap: "4px", fontSize: SIZE.small, color: isMuted[row] ? "#8b7aad" : TEXT }}
+            >
+              {isMuted[row] ? <VolumeOffIcon sx={{ fontSize: 16 }} /> : <VolumeUpIcon sx={{ fontSize: 16 }} />}
+              {label}
+            </ButtonBase>
+          </Tip>
         </Box>
       ))}
       <Box sx={{ position: "absolute", right: 6, top: 8, bottom: 8, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
@@ -140,7 +155,7 @@ export function RhythmRows({ notes, edits, onChange, at, count, part, onPart, on
           const { top } = e.currentTarget.getBoundingClientRect();
           setMenu({ x: e.clientX, y: e.clientY, frame: inside(frameAt(e)), row: e.clientY - top < RULER + ROW ? "stick" : "press" });
         }}
-        sx={{ position: "absolute", left: 60, right: 50, top: 0, bottom: 0, touchAction: "none", cursor: "crosshair" }}
+        sx={{ position: "absolute", left: 82, right: 50, top: 0, bottom: 0, touchAction: "none", cursor: "crosshair" }}
       >
         {ruler.map((n) => (
           <Box key={n} aria-hidden sx={{ position: "absolute", left: x(from + n), top: 0, bottom: 0, borderLeft: "1px solid rgba(255, 255, 255, 0.07)" }}>
@@ -230,7 +245,7 @@ export function RhythmRows({ notes, edits, onChange, at, count, part, onPart, on
                 bgcolor: n.isOut ? "transparent" : ink,
                 color: n.isOut ? ink : PANEL,
                 border: n.isOut ? `1.5px solid ${ink}` : 0,
-                opacity: n.isOut ? 0.45 : 1,
+                opacity: n.isOut ? 0.45 : isMuted[n.row] ? 0.4 : 1,
                 font: "700 13px/1 inherit",
                 fontSize: 13,
                 fontWeight: 700,

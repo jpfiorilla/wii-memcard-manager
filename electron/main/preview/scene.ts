@@ -1,8 +1,9 @@
 /** Turns savestate/replay poses into what the window draws: SVG outlines plus where each one goes. */
 import { animationName, characters, type ArtStore } from './art'
+import { statesOf, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
-import type { MotionFrame } from './motion'
+import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
 
 export type SceneSprite = {
@@ -29,6 +30,8 @@ export type Scene = {
   outlines: string[]
   /** One frame = a still. 60 per second otherwise. */
   frames: SceneFrame[]
+  /** What each of them is doing, when it came from a replay that says. */
+  states?: [hmn: FrameState[], cpu: FrameState[]]
 }
 
 const NOTHING_PRESSED: ControllerInput = [0, 0, 0, 0, 0, 0]
@@ -66,6 +69,7 @@ export async function buildScene(
   frames: MotionFrame[],
   art: Pick<ArtStore, 'load'>,
   inputs: Inputs | null = null,
+  around: Motion['around'] = null,
 ): Promise<Scene> {
   const needed = new Map<number, Set<string>>()
   for (const f of frames)
@@ -134,5 +138,6 @@ export async function buildScene(
     }
     return frame
   })
-  return { ...base, outlines, frames: out }
+  const statesFor = (side: 'hmn' | 'cpu') => statesOf(frames.map((f) => f[side][0]), around?.[side].lead, around?.[side].tail)
+  return { ...base, outlines, frames: out, ...(around && { states: [statesFor('hmn'), statesFor('cpu')] }) }
 }

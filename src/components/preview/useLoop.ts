@@ -16,7 +16,7 @@ export type LoopClock = {
   msOf: (frame: number) => number | null;
 };
 
-/** The frame, a way to jump to another, and the clock. Pausing holds it there; it carries on from the same frame afterwards. */
+/** The frame, a way to jump to another (it says where it ended up), and the clock. Pausing holds it there; it carries on from the same frame afterwards. */
 export function useLoop(count: number, isPaused: boolean, part: Part | null = null, holdStartMs = HOLD_START_MS) {
   const from = part?.from ?? 0;
   const to = part?.to ?? count;
@@ -32,6 +32,7 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
     elapsed.current = lead + ((next - from + 0.5) / FPS) * 1000;
     start.current = performance.now() - elapsed.current;
     setFrame(next);
+    return next;
   };
 
   // A new part plays from its start.

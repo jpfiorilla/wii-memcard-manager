@@ -1,5 +1,5 @@
-electron/main/preview/hitboxes.json is adapted from the frame data in libmelee 0.49.0 (https://pypi.org/project/melee/)
-by scripts/build-hitboxes.py, and stays under the license below.
+electron/main/preview/hitboxes.json and frameData.json are adapted from the frame data in libmelee 0.49.0 (https://pypi.org/project/melee/)
+by scripts/build-hitboxes.py and scripts/build-frame-data.py, and stay under the license below.
 
 GNU LESSER GENERAL PUBLIC LICENSE
     Version 3, 29 June 2007

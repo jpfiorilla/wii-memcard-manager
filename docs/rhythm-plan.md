@@ -66,7 +66,9 @@ The designs use a real part of the wcbq game: three wavedashes, with L coming 5,
 **They want:** The presses by themselves, and the stick only when it's what they're working on.
 **Worked when:** It starts silent, and one click on the row brings it in.
 
-## Sounds (not decided)
+## Sounds
+
+"What it does" is in the app to try. Not decided yet.
 
 Playable on the Rhythm page of the design canvas: "Sounds for each button".
 
@@ -76,10 +78,11 @@ Playable on the Rhythm page of the design canvas: "Sounds for each button".
 | Drum kit | L kick, A snare, X hat, Z clap |
 | Notes | One note each, all in one D minor chord |
 
-- I'd build "What it does". It measured as the most distinct of the three, and what it teaches is Melee.
+- "What it does" measured as the most distinct of the three, and what it teaches is Melee.
 - Presses are matched for loudness and start within 3 ms.
 - L comes from the left and R from the right.
-- The stick can be silent, a soft tick, or silent while presses come from the side it's held toward.
+- The stick has a soft tick once you unmute it.
+- `,` and `.` play whatever is on the frame they step to.
 - Each row has a speaker that mutes it. The stick starts muted. A muted row dims but still shows.
 
 ## How it works

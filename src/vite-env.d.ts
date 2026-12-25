@@ -1,8 +1,5 @@
 /// <reference types='vite/client' />
 
-/** From package.json, filled in by vite.config.ts. */
-declare const __APP_VERSION__: string
-
 export type MemcardFolderEvent = {
   rootDir: string
   eventKind: string
@@ -252,6 +249,8 @@ export type PreviewApi = {
 }
 
 declare global {
+  /** From package.json, filled in by vite.config.ts. */
+  const __APP_VERSION__: string
   interface Window {
     savestates: SavestatesApi
     preview: PreviewApi

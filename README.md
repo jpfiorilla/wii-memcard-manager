@@ -48,10 +48,10 @@ card goes into the Mac), it moves out of your scenarios folder into `Deleted on 
 doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
 
 **Chat:** Open the Chat tab beside the scenarios (Command L) and ask Claude about the clip in the player: why something
-got shielded, whether a combo was true, how late you were. Frames in its answers are buttons that take the player there.
-It needs an [API key](https://platform.claude.com/keys/api-keys), which you pay for by the question, apart from any
-Claude plan. The key stays in your computer's keychain. The menu under the box sets what Claude can look at: this clip,
-your notes too, or all your scenarios. Nothing is sent until you ask something.
+got shielded, whether a combo was true, how late you were. Connect the Claude app once, and questions open there and use
+your Claude plan. Claude can look at the clip frame by frame and take the player to the moment it means. Or give it an
+[API key](https://platform.claude.com/keys/api-keys) to get answers in the tab itself, which Anthropic charges for by the
+question. The menu under the box says which, and what Claude can look at. Nothing is sent until you ask something.
 
 **Use with AI apps:** Settings > Connect Claude adds the app to the Claude desktop app, and Other apps copies the same
 connection for any AI app that supports [MCP](https://modelcontextprotocol.io). It works on this computer only, while
@@ -86,7 +86,7 @@ npm run build
 TM Sync's source and docs are in [`tm-sync/`](tm-sync/README.md).
 
 To release, bump the version in `package.json`, `tm-sync/source/version.h` and `tm-sync/meta.xml`,
-then push a `v<version>` tag. CI builds both and attaches them to the release.
+and merge to `main`. CI builds both, tags it and publishes the release, and installed copies update themselves.
 
 ## License
 

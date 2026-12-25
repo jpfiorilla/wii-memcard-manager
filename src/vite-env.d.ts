@@ -294,8 +294,8 @@ export type ChatTurn = {
   wrong?: string
 }
 export type ChatNote = { id: string; text: string; date: string; clips: string[] }
-export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; level: ChatLevel }
-export type ChatSettings = { level: ChatLevel; appCanChange: boolean; appCanUseNotes: boolean }
+export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; level: ChatLevel; settings: ChatSettings }
+export type ChatSettings = { level: ChatLevel; answersIn: "app" | "here"; hasApp: boolean; appCanChange: boolean; appCanUseNotes: boolean }
 type Outcome = { ok: true } | { ok: false; error: string }
 export type ChatApi = {
   get: (gciPath: string) => Promise<ChatState>
@@ -303,6 +303,12 @@ export type ChatApi = {
   ask: (gciPath: string, question: string, frame: number) => Promise<{ ok: true; turns: ChatTurn[] } | { ok: false; error: string }>
   stop: () => Promise<void>
   onLooked: (callback: (what: string) => void) => () => void
+  /** Opens the question in the Claude app, for you to send. */
+  askInApp: (gciPath: string, question: string, frame: number) => Promise<Outcome>
+  /** An AI app connected for the first time. */
+  onConnected: (callback: () => void) => () => void
+  /** An AI app wants a moment in the player. `from` counts from 0, and `to` is the frame after the last. */
+  onShow: (callback: (where: { path: string; from: number; to: number }) => void) => () => void
   setKey: (key: string) => Promise<Outcome>
   removeKey: () => Promise<void>
   openKeysPage: () => Promise<void>
@@ -316,6 +322,21 @@ export type ChatApi = {
   deleteNotes: (ids: string[]) => Promise<ChatNote[]>
 }
 
+/** A new version of the app (main process: electron/main/updates). */
+export type UpdateState = {
+  status: "latest" | "checking" | "downloading" | "ready" | "failed"
+  version?: string
+  notes?: string
+  progress?: number
+}
+export type UpdatesApi = {
+  get: () => Promise<UpdateState & { canUpdate: boolean }>
+  check: () => Promise<void>
+  /** Quits and opens the new version, unless something would be cut off. */
+  install: () => Promise<Outcome>
+  onChanged: (callback: (state: UpdateState) => void) => () => void
+}
+
 declare global {
   /** From package.json, filled in by vite.config.ts. */
   const __APP_VERSION__: string
@@ -323,6 +344,7 @@ declare global {
     savestates: SavestatesApi
     preview: PreviewApi
     chat: ChatApi
+    updates: UpdatesApi
     activity: ActivityApi
     assistant: { connectClaude: () => Promise<boolean>; copyConfig: () => Promise<void> }
     ipcRenderer: import('electron').IpcRenderer

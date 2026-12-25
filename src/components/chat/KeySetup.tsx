@@ -3,7 +3,7 @@ import { Box, Button, CircularProgress, Tooltip, Typography } from "@mui/materia
 import { CONTROL, FOCUS, LINE, QUIET, RADIUS, SIZE, TEXT, VOID } from "@/theme/tokens";
 
 /** Shown until there's an API key. Checks it with Claude before keeping it. */
-export function KeySetup({ onDone }: { onDone: () => void }) {
+export function KeySetup({ onDone, onUseApp }: { onDone: () => void; onUseApp: () => void }) {
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
   const [isChecking, setIsChecking] = useState(false);
@@ -23,7 +23,7 @@ export function KeySetup({ onDone }: { onDone: () => void }) {
     <Box component="form" onSubmit={(e) => void save(e)} sx={{ m: "auto 0", display: "flex", flexDirection: "column", gap: "12px" }}>
       <Typography sx={{ fontSize: SIZE.title, fontWeight: 700, lineHeight: "24px", textWrap: "balance" }}>Ask Claude about your clips</Typography>
       <Typography sx={{ fontSize: SIZE.body, lineHeight: "20px", color: QUIET, textWrap: "pretty" }}>
-        It takes a Claude API key. You pay Anthropic for each question, apart from any Claude plan.
+        Answers show up here with a Claude API key. You pay Anthropic for each question, apart from any Claude plan.
       </Typography>
       <Tooltip describeChild placement="top" title="Kept in this computer's keychain, and only sent to Anthropic.">
         <Box
@@ -52,6 +52,11 @@ export function KeySetup({ onDone }: { onDone: () => void }) {
           Get a key
         </Button>
       </Box>
+      <Tooltip describeChild placement="bottom-start" title="Your questions open in the Claude app and use your Claude plan.">
+        <Button size="small" data-track="Chat: use the Claude app instead" onClick={onUseApp} sx={{ alignSelf: "flex-start", ml: "-10px", px: "10px", minWidth: 0, color: QUIET, fontWeight: 500 }}>
+          Use the Claude app instead
+        </Button>
+      </Tooltip>
     </Box>
   );
 }

@@ -2,6 +2,7 @@ import { Box, ButtonBase, Switch, Tooltip, Typography } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { BusySpinner } from "./BusySpinner";
+import { UpdateButton } from "./UpdateButton";
 import { Tip } from "@/components/controls/Tip";
 import { DpadDown } from "@/components/controls/DpadDown";
 import { CONTROL, FOCUS, HOVER, RADIUS, SIZE } from "@/theme/tokens";
@@ -46,6 +47,7 @@ export function AppHeader({ savestates, onSavestatesChange, onOpenSettings, onFr
         </Typography>
         <BusySpinner />
       </Box>
+      <UpdateButton />
       {savestates !== null && <AutoImprooverToggle on={savestates} onChange={onSavestatesChange} />}
       {savestates !== null && (
         <Tooltip describeChild title="Make scenarios from a folder of replays you already have">

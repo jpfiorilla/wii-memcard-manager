@@ -74,7 +74,7 @@ export const toolsFor = (level: Level) =>
     return { name, description: ABOUT[name], input_schema: schema as { type: 'object' } }
   })
 
-function describeMoves(character: string, wanted?: string[]): string {
+export function describeMoves(character: string, wanted?: string[]): string {
   const ckind = ckindFromName(character)
   if (ckind === null) throw new Error(`There's no Melee character called "${character}".`)
   const { jumpsquat, moves } = moveData(ckind)

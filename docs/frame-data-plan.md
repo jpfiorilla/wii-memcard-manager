@@ -1,0 +1,100 @@
+# Frame data
+
+A toggle that shows what each character is doing and when they can act. Nothing is built yet.
+The mockups are on the "Frame data" page of the design canvas, and use a real stretch of your
+wcbq set.
+
+## User stories
+
+**1. Was I late?**
+I utilt, then utilt again. I step through and want to see whether the second one came out on the
+first frame it could have.
+*Worked when:* I can see the IASA frame, and how many frames went by after it.
+
+**2. When am I actually free?**
+A move's animation runs long after I can act, so the end of the animation tells me nothing.
+*Worked when:* IASA is the first thing my eye goes to, and the leftover animation looks like it
+doesn't matter.
+
+**3. Who gets to act first?**
+I hit them with a uair and want to know if my follow-up is real.
+*Worked when:* I can compare my landing lag to their hitstun on the same frame.
+
+**4. Did I L-cancel?**
+*Worked when:* The landing says 7, not 15, without me counting.
+
+**5. Did they get out of hitstun early?**
+They crouch canceled or used ASDI down and landed right away.
+*Worked when:* Their hitstun stops partway and turns into "Land".
+
+**6. When were the hitboxes out?**
+*Worked when:* I can see it without turning the hitboxes on in the preview.
+
+**7. What is that state even called?**
+The game has names like DamageFlyN, PassiveStandB and LandingFallSpecial.
+*Worked when:* It says Hitstun, Tech roll and Waveland.
+
+**8. I just want to watch.**
+*Worked when:* It's off until I turn it on, and it remembers which way I left it.
+
+## The design
+
+**A. One per player (my pick).** Your strip is over your percent, theirs is over theirs.
+
+- State name on the left, `n / x` on the right, one thin line under them.
+- `x` is the IASA frame when the move has one, because that's the real end. It's also a tall white
+  mark on the line. Nothing else gets that mark.
+- After IASA the line gets thinner, and the count changes to `+1`, `+2` and so on.
+- Yellow is when hitboxes are out, the same yellow as in the preview.
+- Pink is you and blue is them, like everywhere else.
+- Moves without IASA count to the end of the animation. Hitstun counts to the end of hitstun.
+  Landing lag counts to the end of the lag, L-canceled or not.
+- States with no end (standing, dashing, falling) only show a count, and no line.
+- During hitlag the count holds still, because the move does too.
+
+**B. Lanes for the whole clip.** Every state of both players as blocks, over the timeline. It's better
+for story 3, because you can see one block end before the other. It's also a lot busier, and names stop
+fitting on longer clips. I'd leave it out, or add it later for the part you've selected.
+
+**Turning it on:** a button next to hitboxes and inputs. Hotkey `F`.
+
+## Reduced names
+
+Your three sets (wcbq, Breakfast, Guava) contain 185 different states. They come down to 60 names plus
+specials.
+
+| Group | Names |
+|---|---|
+| Moving | Stand, Walk, Dash, Run, Turn, Crouch, Jumpsquat, Jump, Double jump, Fall, Helpless, Airdodge, Waveland, Land |
+| Ground attacks | Jab, Dash attack, Ftilt, Utilt, Dtilt, Fsmash, Usmash, Dsmash |
+| Air attacks | Nair, Fair, Bair, Uair, Dair, and the landing of each, like "Uair land" |
+| Grabs | Grab, Dash grab, Holding, Pummel, Fthrow, Bthrow, Uthrow, Dthrow |
+| Defense | Shield, Shieldstun, Powershield, Shield drop, Spotdodge, Roll |
+| Getting hit | Hitstun, Tumble, Grabbed, Thrown, Knockdown, Tech, Tech roll, Getup, Getup attack, Getup roll |
+| Ledge | Ledge, Ledge jump, Ledge attack, Ledge roll, Ledge getup |
+| Other | Item, Clank, Dead, Respawn |
+
+Specials say "Neutral B", "Side B", "Up B" and "Down B", or the name everyone uses, like "Shine" or
+"Laser". 52 of the 185 states are specials, so that list takes some work per character.
+
+## Where the numbers come from
+
+- **Length, IASA and hit frames:** libmelee, which measured them in the game. The hitboxes in the
+  preview already come from it. All 1,592 moves are saved in the app now (27 KB, `frameData.json`).
+- **Hitstun, hitlag and L-cancels:** the replay itself.
+- I compared libmelee to FightCore on every jab, tilt, smash, dash attack and aerial. They agree on
+  IASA for 289 of 319. 8 of the other 30 are jabs, where libmelee counts the window for the next jab
+  instead, so jabs have no IASA saved for now. The other 22 need checking in Training Mode. None of
+  those 22 are Marth's.
+
+## Limits
+
+- It needs the replay. Scenarios that only show a still can't have this.
+- Scenarios made before this get it if their replay is still where it was.
+- Throws take longer on heavier characters, so their numbers need care.
+
+## Questions for you
+
+1. **A, or B?**
+2. **On the IASA frame it says `32 / 32`, then `+1`.** Is that how you'd count being late?
+3. **Any names you'd change?**

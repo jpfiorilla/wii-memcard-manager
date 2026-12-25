@@ -1,7 +1,7 @@
 {
   "name": "wii-memcard-manager",
   "productName": "Wii Memcard Manager",
-  "version": "1.8.11",
+  "version": "1.9.0",
   "main": "dist-electron/main/index.js",
   "description": "Desktop tool for .gci / .raw workflows with Nintendont (TM:CE GTME.raw, etc.)",
   "author": "",
@@ -21,7 +21,8 @@
     "preview": "vite preview",
     "pretest": "vite build --mode=test",
     "test": "vitest run",
-    "test:app": "vite build && vitest run --config vitest.app.config.ts"
+    "test:app": "vite build && vitest run --config vitest.app.config.ts",
+    "test:chat": "vitest run --config vitest.questions.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

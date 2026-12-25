@@ -50,6 +50,27 @@ contextBridge.exposeInMainWorld('assistant', {
   copyConfig: (): Promise<void> => ipcRenderer.invoke('assistant:copyConfig'),
 })
 
+contextBridge.exposeInMainWorld('chat', {
+  get: (gciPath: string) => ipcRenderer.invoke('chat:get', gciPath),
+  ask: (gciPath: string, question: string, frame: number) => ipcRenderer.invoke('chat:ask', gciPath, question, frame),
+  stop: () => ipcRenderer.invoke('chat:stop'),
+  onLooked: (callback: (what: string) => void) => {
+    const listener = (_e: unknown, what: string) => callback(what)
+    ipcRenderer.on('chat:looked', listener)
+    return () => ipcRenderer.removeListener('chat:looked', listener)
+  },
+  setKey: (key: string) => ipcRenderer.invoke('chat:setKey', key),
+  removeKey: () => ipcRenderer.invoke('chat:removeKey'),
+  openKeysPage: () => ipcRenderer.invoke('chat:openKeysPage'),
+  settings: () => ipcRenderer.invoke('chat:settings'),
+  setSettings: (change: unknown) => ipcRenderer.invoke('chat:setSettings', change),
+  markWrong: (gciPath: string, turnId: string, why: string | null) => ipcRenderer.invoke('chat:markWrong', gciPath, turnId, why),
+  clear: (gciPath: string) => ipcRenderer.invoke('chat:clear', gciPath),
+  notes: () => ipcRenderer.invoke('chat:notes'),
+  editNote: (id: string, text: string) => ipcRenderer.invoke('chat:editNote', id, text),
+  deleteNotes: (ids: string[]) => ipcRenderer.invoke('chat:deleteNotes', ids),
+})
+
 contextBridge.exposeInMainWorld('preview', {
   get: (gciPath: string, still?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still),
   beginExport: () => ipcRenderer.invoke('preview:beginExport'),

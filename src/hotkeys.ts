@@ -20,6 +20,7 @@ type Hotkey = {
 export const HOTKEYS = {
   settings: { keys: [","], cap: isMac ? "⌘ ," : "Ctrl ,", withCommand: true },
   exportVideo: { keys: ["e"], cap: isMac ? "⌘ E" : "Ctrl E", withCommand: true },
+  chat: { keys: ["l"], cap: isMac ? "⌘ L" : "Ctrl L", withCommand: true },
   playPause: { keys: [" ", "k"], cap: ["Space", "K"] },
   frameBack: { keys: [","], cap: "," },
   frameForward: { keys: ["."], cap: "." },

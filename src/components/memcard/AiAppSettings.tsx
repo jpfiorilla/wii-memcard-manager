@@ -1,10 +1,17 @@
-import { Box, Button, Tooltip } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Box, Button, Switch, Tooltip } from "@mui/material";
 import { useSnackbar } from "notistack";
+import { SettingRow } from "@/components/controls/SettingRow";
 import { CONTROL } from "@/theme/tokens";
+import type { ChatSettings } from "@/vite-env";
 
 /** Connects Claude, or another AI app that supports MCP, so you can sort scenarios by talking to it. */
 export function AiAppSettings() {
   const { enqueueSnackbar } = useSnackbar();
+
+  const [settings, setSettings] = useState<ChatSettings | null>(null);
+  useEffect(() => void window.chat.settings().then(setSettings), []);
+  const change = async (next: Partial<ChatSettings>) => setSettings(await window.chat.setSettings(next));
 
   const connectClaude = async () => {
     const isOpen = await window.assistant.connectClaude();
@@ -17,11 +24,12 @@ export function AiAppSettings() {
   };
 
   return (
-    <Box sx={{ minHeight: CONTROL, display: "flex", alignItems: "center", gap: "8px" }}>
-      <Tooltip describeChild placement="top-start" title="Ask it to find, rename or delete scenarios, make playlists, and pick what goes on the card. This app has to be open.">
-        <Box component="span" sx={{ mr: "auto" }}>
-          Organize with AI
-        </Box>
+    <>
+      <Box sx={{ minHeight: CONTROL, display: "flex", alignItems: "center", gap: "8px" }}>
+        <Tooltip describeChild placement="top-start" title="Talk about your scenarios in the Claude app or another AI app. This app has to be open.">
+          <Box component="span" sx={{ mr: "auto" }}>
+            Use with AI apps
+          </Box>
       </Tooltip>
       <Tooltip describeChild title="For any AI app that supports MCP: copies the text to paste into its settings.">
         <Button data-track="Copy AI app config" onClick={() => void copyConfig()}>
@@ -32,5 +40,16 @@ export function AiAppSettings() {
         Connect Claude
       </Button>
     </Box>
+      {settings && (
+        <>
+          <SettingRow label="Use your notes" about="AI apps can read the notes from Chat and add what you tell them about your play.">
+            <Switch checked={settings.appCanUseNotes} onChange={(_, on) => void change({ appCanUseNotes: on })} />
+          </SettingRow>
+          <SettingRow label="Make changes" about="AI apps can rename and delete scenarios, make playlists, and pick what goes on the card. With this off, they can only look.">
+            <Switch checked={settings.appCanChange} onChange={(_, on) => void change({ appCanChange: on })} />
+          </SettingRow>
+        </>
+      )}
+    </>
   );
 }

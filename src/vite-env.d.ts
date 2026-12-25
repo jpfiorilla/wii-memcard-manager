@@ -250,6 +250,7 @@ export type FrameState = {
   invul?: [from: number, to: number][]
   charging?: [from: number, to: number][]
   connected?: [from: number, to: number][]
+  lCanceled?: boolean
 }
 export type Scene = {
   stage: number
@@ -278,12 +279,50 @@ export type PreviewApi = {
   showExport: () => Promise<void>
 }
 
+/** What Claude can look at. Each one includes the ones before it (main process: electron/main/chat). */
+export type ChatLevel = "clip" | "notes" | "all"
+export type ChatTurn = {
+  id: string
+  question: string
+  /** Frames are in brackets: [113], or [90-109] for a part. */
+  answer: string
+  looked: string[]
+  unchecked: number[]
+  /** US dollars. */
+  cost: number
+  notes: { id: string; text: string }[]
+  wrong?: string
+}
+export type ChatNote = { id: string; text: string; date: string; clips: string[] }
+export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; level: ChatLevel }
+export type ChatSettings = { level: ChatLevel; appCanChange: boolean; appCanUseNotes: boolean }
+type Outcome = { ok: true } | { ok: false; error: string }
+export type ChatApi = {
+  get: (gciPath: string) => Promise<ChatState>
+  /** `frame` is the one in the player, from 1. The error is empty when it was stopped. */
+  ask: (gciPath: string, question: string, frame: number) => Promise<{ ok: true; turns: ChatTurn[] } | { ok: false; error: string }>
+  stop: () => Promise<void>
+  onLooked: (callback: (what: string) => void) => () => void
+  setKey: (key: string) => Promise<Outcome>
+  removeKey: () => Promise<void>
+  openKeysPage: () => Promise<void>
+  settings: () => Promise<ChatSettings>
+  setSettings: (change: Partial<ChatSettings>) => Promise<ChatSettings>
+  /** Null takes it back. */
+  markWrong: (gciPath: string, turnId: string, why: string | null) => Promise<ChatTurn[]>
+  clear: (gciPath: string) => Promise<void>
+  notes: () => Promise<ChatNote[]>
+  editNote: (id: string, text: string) => Promise<ChatNote[]>
+  deleteNotes: (ids: string[]) => Promise<ChatNote[]>
+}
+
 declare global {
   /** From package.json, filled in by vite.config.ts. */
   const __APP_VERSION__: string
   interface Window {
     savestates: SavestatesApi
     preview: PreviewApi
+    chat: ChatApi
     activity: ActivityApi
     assistant: { connectClaude: () => Promise<boolean>; copyConfig: () => Promise<void> }
     ipcRenderer: import('electron').IpcRenderer

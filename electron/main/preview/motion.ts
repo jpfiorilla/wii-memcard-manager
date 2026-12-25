@@ -16,6 +16,8 @@ export type Motion = {
   frames: MotionFrame[]
   /** For frame data. Missing in movement kept before that existed, and null when the replay is too old to have it. */
   around?: Record<Side, Around> | null
+  /** Missing in movement kept before it said what was L-canceled. */
+  hasLCancels?: true
 }
 
 /** Longer than any move. */
@@ -37,6 +39,8 @@ type Post = {
   miscActionState?: number | null
   /** 0 is vulnerable. */
   hurtboxCollisionState?: number | null
+  /** 1 worked, 2 didn't, 0 the rest of the time. */
+  lCancelStatus?: number | null
 }
 
 const round = (n: number) => Math.round(n * 100) / 100
@@ -58,6 +62,7 @@ function pose(p: Post, follower: boolean): FighterPose | null {
     ...(p.hitlagRemaining && { lag: p.hitlagRemaining }),
     ...(isHit && p.miscActionState && { stun: p.miscActionState }),
     ...(p.hurtboxCollisionState && { invul: true }),
+    ...(p.lCancelStatus && { lCancel: p.lCancelStatus === 1 }),
   }
 }
 
@@ -97,7 +102,7 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
     out.push(items.length ? { hmn, cpu, items } : { hmn, cpu })
   }
   if (out.length < 2) return null
-  if (postOf(save.frame, me)?.hitlagRemaining == null) return { frames: out, around: null }
+  if (postOf(save.frame, me)?.hitlagRemaining == null) return { frames: out, around: null, hasLCancels: true }
 
   const alone = (frame: number, port: number) => {
     const p = postOf(frame, port)
@@ -120,5 +125,5 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
     }
     return { lead, tail }
   }
-  return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) } }
+  return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true }
 }

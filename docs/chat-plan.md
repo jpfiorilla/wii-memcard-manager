@@ -1,7 +1,11 @@
 # Talking to Claude about a clip
 
-Nothing here is built yet. The mockup is on the "Chat" page of the design canvas. Its answers are about your
-real wcbq clip, and I checked every frame number in them against the replay.
+**Built:** the event list, the tools, the tab, the number check, notes and levels, and the same clip tools for AI
+apps. **Not built:** damage, knockback, CC and DI math, and your matchup notes. The mockup is on the "Chat" page
+of the design canvas.
+
+Code: `electron/main/chat/`. What Claude is told is in `prompt.ts`. Run `ANTHROPIC_API_KEY=... npm run test:chat`
+after changing it.
 
 ## User stories
 
@@ -39,6 +43,18 @@ I ask why I missed an L-cancel that I didn't miss.
 **9. Leave me alone.**
 *Worked when:* it's a tab. It never talks first, and nothing leaves my Mac until I ask something.
 
+**10. Don't make me say it twice.**
+I told it I always roll after a missed tech. Next week, on another clip, it should know.
+*Worked when:* it's in my notes, the next chat uses it, and the Claude app can read it too.
+
+**11. How much does it get to see?**
+I might want it on this clip and nothing else.
+*Worked when:* I pick that in the chat, I can always see what I picked, and it never looks at more on its own.
+
+**12. That's not a habit.**
+It saw me do something once and wrote it down like I always do it.
+*Worked when:* it only notes what I tell it, or what it saw in two clips or more. I can change or delete any of it.
+
 ## Design
 
 - **The side panel gets two tabs, Scenarios and Chat.** The player stays put, so you watch while you talk.
@@ -46,13 +62,30 @@ I ask why I missed an L-cancel that I didn't miss.
 - **`Command L` opens Chat with the cursor in the box,** and goes back to Scenarios. It works while you're typing. Both tabs
   show it in their tooltips.
 - **List and Grid** stay beside the tabs, only while Scenarios is open.
-  `C` switches. List and Grid stay with Scenarios.
 - **One chat per scenario.** Pick another and you get that one's chat.
 - **Frames are buttons.** `113` goes there and pauses. `90-109` plays that part on a loop and marks it on the
   timeline.
 - **"Checked the clip"** shows what it looked at when you hover it.
 - **Starter questions** only show up when the clip can answer them.
 - **Marked wrong:** a small flag on every answer. Say what's wrong, and it becomes a test.
+
+## What it can look at
+
+Picked under the box, in the chat. Each one adds to the one before.
+
+| | It looks at | It keeps |
+|---|---|---|
+| **This clip** (to start with) | The clip in the player | That clip's chat |
+| **This clip and your notes** | Your notes too | What you tell it about your play |
+| **All your scenarios** | Your other clips too, when a question needs them | What it sees in two clips or more |
+
+- It only looks at anything after you ask something.
+- When a question needs more than it can see, it says so. It never changes the setting itself.
+- Marking an answer wrong deletes any note that came with it.
+- There's no way for an app to write to the memory in your Claude app. Instead, the Claude app can read and add to the
+  same notes once you connect it and turn on "Use your notes". Asking it once to remember that your Melee notes are in
+  Wii Memcard Manager helps it think to look.
+- AI apps can only look until you turn on "Make changes".
 
 ## What it gets to know
 
@@ -119,16 +152,3 @@ grades to match your ratings, and we check it against you now and then.
 | **Chat tab** | An API key from the Claude Console, kept in the Mac's keychain | My guess is around 10 cents a question on Opus, half that on Sonnet | Paid apart from your plan |
 
 Anthropic doesn't let other apps sign in with a Claude plan, so the tab needs a key.
-
-## Order
-
-1. Event list, clip tools and calculator, on #24. You can talk about clips in the Claude app right away.
-2. The tests, so we know it's good before we build a window for it.
-3. The Chat tab, using the same tools.
-
-Frame data comes first, because the event list needs it.
-
-## Questions for you
-
-1. **Is an API key OK for the tab?** If not, we stop after step 2 and use the Claude app.
-2. **Is that order right,** or do you want the tab sooner?

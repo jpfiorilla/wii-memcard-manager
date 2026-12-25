@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import { PreviewBox } from "@/components/preview/PreviewBox";
+import { PreviewBox, type PlayerLink } from "@/components/preview/PreviewBox";
 import { Tip } from "@/components/controls/Tip";
 import type { CardRecording } from "@/vite-env";
 import { CONTROL, FIELD, FOCUS, HOVER, LINE, RADIUS, SIZE, STAGE } from "@/theme/tokens";
@@ -60,6 +60,7 @@ type PlayerProps = {
   recording: CardRecording | null;
   /** A still in the list is playing, and only one clip moves at a time. */
   isPaused: boolean;
+  link: PlayerLink;
   /** Name of the last deleted one that can still be brought back. */
   undoName: string | null;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
@@ -71,7 +72,7 @@ type PlayerProps = {
 };
 
 /** The picked savestate, big, with everything you do to one right under it. */
-export function Player({ recording, isPaused, undoName, onMenu, onRename, deletes, onDelete, onUndo }: PlayerProps) {
+export function Player({ recording, isPaused, link, undoName, onMenu, onRename, deletes, onDelete, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label="Scenario" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -81,7 +82,7 @@ export function Player({ recording, isPaused, undoName, onMenu, onRename, delete
         sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", borderRadius: RADIUS.panel, bgcolor: STAGE, border: `1px solid ${LINE}` }}
       >
         {recording ? (
-          <PreviewBox recording={recording} isPaused={isPaused} />
+          <PreviewBox recording={recording} isPaused={isPaused} link={link} />
         ) : (
           <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>No scenarios in this playlist yet</Typography>
         )}

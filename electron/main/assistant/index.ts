@@ -10,7 +10,7 @@ import { socketPath, type ToolReply, type ToolRequest } from '../../mcp/tools'
 import { during } from '../activity'
 import { log } from '../log'
 import { track } from '../usage'
-import { runTool } from './actions'
+import { runToolForApp } from './actions'
 
 const MAX_REQUEST = 1_000_000
 
@@ -19,7 +19,7 @@ async function answer(line: string): Promise<ToolReply> {
     const { tool, args } = JSON.parse(line) as ToolRequest
     track('flow', `AI app: ${tool}`)
     log.info(`[assistant] ${tool}`, args)
-    return { ok: true, result: await during('Doing what your AI app asked', () => runTool(tool, args)) }
+    return { ok: true, result: await during('Doing what your AI app asked', () => runToolForApp(tool, args)) }
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e)
     log.warn(`[assistant] ${error}`)

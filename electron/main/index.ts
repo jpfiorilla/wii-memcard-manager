@@ -13,6 +13,7 @@ import { registerPreviewIpc } from './preview'
 import { registerExportIpc } from './preview/exportIpc'
 import { registerActivityIpc } from './activityIpc'
 import { registerAssistantIpc, startAssistant } from './assistant'
+import { registerChatIpc } from './chat'
 import { instrumentIpc, instrumentMenu, track, flush as flushUsage, usageReportPath } from './usage'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -123,6 +124,7 @@ registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
 registerAssistantIpc()
+registerChatIpc()
 registerExportIpc()
 
 /**

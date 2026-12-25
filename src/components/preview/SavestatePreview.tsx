@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -18,15 +18,13 @@ import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
+import type { Part } from "./part";
 import { useHoldToRepeat } from "./useHoldToRepeat";
+import { FPS, useLoop } from "./useLoop";
 import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
-const FPS = 60;
-/** Hold the first and last moments so the loop reads as start → finish. */
-const HOLD_START_MS = 500;
-const HOLD_END_MS = 700;
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
 const STILL_HOLD_START_MS = 100;
 /** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
@@ -42,35 +40,6 @@ function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
     const eased = t * t * (3 - 2 * t);
     return camera.split(" ").map((to, k) => (from[k] + (Number(to) - from[k]) * eased).toFixed(2)).join(" ");
   });
-}
-
-/** The frame to show now, and a way to jump to another. Pausing holds it there; it carries on from the same frame afterwards. */
-function useLoop(count: number, isPaused: boolean, holdStartMs: number) {
-  const [frame, setFrame] = useState(0);
-  const elapsed = useRef(0);
-  const start = useRef(0);
-  const seek = (to: number) => {
-    const next = Math.max(0, Math.min(count - 1, to));
-    // Half a frame in, so carrying on from here shows this frame first.
-    elapsed.current = holdStartMs + ((next + 0.5) / FPS) * 1000;
-    start.current = performance.now() - elapsed.current;
-    setFrame(next);
-  };
-  useEffect(() => {
-    if (isPaused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const loopMs = holdStartMs + (count / FPS) * 1000 + HOLD_END_MS;
-    start.current = performance.now() - elapsed.current;
-    let raf = 0;
-    const tick = (now: number) => {
-      elapsed.current = Math.max(0, now - start.current) % loopMs;
-      const at = Math.floor(((elapsed.current - holdStartMs) / 1000) * FPS);
-      setFrame(Math.max(0, Math.min(count - 1, at)));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [count, isPaused, holdStartMs]);
-  return [frame, seek] as const;
 }
 
 /** Three seconds of clip a second while an arrow is held. */
@@ -101,7 +70,7 @@ function Progress({ done }: { done: number }) {
 }
 
 /** The timeline: click or drag to go anywhere in the clip, which waits while you hold it. */
-function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; onSeek: (frame: number) => void; onHold: (isHolding: boolean) => void }) {
+function Scrubber({ at, count, part, onSeek, onHold }: { at: number; count: number; part: Part | null; onSeek: (frame: number) => void; onHold: (isHolding: boolean) => void }) {
   const seekTo = (e: React.PointerEvent<HTMLElement>) => {
     const { left, width } = e.currentTarget.getBoundingClientRect();
     onSeek(Math.round(((e.clientX - left) / width) * (count - 1)));
@@ -136,6 +105,13 @@ function Scrubber({ at, count, onSeek, onHold }: { at: number; count: number; on
       }}
     >
       <Progress done={at / (count - 1)} />
+      {part && (
+        <Box
+          data-testid="part"
+          sx={{ position: "absolute", height: 15, minWidth: 4, borderRadius: "3px", bgcolor: "rgba(255, 61, 154, 0.28)", boxShadow: `inset 0 0 0 1px ${PINK}`, pointerEvents: "none" }}
+          style={{ left: `${(part.from / (count - 1)) * 100}%`, width: `${((part.to - 1 - part.from) / (count - 1)) * 100}%` }}
+        />
+      )}
       <Box
         className="knob"
         sx={{ position: "absolute", width: 14, height: 14, ml: "-7px", borderRadius: "50%", bgcolor: "text.primary", opacity: 0, transition: "opacity 120ms" }}
@@ -183,6 +159,12 @@ type SavestatePreviewProps = {
   size: "still" | "large";
   /** Holds it from outside, on top of the pause you get by clicking a large one. */
   isPaused?: boolean;
+  /** Somewhere to go from outside: one frame waits there, a part goes round until they do something else. */
+  goTo?: Part | null;
+  /** They went somewhere else in it themselves. */
+  onLeave?: () => void;
+  /** Kept at the frame on screen, for whoever needs to know. */
+  frameRef?: RefObject<number>;
 };
 
 /** A click leaves nothing focused, so the next hotkey doesn't light up the button and keep it from fading. */
@@ -206,7 +188,7 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, isPaused = false }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, isPaused = false, goTo = null, onLeave, frameRef }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
@@ -218,7 +200,28 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
-  const [at, seek] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
+  const part = goTo && goTo.to - goTo.from > 1 ? goTo : null;
+  const [at, jump] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, part, isStill ? STILL_HOLD_START_MS : undefined);
+  /** On their own, so it's no longer where they were sent. */
+  const seek = (to: number) => {
+    onLeave?.();
+    jump(to);
+  };
+  useEffect(() => {
+    if (frameRef) frameRef.current = at;
+  }, [frameRef, at]);
+  const [sentTo, setSentTo] = useState<Part | null>(null);
+  if (goTo !== sentTo) {
+    setSentTo(goTo);
+    if (goTo) setIsHeld(!part);
+  }
+  useEffect(() => {
+    if (goTo && goTo.to - goTo.from === 1) jumpRef.current(goTo.from);
+  }, [goTo]);
+  const jumpRef = useRef(jump);
+  useEffect(() => {
+    jumpRef.current = jump;
+  });
   const frame = scene.frames[at];
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
   const clear = coveredBy(showsInputs && hasInputs, frameData);
@@ -226,6 +229,11 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
 
+  const playPause = () => {
+    // Carrying on from the frame they were sent to is leaving it; stopping partway through a part isn't.
+    if (!part) onLeave?.();
+    setIsHeld((held) => !held);
+  };
   const step = (by: 1 | -1) => {
     setIsHeld(true);
     seek(at + by);
@@ -240,7 +248,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const canPlay = !isStill && isLoop;
   useHotkeys({
     ...(canPlay && {
-      playPause: { down: () => setIsHeld((held) => !held) },
+      playPause: { down: playPause },
       frameBack: { down: () => startStepping(-1), up: stopStepping },
       frameForward: { down: () => startStepping(1), up: stopStepping },
       secondBack: { down: () => startSkipping(-1), up: stopSkipping },
@@ -259,7 +267,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
           disableRipple
           aria-label={isHeld ? "Play" : "Pause"}
           data-track="Pause or play preview"
-          onClick={() => setIsHeld((held) => !held)}
+          onClick={playPause}
           sx={{ position: "absolute", inset: 0, borderRadius: "13px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
         >
           {isHeld && (
@@ -317,7 +325,7 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
-                    <Scrubber at={at} count={scene.frames.length} onSeek={seek} onHold={setIsScrubbing} />
+                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onHold={setIsScrubbing} />
                   </Box>
                 </Tip>
               </Box>

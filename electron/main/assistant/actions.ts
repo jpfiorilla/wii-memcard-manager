@@ -13,6 +13,9 @@ import {
   trashRecording,
 } from '../memcard'
 import { selectRecordings, isCustomPlaylistId, type Recording } from '../playlists'
+import { describeClip } from '../chat/events'
+import { addNote, readNotes, readSettings } from '../chat/store'
+import { readClip } from '../preview'
 import { readUserSettings } from '../userSettings'
 import { stageNames, matchesStage } from './stages'
 
@@ -80,6 +83,21 @@ const actions: { [N in ToolName]: (args: ToolArgs<N>) => Promise<unknown> } = {
         ...(r.start ? { you: r.start.you, them: r.start.them } : {}),
       })),
     }
+  },
+
+  async look_at_scenario({ id }) {
+    const rec = need((await library()).find((r) => r.id === id), `No scenario with id ${id}. Call list_scenarios for current ids.`)
+    const scene = need(await readClip(rec.path), `Only the first moment of "${rec.name}" is known, because its replay is gone.`)
+    return { id, name: rec.name, what_happened: describeClip(scene) }
+  },
+
+  async read_notes() {
+    return { notes: (await readNotes()).map(({ text, date, clips }) => ({ text, date, ...(clips.length ? { seen_in: clips } : {}) })) }
+  },
+
+  async add_note({ text }) {
+    await addNote(text, [])
+    return { saved: text }
   },
 
   async rename_scenarios({ renames }) {
@@ -155,6 +173,19 @@ const actions: { [N in ToolName]: (args: ToolArgs<N>) => Promise<unknown> } = {
     const v = await getPlaylistView()
     return { on_card: v.activeName, scenarios: v.card.map((r) => r.name) }
   },
+}
+
+const NOTE_TOOLS: ToolName[] = ['read_notes', 'add_note']
+
+/** What an AI app may do is up to the user. The app's own window and chat don't go through here. */
+export async function runToolForApp(tool: string, args: unknown): Promise<unknown> {
+  if (Object.hasOwn(TOOLS, tool)) {
+    const { appCanChange, appCanUseNotes } = await readSettings()
+    const isNotes = NOTE_TOOLS.includes(tool as ToolName)
+    if (isNotes && !appCanUseNotes) throw new Error('The user hasn\'t let AI apps use their notes. They can turn on "Use your notes" in Wii Memcard Manager\'s settings.')
+    if (!isNotes && !TOOLS[tool as ToolName].annotations.readOnlyHint && !appCanChange) throw new Error('Nothing was changed: AI apps can only look right now. The user can turn on "Make changes" in Wii Memcard Manager\'s settings.')
+  }
+  return runTool(tool, args)
 }
 
 export async function runTool(tool: string, args: unknown): Promise<unknown> {

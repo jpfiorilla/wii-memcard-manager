@@ -41,7 +41,7 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
 
   /** For a hit on them: whether they could have done anything since the last one. */
   const wasItTrue = (hit: number): string | null => {
-    const before = theirs.filter((s) => s.kind === 'hitstun' && s.from < hit && s.counts[0] === 0).pop()
+    const before = theirs.filter((s) => s.kind === 'hitstun' && s.from < hit && (s.counts[0] === 0 || s.from === 0)).pop()
     if (!before) return null
     for (const s of theirs.filter((t) => t.from >= before.from && t.from < hit)) {
       const out = s.kind === 'open' && !HELPLESS.has(s.name) ? s.from : s.name === 'Jumpsquat' ? null : freeAt(s)

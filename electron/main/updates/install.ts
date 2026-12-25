@@ -14,6 +14,15 @@ import type { Release } from './release'
 
 const run = promisify(execFile)
 
+/**
+ * Deletes a folder that can have an app in it. Electron's own `fs` takes the app.asar inside one for a folder, and
+ * then can't delete what it's in.
+ */
+export async function removeAll(dir: string) {
+  if (process.platform === 'win32') await fs.promises.rm(dir, { recursive: true, force: true })
+  else await run('/bin/rm', ['-rf', '--', dir])
+}
+
 /** Saves it, and throws unless it's exactly what was published. */
 export async function download({ url, sha256, size }: Release, file: string, onProgress: (done: number) => void = () => {}) {
   const reply = await fetch(url)
@@ -44,15 +53,21 @@ export const appFrom = (exe: string) => path.resolve(exe, '../../..')
 
 /** Unpacks the Mac app and checks it's whole and the right version. */
 export async function unpack(zip: string, dir: string, version: string): Promise<string> {
-  await fs.promises.rm(dir, { recursive: true, force: true })
+  await removeAll(dir)
   await run('/usr/bin/ditto', ['-x', '-k', zip, dir])
+  const app = await unpacked(dir, version)
+  await run('/usr/bin/xattr', ['-cr', app])
+  return app
+}
+
+/** The app in there, or throws unless it's whole and the right version. */
+export async function unpacked(dir: string, version: string): Promise<string> {
   const name = (await fs.promises.readdir(dir)).find((f) => f.endsWith('.app'))
   if (!name) throw new Error('The download has no app in it')
   const app = path.join(dir, name)
   const { stdout } = await run('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleShortVersionString', path.join(app, 'Contents/Info.plist')])
   if (stdout.trim() !== version) throw new Error(`The download is ${stdout.trim()}, not ${version}`)
   await run('/usr/bin/codesign', ['--verify', '--deep', app])
-  await run('/usr/bin/xattr', ['-cr', app])
   return app
 }
 

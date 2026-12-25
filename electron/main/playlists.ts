@@ -194,7 +194,8 @@ export function summarizePlaylists(
       shuffles: false,
     })
   }
-  for (const p of custom) {
+  // Last used first.
+  for (const p of [...custom].sort((a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0))) {
     if (p.scenarios) {
       const { length } = handPicked(recs, p.scenarios)
       out.push({ id: p.id, name: p.name, group: 'yours', description: `${length} scenario${length === 1 ? '' : 's'} you picked`, available: length, shuffles: false, scenarios: p.scenarios, usedAt: p.usedAt })

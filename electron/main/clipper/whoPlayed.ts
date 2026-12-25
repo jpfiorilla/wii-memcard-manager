@@ -28,3 +28,9 @@ export function whoPlayed(players: SettingsPlayer[], metadata: MetadataPlayers |
   }
   return { you: names(me), opponent: names(them) }
 }
+
+/** A tag given to someone's connect code by hand wins over what a replay said. */
+export function withKnownTag(names: PlayerNames, codes: Record<string, string>): PlayerNames {
+  const tag = names.code && codes[names.code]
+  return tag ? { ...names, tag } : names
+}

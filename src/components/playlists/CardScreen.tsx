@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Box } from "@mui/material";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
+import { OpponentDialog } from "./OpponentDialog";
 import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
 import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
 import { useHotkeys } from "@/hotkeys";
@@ -18,13 +19,15 @@ type CardScreenProps = {
   onSetInPlaylist: (id: string, recording: CardRecording, isIn: boolean) => void;
   /** A new playlist with this in it. */
   onNewPlaylist: (recording: CardRecording) => void;
+  onSetOpponentTag: (recording: CardRecording, tag: string) => Promise<void>;
 };
 
 /** One savestate playing big beside everything on the card. */
-export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetInPlaylist, onNewPlaylist }: CardScreenProps) {
+export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetInPlaylist, onNewPlaylist, onSetOpponentTag }: CardScreenProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
+  const [asking, setAsking] = useState<CardRecording | null>(null);
   const card = view.card;
   const at = Math.max(0, card.findIndex((r) => r.path === picked));
   const selected = card[at] ?? null;
@@ -88,7 +91,9 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onDelete={remove}
         onSetInPlaylist={onSetInPlaylist}
         onNewPlaylist={onNewPlaylist}
+        onWho={setAsking}
       />
+      {asking && <OpponentDialog recording={asking} onClose={() => setAsking(null)} onSave={(tag) => onSetOpponentTag(asking, tag)} />}
     </Box>
   );
 }

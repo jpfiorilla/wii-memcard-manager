@@ -12,6 +12,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
 import { readLedger } from './ledger'
+import { knownTags } from './scenarioPlayers'
 import { makeSavestates } from './savestates'
 import { planBatch } from './replayBatch'
 import type { Config } from './config'
@@ -228,6 +229,7 @@ async function run({ folder, gciFolder, todo, config, redo }: RunParams) {
 export function registerBatchSavestatesIpc(getConfig: () => Config | null, setTag: (tag: string) => void) {
   const withTag = (s: BatchSetup): BatchSetupWithTag => ({ ...s, tag: getConfig()?.me.tag ?? '' })
   ipcMain.handle('savestates:getSetup', () => withTag(readSetup(getConfig())))
+  ipcMain.handle('savestates:knownTags', () => knownTags(readSetup(getConfig()).base))
   ipcMain.handle('savestates:setTag', (_e, tag: string) => setTag(String(tag).trim()))
   ipcMain.handle('savestates:setBase', (_e, base: string): BatchSetupWithTag => {
     const setup = { ...readSetup(getConfig()), base, sub: '' }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { whoPlayed } from '../electron/main/clipper/whoPlayed'
+import { whoPlayed, withKnownTag } from '../electron/main/clipper/whoPlayed'
 
 it('keeps codes, tags and usernames apart', () => {
   const players = [
@@ -23,4 +23,9 @@ it('finds names where older online replays keep them', () => {
 
 it('leaves out what an offline replay does not know', () => {
   expect(whoPlayed([{ playerIndex: 0, nametag: 'HRSE' }, { playerIndex: 1, nametag: null }], {}, 0)).toEqual({ you: { nametag: 'HRSE' }, opponent: {} })
+})
+
+it('a tag given to a code by hand names everyone with that code', () => {
+  expect(withKnownTag({ code: 'BBBB#456', username: 'x' }, { 'BBBB#456': 'costello' })).toEqual({ code: 'BBBB#456', username: 'x', tag: 'costello' })
+  expect(withKnownTag({ nametag: 'MNG' }, { 'BBBB#456': 'costello' })).toEqual({ nametag: 'MNG' })
 })

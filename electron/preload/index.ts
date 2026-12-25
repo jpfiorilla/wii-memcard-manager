@@ -76,6 +76,7 @@ contextBridge.exposeInMainWorld('preview', {
 contextBridge.exposeInMainWorld('savestates', {
   getSetup: () => ipcRenderer.invoke('savestates:getSetup'),
   setBase: (base: string) => ipcRenderer.invoke('savestates:setBase', base),
+  knownTags: () => ipcRenderer.invoke('savestates:knownTags'),
   setTag: (tag: string) => ipcRenderer.invoke('savestates:setTag', tag),
   tree: (base: string) => ipcRenderer.invoke('savestates:tree', base),
   scan: (req: unknown) => ipcRenderer.invoke('savestates:scan', req),
@@ -118,6 +119,7 @@ contextBridge.exposeInMainWorld('memcard', {
   setActivePlaylist: (id: string) => ipcRenderer.invoke('memcard:setActivePlaylist', id),
   savePlaylist: (p: unknown) => ipcRenderer.invoke('memcard:savePlaylist', p),
   setInPlaylist: (id: string, scenario: string, isIn: boolean) => ipcRenderer.invoke('memcard:setInPlaylist', id, scenario, isIn),
+  setOpponentTag: (scenario: string, tag: string) => ipcRenderer.invoke('memcard:setOpponentTag', scenario, tag),
   deletePlaylist: (id: string) => ipcRenderer.invoke('memcard:deletePlaylist', id),
   trashRecording: (filePath: string) => ipcRenderer.invoke('memcard:trashRecording', filePath),
   undoTrash: (filePath: string) => ipcRenderer.invoke('memcard:undoTrash', filePath),

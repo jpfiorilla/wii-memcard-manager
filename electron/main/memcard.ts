@@ -1,4 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { readOpponents, setOpponentTag } from './clipper/scenarioPlayers'
+import type { PlayerNames } from './clipper/whoPlayed'
 import { log } from './log'
 import { beginActivity, during } from './activity'
 import fs from 'node:fs/promises'
@@ -494,7 +496,7 @@ export type PlaylistView = {
   shuffles: boolean
   playlists: PlaylistSummary[]
   /** Recordings the active playlist puts on the card, in card order. */
-  card: { id: string; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }[]
+  card: { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }[]
   gameSaves: number
   recordingCount: number
   archiveCount: number
@@ -545,10 +547,11 @@ export async function getPlaylistView(): Promise<PlaylistView> {
     gameCode: 'GTME',
   })
   const picked = selectRecordings(lib.recordings, active, s.customPlaylists, cap, s.shuffleSeed)
+  const against = readOpponents()
   return {
     ...base,
     playlists: summarizePlaylists(lib.recordings, s.customPlaylists, cap, ckindName),
-    card: picked.map((r) => ({ id: r.id, path: r.path, name: r.name, opponent: r.opponent, opponentCostume: r.opponentCostume, mtimeMs: r.mtimeMs })),
+    card: picked.map((r) => ({ id: r.id, against: against(r.id), path: r.path, name: r.name, opponent: r.opponent, opponentCostume: r.opponentCostume, mtimeMs: r.mtimeMs })),
     gameSaves: lib.gameSaves.length,
     recordingCount: lib.recordings.length,
     archiveCount: lib.archiveCount,
@@ -702,6 +705,10 @@ export function registerMemcardIpc() {
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))
   ipcMain.handle('memcard:savePlaylist', async (_e, p: Partial<CustomPlaylist>) => savePlaylist(p))
+  ipcMain.handle('memcard:setOpponentTag', (_e, scenario: string, tag: string) => {
+    setOpponentTag(scenario, String(tag).trim())
+    playlistsChanged()
+  })
   ipcMain.handle('memcard:setInPlaylist', async (_e, id: string, scenario: string, isIn: boolean) => setInPlaylist(id, scenario, isIn === true))
   ipcMain.handle('memcard:deletePlaylist', async (_e, id: string) => deletePlaylist(id))
 

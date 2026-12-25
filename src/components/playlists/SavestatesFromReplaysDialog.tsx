@@ -13,7 +13,6 @@ import {
   ListItemText,
   Stack,
   Switch,
-  TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -21,6 +20,7 @@ import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { DpadDown } from "@/components/controls/DpadDown";
 import { FolderRow } from "@/components/controls/FolderRow";
+import { TagField } from "@/components/controls/TagField";
 import { SettingRow } from "@/components/controls/SettingRow";
 import { RADIUS, picked } from "@/theme/tokens";
 import type {
@@ -196,13 +196,9 @@ export function SavestatesFromReplaysDialog({ open, onClose, progress }: Savesta
 
             <Box>
               <SettingRow label="Your tag" about={TIPS.tag}>
-                <TextField
-                  size="small"
-                  value={tag}
-                  onChange={(e) => setTag(e.target.value)}
-                  inputProps={{ maxLength: 60, "aria-label": "Your tag", spellCheck: false }}
-                  sx={{ width: 240 }}
-                />
+                <Box sx={{ width: 240 }}>
+                  <TagField label="Your tag" value={tag} onChange={setTag} />
+                </Box>
               </SettingRow>
               <SettingRow label="Include subfolders" about={TIPS.includeSubfolders}>
                 <Switch checked={setup?.includeSubfolders ?? true} onChange={(_, v) => setup && setSetup({ ...setup, includeSubfolders: v })} />

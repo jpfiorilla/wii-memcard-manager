@@ -62,7 +62,9 @@ export type PlaylistSummary = {
 }
 
 /** `name` is the one TM:CE's list shows. */
-export type CardRecording = { id: string; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }
+/** What's known about someone, from most to least identifying. */
+export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
+export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }
 
 export type PlaylistView = {
   folder: string | null
@@ -137,6 +139,8 @@ export type MemcardApi = {
   ) => Promise<{ ok: true; playlist: CustomPlaylist } | { ok: false; error: string }>
   /** Puts a scenario in a hand-picked playlist or takes it out. */
   setInPlaylist: (id: string, scenario: string, isIn: boolean) => Promise<{ ok: true } | { ok: false; error: string }>
+  /** Says who a scenario is against; '' forgets it. */
+  setOpponentTag: (scenario: string, tag: string) => Promise<void>
   deletePlaylist: (id: string) => Promise<void>
   /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. */
   trashRecording: (filePath: string) => Promise<{ ok: true } | { ok: false; error: string }>
@@ -218,6 +222,8 @@ export type SavestateBatchProgress = {
 export type SavestatesApi = {
   getSetup: () => Promise<SavestateBatchSetupWithTag>
   setBase: (base: string) => Promise<SavestateBatchSetupWithTag>
+  /** Every tag the app has come across, the most common first. */
+  knownTags: () => Promise<string[]>
   /** Your tag in brackets, to find you in tournament replays. */
   setTag: (tag: string) => Promise<void>
   tree: (base: string) => Promise<SavestateFolderNode[]>

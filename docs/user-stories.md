@@ -169,3 +169,11 @@ the set was reported wrong, so its files say they were the Roy.
 Roy player's tag as the opponent.
 **Watch out for:** What the files say about who played what can be wrong. Their tag settles dittos, and
 says whether they were in the set at all.
+
+### 25. Same person, different name
+**What happened:** They keep running into someone online. The replay says a connect code and a username
+that changes, but they know who it is.
+**They want:** That person's tag on everything against them.
+**Worked when:** They right-click one scenario, pick "Who is this?", start typing, and the tag is suggested
+because they've met in bracket. Every scenario with that code now has it.
+**Watch out for:** Scenarios with no code can only be named one at a time.

@@ -2,6 +2,7 @@ import { Box, Divider, ListSubheader, Menu, MenuItem } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import { Keycaps } from "@/components/controls/Tip";
 import type { CardRecording, PlaylistSummary } from "@/vite-env";
 
@@ -19,12 +20,13 @@ type RecordingMenuProps = {
   onDelete: (recording: CardRecording) => void;
   onSetInPlaylist: (id: string, recording: CardRecording, isIn: boolean) => void;
   onNewPlaylist: (recording: CardRecording) => void;
+  onWho: (recording: CardRecording) => void;
 };
 
 const icon = { width: 20, display: "grid", placeItems: "center", flex: "none" };
 
 /** Everything you can do to one scenario. */
-export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist }: RecordingMenuProps) {
+export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho }: RecordingMenuProps) {
   if (!target) return null;
   const { recording } = target;
   const pick = (action: () => void) => () => {
@@ -47,7 +49,6 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
       <ListSubheader sx={{ bgcolor: "transparent", color: "text.secondary", fontSize: 12, lineHeight: "28px", px: "12px" }}>Add to playlist</ListSubheader>
       {playlists
         .filter((p) => p.scenarios)
-        .sort((a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0))
         .map((p) => {
           const isIn = p.scenarios!.includes(recording.id);
           return (
@@ -74,6 +75,13 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
         New playlist…
       </MenuItem>
       <Divider />
+      <MenuItem data-track="Who is this" onClick={pick(() => onWho(recording))}>
+        <PersonOutlineIcon sx={{ fontSize: 20 }} />
+        Who is this?
+        <Box component="span" sx={{ ml: "auto", pl: "24px", color: "text.secondary", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {recording.against?.tag}
+        </Box>
+      </MenuItem>
       <MenuItem data-track="Right-click menu > Delete" data-track-detail={recording.name} onClick={pick(() => onDelete(recording))}>
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
         Delete

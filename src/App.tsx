@@ -105,6 +105,7 @@ export default function App() {
             onUndo={playlists.undoTrash}
             onDelete={(path, name) => void playlists.trash(path, name)}
             onSetInPlaylist={(id, recording, isIn) => void playlists.setInPlaylist(id, recording, isIn)}
+            onSetOpponentTag={(recording, tag) => window.memcard.setOpponentTag(recording.id, tag)}
             onNewPlaylist={(recording) => setDialog({ open: true, editing: null, first: recording.id })}
           />
         </>

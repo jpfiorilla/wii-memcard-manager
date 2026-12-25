@@ -12,6 +12,8 @@ const ICON = 18;
 const CELL = 28;
 /** Where the dropdown's icon starts, so the first alt sits right under it. */
 const ICON_LEFT = 12;
+/** Fits "no alt" and the six of whoever has the most. */
+const WIDTH = 212;
 const UNFOLD_MS = 200;
 
 type MainPickerProps = {
@@ -43,7 +45,7 @@ export function MainPicker({ ckind, alt, onChange }: MainPickerProps) {
           </Box>
         </Collapse>
       </Box>
-      <Box sx={{ width: 184, boxSizing: "border-box", border: `1px solid ${LINE}`, borderRadius: RADIUS.control, bgcolor: FIELD }}>
+      <Box sx={{ width: WIDTH, boxSizing: "border-box", border: `1px solid ${LINE}`, borderRadius: RADIUS.control, bgcolor: FIELD }}>
         <TextField
           select
           fullWidth
@@ -72,17 +74,19 @@ export function MainPicker({ ckind, alt, onChange }: MainPickerProps) {
         </TextField>
         <Collapse in={hasMain} timeout={UNFOLD_MS} unmountOnExit>
           <Box role="group" aria-label="Alt" sx={{ display: "flex", pl: `${ICON_LEFT - (CELL - ICON) / 2}px`, pt: "1px", pb: "7px" }}>
-            {Array.from({ length: count }, (_, c) => (
-              <Tooltip key={c} title={c === alt ? "Click again to clear" : ""}>
+            {[null, ...Array.from({ length: count }, (_, c) => c)].map((c) => (
+              <Tooltip key={c} title={c === null ? "No alt in particular" : ""}>
                 <ButtonBase
-                  aria-label={`Alt ${c + 1} of ${count}`}
+                  aria-label={c === null ? "No alt in particular" : `Alt ${c + 1} of ${count}`}
                   aria-pressed={c === alt}
-                  data-track={c === alt ? "Settings > Alt: clear" : "Settings > Alt: pick"}
-                  data-track-detail={`${characterLabel(shown)} ${c}`}
-                  onClick={() => onChange({ mainCostume: c === alt ? null : c })}
+                  data-track="Settings > Alt: pick"
+                  data-track-detail={`${characterLabel(shown)} ${c ?? "none"}`}
+                  onClick={() => onChange({ mainCostume: c })}
                   sx={{ width: CELL, height: CELL, borderRadius: RADIUS.small, ...picked(c === alt), ...FOCUS }}
                 >
-                  <CharacterIcon ckind={shown} costume={c} size={ICON} />
+                  <Box component="span" sx={c === null ? { filter: "grayscale(1)", opacity: 0.4 } : undefined}>
+                    <CharacterIcon ckind={shown} costume={c ?? 0} size={ICON} isNamed />
+                  </Box>
                 </ButtonBase>
               </Tooltip>
             ))}

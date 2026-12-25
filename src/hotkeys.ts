@@ -12,9 +12,12 @@ type Hotkey = {
   keys: string[];
   /** What the keycap says. */
   cap: string;
+  /** With Command, or Ctrl off the Mac. Works while typing too, since it types nothing. */
+  withCommand?: boolean;
 };
 
 export const HOTKEYS = {
+  settings: { keys: [","], cap: isMac ? "⌘ ," : "Ctrl ,", withCommand: true },
   playPause: { keys: [" "], cap: "Space" },
   frameBack: { keys: [","], cap: "," },
   frameForward: { keys: ["."], cap: "." },
@@ -38,9 +41,14 @@ type Action = {
   up?: () => void;
 };
 
-const idFor = (e: KeyboardEvent) => {
+const idsWith = (e: KeyboardEvent) => {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  return (Object.keys(HOTKEYS) as HotkeyId[]).find((id) => (HOTKEYS[id].keys as string[]).includes(key));
+  return (Object.keys(HOTKEYS) as HotkeyId[]).filter((id) => (HOTKEYS[id].keys as string[]).includes(key));
+};
+
+const idFor = (e: KeyboardEvent) => {
+  const isCommand = isMac ? e.metaKey : e.ctrlKey;
+  return idsWith(e).find((id) => Boolean((HOTKEYS[id] as Hotkey).withCommand) === isCommand);
 };
 
 /**
@@ -54,9 +62,11 @@ window.addEventListener("pointerdown", () => (lastWasTab = false), true);
 window.addEventListener("focusin", () => (isTabbedTo = lastWasTab), true);
 
 /** Typing, a dialog or an open menu comes first, and so does a control reached with Tab when it's Space. */
-function isTaken(e: KeyboardEvent): boolean {
-  if (e.metaKey || e.ctrlKey || e.altKey) return true;
+function isTaken(e: KeyboardEvent, withCommand = false): boolean {
+  if (e.altKey) return true;
   if (document.querySelector('[role="dialog"], [role="menu"]')) return true;
+  if (withCommand) return false;
+  if (e.metaKey || e.ctrlKey) return true;
   if (!(e.target instanceof Element)) return false;
   if (e.target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) return true;
   return e.key === " " && isTabbedTo;
@@ -72,15 +82,15 @@ export function useHotkeys(actions: Partial<Record<HotkeyId, Action>>) {
     const onDown = (e: KeyboardEvent) => {
       const id = idFor(e);
       const action = id && latest.current[id];
-      if (!action || isTaken(e)) return;
+      if (!action || isTaken(e, (HOTKEYS[id] as Hotkey).withCommand)) return;
       e.preventDefault();
       if (e.repeat) return;
       reportHotkey(id);
       action.down();
     };
     const onUp = (e: KeyboardEvent) => {
-      const id = idFor(e);
-      if (id) latest.current[id]?.up?.();
+      // Whatever else is held by now, letting go of the key ends it.
+      for (const id of idsWith(e)) latest.current[id]?.up?.();
     };
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);

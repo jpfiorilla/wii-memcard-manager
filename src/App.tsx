@@ -14,6 +14,7 @@ import { PlaylistBar } from "@/components/playlists/PlaylistBar";
 import { CardScreen } from "@/components/playlists/CardScreen";
 import { RecordingsFolderSection } from "@/components/memcard/RecordingsFolderSection";
 import { PlaylistDialog } from "@/components/playlists/PlaylistDialog";
+import { useHotkeys } from "@/hotkeys";
 import { RADIUS } from "@/theme/tokens";
 import type { CustomPlaylist } from "@/components/playlists/types";
 
@@ -29,6 +30,7 @@ export default function App() {
   const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null; first?: string[] }>({ open: false, editing: null });
 
   const view = playlists.view;
+  useHotkeys({ settings: { down: () => setSettingsOpen(true) } });
   const openEdit = async (id: string) => {
     const s = await window.memcard.getUserSettings();
     const p = s.customPlaylists.find((c) => c.id === id);

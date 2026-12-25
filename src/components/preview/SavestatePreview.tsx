@@ -204,8 +204,6 @@ type SavestatePreviewProps = {
   scene: Scene;
   /** "still" is a list thumbnail: no percents, and nothing to click. */
   size: "still" | "large";
-  /** Holds it from outside, on top of the pause you get by clicking a large one. */
-  isPaused?: boolean;
   /** Somewhere to go from outside: one frame waits there, a part goes round until they do something else. */
   goTo?: Part | null;
   /** They went somewhere else in it themselves. */
@@ -241,7 +239,7 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, isPaused = false, goTo = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, goTo = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
@@ -254,7 +252,7 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
   const [part, setPartOnly] = useState<Part | null>(null);
-  const [at, jump] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, part, isStill ? STILL_HOLD_START_MS : undefined);
+  const [at, jump] = useLoop(scene.frames.length, isHeld || isScrubbing, part, isStill ? STILL_HOLD_START_MS : undefined);
   /** On their own, so it's no longer where they were sent. */
   const setPart = (next: Part | null) => {
     onLeave?.();

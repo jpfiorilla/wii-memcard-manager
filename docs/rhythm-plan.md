@@ -55,6 +55,33 @@ The designs use a real part of the wcbq game: three wavedashes, with L coming 5,
 **They want:** To pick it up again.
 **Worked when:** The scenario still has their rhythm, and one button puts everything back.
 
+### R8. Hear which button it was
+**What happened:** Every press is the same click, so the rhythm says when but not what.
+**They want:** To know the button from its sound, without looking, and in time without thinking about it.
+**Worked when:** With their eyes on the CRT they can tell X then L from X then A.
+**Watch out for:** Sounds must start on their frame. A slow start would teach the wrong timing.
+
+### R9. The stick won't shut up
+**What happened:** Around half the inputs are the stick, and its clicks bury the presses.
+**They want:** The presses by themselves, and the stick only when it's what they're working on.
+**Worked when:** It starts silent, and one click on the row brings it in.
+
+## Sounds (not decided)
+
+Playable on the Rhythm page of the design canvas: "Sounds for each button".
+
+| Set | What it's like |
+|---|---|
+| What it does | X and Y rise, L and R are a low shield, A cuts, B is a zap, Z snaps shut, C-stick swishes |
+| Drum kit | L kick, A snare, X hat, Z clap |
+| Notes | One note each, all in one D minor chord |
+
+- I'd build "What it does". It measured as the most distinct of the three, and what it teaches is Melee.
+- Presses are matched for loudness and start within 3 ms.
+- L comes from the left and R from the right.
+- The stick can be silent, a soft tick, or silent while presses come from the side it's held toward.
+- Each row has a speaker that mutes it. The stick starts muted. A muted row dims but still shows.
+
 ## How it works
 
 | | |

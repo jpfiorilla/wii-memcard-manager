@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { exportVideo } from "@/components/preview/exportVideo";
-import { EXPORTS_WHAT_YOU_SEE, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, isSavedOn, savedFrameDataMode } from "@/components/preview/useSavedToggle";
+import { EXPORTS_WHAT_YOU_SEE, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_INVUL, isSavedOn, savedFrameDataMode } from "@/components/preview/useSavedToggle";
 import { partLabel, type Part } from "@/components/preview/part";
 import type { CardRecording } from "@/vite-env";
 
@@ -27,6 +27,7 @@ export function useExportVideo() {
       const matches = isSavedOn(EXPORTS_WHAT_YOU_SEE);
       const video = await exportVideo(loaded.scene, {
         hitboxes: matches && isSavedOn(SHOWS_HITBOXES),
+        invul: matches && isSavedOn(SHOWS_INVUL),
         inputs: matches && isSavedOn(SHOWS_INPUTS),
         frameData: matches && isSavedOn(SHOWS_FRAME_DATA) ? savedFrameDataMode() : null,
         part,

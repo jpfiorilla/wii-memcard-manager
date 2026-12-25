@@ -3,6 +3,7 @@ import { Box, ButtonBase } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PauseIcon from "@mui/icons-material/Pause";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { Scene, SceneFrame } from "@/vite-env";
@@ -10,7 +11,7 @@ import { PINK, PINK_TEXT, SIZE } from "@/theme/tokens";
 import { Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
-import { ScenePicture, HITBOX, THEM } from "./ScenePicture";
+import { ScenePicture, HITBOX, INVUL, THEM } from "./ScenePicture";
 import { cameraFor, coveredBy } from "./camera";
 import { FrameDataButton } from "./FrameDataButton";
 import { FrameLanes, FrameStrip } from "./FrameDataView";
@@ -21,7 +22,7 @@ import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { partBetween, type Part } from "./part";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
-import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
+import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_INVUL, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -222,6 +223,9 @@ const unfocus = (e: React.MouseEvent) => {
   (document.activeElement as HTMLElement | null)?.blur();
 };
 
+/** Too narrow for every button and a timeline worth dragging, so the two with the simplest hotkeys go. */
+const NARROW = "@container (max-width: 680px)";
+
 /** The buttons only show for the pointer, the keyboard or an open menu. Without them, the timeline runs from percent to percent. */
 const FADES = {
   "& .controls": { flex: "none", transition: "opacity 200ms" },
@@ -229,8 +233,9 @@ const FADES = {
   "&:not(.awake):not(:has(:focus-visible, [aria-expanded=true]))": {
     "& .controls": { opacity: 0 },
     // As wide as the buttons on that side, and the gap beside them.
-    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-144px" },
+    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-192px", [NARROW]: { ml: 0 } },
   },
+  [NARROW]: { "& .frame-buttons": { display: "none" } },
 };
 
 /**
@@ -243,6 +248,7 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
   const [isHeld, setIsHeld] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
+  const [showsInvul, toggleInvul] = useSavedToggle(SHOWS_INVUL);
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
   const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
   const [frameDataMode, setFrameDataMode] = useFrameDataMode();
@@ -318,13 +324,14 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
     }),
     ...(part && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
+    ...(!isStill && states && { invul: { down: toggleInvul } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
     ...(!isStill && states && { frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
 
   return (
-    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={camera[at]} showsHitboxes={!isStill && showsHitboxes} />
+    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
+      <ScenePicture scene={scene} at={at} camera={camera[at]} showsHitboxes={!isStill && showsHitboxes} showsInvul={!isStill && showsInvul} />
       {isLoop && !isStill && (
         <ButtonBase
           disableRipple
@@ -370,7 +377,7 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
           <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)} />
           {isLoop && (
             <>
-              <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
+              <Box className="controls frame-buttons" sx={{ display: "flex", gap: "8px" }}>
                 <StageButton label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
                   <ChevronLeftIcon />
                 </StageButton>
@@ -399,6 +406,17 @@ export function SavestatePreview({ scene, size, isPaused = false, goTo = null, o
           <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
             <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
               <HitboxIcon />
+            </StageButton>
+            <StageButton
+              label="Show invulnerability"
+              does={!states ? "Invulnerability isn't recorded in this one" : showsInvul ? "Hide invulnerability" : "Show invulnerability"}
+              hotkey="invul"
+              track="Toggle invulnerability"
+              isOn={showsInvul && Boolean(states)}
+              isUnavailable={!states}
+              onClick={toggleInvul}
+            >
+              <StarRoundedIcon sx={{ fontSize: 24, color: states ? INVUL : undefined }} />
             </StageButton>
             <StageButton
               label="Show controller inputs"

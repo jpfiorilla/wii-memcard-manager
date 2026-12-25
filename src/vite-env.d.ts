@@ -225,6 +225,7 @@ export type SceneSprite = {
   x: number
   y: number
   follower?: boolean
+  invul?: true
   shield?: [number, number, number]
   hitboxes?: [x: number, y: number, radius: number][]
 }

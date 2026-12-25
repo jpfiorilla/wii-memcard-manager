@@ -86,9 +86,9 @@ export function MainPicker({ ckind, alt, onChange }: MainPickerProps) {
         <Collapse in={hasMain} timeout={UNFOLD_MS} unmountOnExit>
           <Box role="group" aria-label="Alt" sx={{ display: "flex", pl: `${ICON_LEFT - (CELL - ICON) / 2}px`, pt: "1px", pb: "7px" }}>
             {[null, ...Array.from({ length: count }, (_, c) => c)].map((c) => (
-              <Tooltip key={c} title={c === null ? "No alt in particular" : ""}>
+              <Tooltip key={c} title={c === null ? "Any" : ""}>
                 <ButtonBase
-                  aria-label={c === null ? "No alt in particular" : `Alt ${c + 1} of ${count}`}
+                  aria-label={c === null ? "Any" : `Alt ${c + 1} of ${count}`}
                   aria-pressed={c === alt}
                   data-track="Settings > Alt: pick"
                   data-track-detail={`${characterLabel(shown)} ${c ?? "none"}`}

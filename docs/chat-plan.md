@@ -42,6 +42,10 @@ I ask why I missed an L-cancel that I didn't miss.
 ## Design
 
 - **The side panel gets two tabs, Scenarios and Chat.** The player stays put, so you watch while you talk.
+- **The tabs look like manila folders.** The open one joins the panel under it, and the other sits behind.
+- **`Command L` opens Chat with the cursor in the box,** and goes back to Scenarios. It works while you're typing. Both tabs
+  show it in their tooltips.
+- **List and Grid** stay beside the tabs, only while Scenarios is open.
   `C` switches. List and Grid stay with Scenarios.
 - **One chat per scenario.** Pick another and you get that one's chat.
 - **Frames are buttons.** `113` goes there and pauses. `90-109` plays that part on a loop and marks it on the

@@ -11,10 +11,10 @@ import { Tip } from "@/components/controls/Tip";
 import { useHotkeys, type HotkeyId } from "@/hotkeys";
 import { Controller } from "./Controller";
 import { ScenePicture, HITBOX, THEM } from "./ScenePicture";
-import { cameraFor } from "./camera";
+import { CONTROLLERS_COVER, cameraFor } from "./camera";
 import { STAGES } from "./stages";
 import { useHoldToRepeat } from "./useHoldToRepeat";
-import { useSavedToggle } from "./useSavedToggle";
+import { SHOWS_HITBOXES, SHOWS_INPUTS, useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -26,9 +26,6 @@ const HOLD_END_MS = 700;
 const STILL_HOLD_START_MS = 100;
 /** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
 const STILL_EASE = 20;
-
-/** How much of the picture's height the controllers and the row under them can cover, from the bottom. */
-const CONTROLLERS_COVER = 0.3;
 
 /** The clip's cameras, starting from how the still was framed. */
 function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
@@ -229,8 +226,8 @@ export function SavestatePreview({ scene, size, isPaused = false }: SavestatePre
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
-  const [showsHitboxes, toggleHitboxes] = useSavedToggle("preview.showHitboxes");
-  const [showsInputs, toggleInputs] = useSavedToggle("preview.showInputs");
+  const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
+  const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
   const hasInputs = Boolean(scene.frames[0].inputs);
   const [at, seek] = useLoop(scene.frames.length, isPaused || isHeld || isScrubbing, isStill ? STILL_HOLD_START_MS : HOLD_START_MS);
   const frame = scene.frames[at];

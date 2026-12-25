@@ -4,6 +4,9 @@ import type { SceneFrame } from "@/vite-env";
 const MIN_VIEW_WIDTH = 165;
 const PAD = { side: 22, below: 16, above: 26 };
 
+/** How much of the picture's height the controllers and the row under them can cover, from the bottom. */
+export const CONTROLLERS_COVER = 0.3;
+
 type Bounds = [left: number, right: number, bottom: number, top: number];
 
 /** Frames the camera looks ahead and behind, so it eases instead of jerking. */

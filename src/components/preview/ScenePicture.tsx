@@ -54,7 +54,7 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
   const frame = scene.frames[at];
   const stage = STAGES[scene.stage];
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox={camera} style={{ display: "block" }} aria-hidden>
+    <svg width={width} height={height} viewBox={camera} style={{ display: "block" }} aria-hidden>
       <g transform="scale(1 -1)">
         {stage && <Stage stage={stage} />}
         {frame.sprites.map((s, i) => {

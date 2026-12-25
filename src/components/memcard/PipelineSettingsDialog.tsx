@@ -3,6 +3,7 @@ import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider
 import { NumberField } from "@/components/controls/NumberField";
 import { SettingRow } from "@/components/controls/SettingRow";
 import type { PipelineSettingsState } from "@/types/memcard";
+import { EXPORTS_WHAT_YOU_SEE, useSavedToggle } from "@/components/preview/useSavedToggle";
 import { MainPicker } from "./MainPicker";
 import { WiiSyncSection } from "./WiiSyncSection";
 import { AutoImprooverSettings } from "./AutoImprooverSettings";
@@ -24,6 +25,7 @@ export function PipelineSettingsDialog({
   recordingsFolder,
 }: PipelineSettingsDialogProps) {
   const [capDraft, setCapDraft] = useState(String(pipeline.maxReplaysPerCard));
+  const [exportsWhatYouSee, toggleExportsWhatYouSee] = useSavedToggle(EXPORTS_WHAT_YOU_SEE);
   useEffect(() => setCapDraft(String(pipeline.maxReplaysPerCard)), [pipeline.maxReplaysPerCard]);
 
   const commitCap = () => {
@@ -48,6 +50,12 @@ export function PipelineSettingsDialog({
             about="Scenarios that aren't on the card move into a folder like Falco/. Playlists still find them there. Nothing is deleted."
           >
             <Switch checked={pipeline.autoOrganizeGcis} onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })} />
+          </SettingRow>
+          <SettingRow
+            label="Export what you see"
+            about="MP4s include hitboxes and controller inputs when you have them on. With this off, they only show the characters and percents."
+          >
+            <Switch checked={exportsWhatYouSee} onChange={toggleExportsWhatYouSee} />
           </SettingRow>
           <Divider sx={{ my: "4px" }} />
           <AutoImprooverSettings />

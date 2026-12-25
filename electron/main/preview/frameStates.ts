@@ -53,6 +53,8 @@ export type FrameState = {
   invul?: Range[]
   /** Holding a smash. */
   charging?: Range[]
+  /** From a hit connecting until its hitboxes are gone. */
+  connected?: Range[]
 }
 
 /** What the game calls it -> what we do. The first match wins. */
@@ -273,5 +275,18 @@ export function statesOf(poses: FighterPose[], lead: FighterPose[] = [], tail: F
     if (to <= from) return []
     const start = from + lead.length - s.from
     return [{ ...s, from, to, counts: s.counts.slice(start, start + to - from), ...(s.invul && { invul: clip(s.invul) }), ...(s.charging && { charging: clip(s.charging) }) }]
+  })
+}
+
+/** Marks the hits that put `theirs` in hitstun. Being in hitlag too tells them from a projectile landing meanwhile. */
+export function withConnections(mine: FrameState[], theirs: FrameState[], poses: FighterPose[]): FrameState[] {
+  const starts = theirs.filter((t) => t.kind === 'hitstun' && t.counts[0] === 0).map((t) => t.from)
+  return mine.map((s) => {
+    const connected = (s.hits ?? []).flatMap(([first, last]): Range[] => {
+      const frames = s.counts.flatMap((n, i) => (n >= first && n <= last ? [s.from + i] : []))
+      const at = frames.find((f) => starts.includes(f) && poses[f].lag)
+      return at === undefined ? [] : [[at, frames[frames.length - 1] + 1]]
+    })
+    return connected.length ? { ...s, connected } : s
   })
 }

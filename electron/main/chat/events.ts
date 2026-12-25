@@ -157,7 +157,7 @@ export function lookAt(scene: Scene, from: number, to: number): string {
 /** Close enough together to be one punish. */
 const isSoon = (a: ClipEvent | undefined, b: ClipEvent) => a !== undefined && b.frame - a.frame < 90
 
-/** Questions this clip can answer, the most useful first. */
+/** The one that always fits, then questions about what happened in this clip, the most useful first. */
 export function startersFor(scene: Scene): string[] {
   const out: string[] = []
   const events = eventsOf(scene)
@@ -171,5 +171,6 @@ export function startersFor(scene: Scene): string[] {
   const got = events.find((e) => e.who === 'Them' && / hits on /.test(e.what))
   if (got) out.push(`How'd they get that ${nameOf(got)}?`)
   if (hits.length && out.length < 2) out.push('When could they first act?')
-  return out.slice(0, 2)
+  const you = ckindName(scene.hmn)
+  return [`What should ${scene.hmn === scene.cpu ? `my ${you}` : you} have done?`, ...out.slice(0, 2)]
 }

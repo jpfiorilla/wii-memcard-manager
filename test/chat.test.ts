@@ -62,7 +62,8 @@ describe('what happened in a clip', () => {
   })
 
   it('starts with questions the clip can answer', () => {
-    expect(startersFor(scene)).toEqual(["How'd they shield my upAir?", 'Was upAir into upTilt ever true?'])
+    expect(startersFor(scene)).toEqual(['What should Marth have done?', "How'd they shield my upAir?", 'Was upAir into upTilt ever true?'])
+    expect(startersFor({ ...scene, cpu: scene.hmn })[0]).toBe('What should my Marth have done?')
   })
 })
 

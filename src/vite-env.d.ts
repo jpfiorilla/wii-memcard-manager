@@ -294,8 +294,8 @@ export type ChatTurn = {
   wrong?: string
 }
 export type ChatNote = { id: string; text: string; date: string; clips: string[] }
-export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; level: ChatLevel }
-export type ChatSettings = { level: ChatLevel; appCanChange: boolean; appCanUseNotes: boolean }
+export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; level: ChatLevel; settings: ChatSettings }
+export type ChatSettings = { level: ChatLevel; answersIn: "app" | "here"; hasApp: boolean; appCanChange: boolean; appCanUseNotes: boolean }
 type Outcome = { ok: true } | { ok: false; error: string }
 export type ChatApi = {
   get: (gciPath: string) => Promise<ChatState>
@@ -303,6 +303,12 @@ export type ChatApi = {
   ask: (gciPath: string, question: string, frame: number) => Promise<{ ok: true; turns: ChatTurn[] } | { ok: false; error: string }>
   stop: () => Promise<void>
   onLooked: (callback: (what: string) => void) => () => void
+  /** Opens the question in the Claude app, for you to send. */
+  askInApp: (gciPath: string, question: string, frame: number) => Promise<Outcome>
+  /** An AI app connected for the first time. */
+  onConnected: (callback: () => void) => () => void
+  /** An AI app wants a moment in the player. `from` counts from 0, and `to` is the frame after the last. */
+  onShow: (callback: (where: { path: string; from: number; to: number }) => void) => () => void
   setKey: (key: string) => Promise<Outcome>
   removeKey: () => Promise<void>
   openKeysPage: () => Promise<void>

@@ -70,6 +70,17 @@ contextBridge.exposeInMainWorld('chat', {
     ipcRenderer.on('chat:looked', listener)
     return () => ipcRenderer.removeListener('chat:looked', listener)
   },
+  askInApp: (gciPath: string, question: string, frame: number) => ipcRenderer.invoke('chat:askInApp', gciPath, question, frame),
+  onConnected: (callback: () => void) => {
+    const listener = () => callback()
+    ipcRenderer.on('chat:connected', listener)
+    return () => ipcRenderer.removeListener('chat:connected', listener)
+  },
+  onShow: (callback: (where: unknown) => void) => {
+    const listener = (_e: unknown, where: unknown) => callback(where)
+    ipcRenderer.on('chat:show', listener)
+    return () => ipcRenderer.removeListener('chat:show', listener)
+  },
   setKey: (key: string) => ipcRenderer.invoke('chat:setKey', key),
   removeKey: () => ipcRenderer.invoke('chat:removeKey'),
   openKeysPage: () => ipcRenderer.invoke('chat:openKeysPage'),

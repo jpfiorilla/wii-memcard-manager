@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Box } from "@mui/material";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { useChat } from "@/components/chat/useChat";
@@ -53,6 +53,16 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const chat = useChat(selected, tab === "chat");
   const goTo = sent && sent.path === selected?.path ? sent.part : null;
   const leave = useCallback(() => setSent(null), []);
+  // The Claude app wants to show something.
+  useEffect(
+    () =>
+      window.chat.onShow(({ path, from, to }) => {
+        setPicked(only(path));
+        setHovered(null);
+        setSent({ path, part: { from, to } });
+      }),
+    [],
+  );
   const openTab = (next: SideTab) => {
     setTab(next);
     setHovered(null);

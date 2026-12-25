@@ -29,6 +29,10 @@ const writeJson = (file: string, data: unknown) => write(file, JSON.stringify(da
 
 export type ChatSettings = {
   level: Level
+  /** Where questions from the Chat tab go: the Claude app, or here with an API key. */
+  answersIn: 'app' | 'here'
+  /** Whether an AI app has ever connected. */
+  hasApp: boolean
   /** Whether an AI app may rename, delete and rearrange scenarios, or only look. */
   appCanChange: boolean
   /** Whether an AI app may read and add notes. */
@@ -40,6 +44,8 @@ export async function readSettings(): Promise<ChatSettings> {
   const s = await read<Partial<ChatSettings>>(settingsFile(), {})
   return {
     level: LEVELS.includes(s.level as Level) ? (s.level as Level) : 'clip',
+    answersIn: s.answersIn ?? ((await hasKey()) ? 'here' : 'app'),
+    hasApp: s.hasApp === true,
     appCanChange: s.appCanChange === true,
     appCanUseNotes: s.appCanUseNotes === true,
   }
@@ -47,6 +53,13 @@ export async function readSettings(): Promise<ChatSettings> {
 export async function saveSettings(change: Partial<ChatSettings>): Promise<ChatSettings> {
   await writeJson(settingsFile(), { ...(await readSettings()), ...change })
   return readSettings()
+}
+
+/** True the first time. */
+export async function sawApp(): Promise<boolean> {
+  if ((await readSettings()).hasApp) return false
+  await saveSettings({ hasApp: true })
+  return true
 }
 
 export const hasKey = () => fs.access(keyFile()).then(() => true, () => false)

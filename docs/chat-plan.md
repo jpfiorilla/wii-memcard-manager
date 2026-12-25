@@ -146,9 +146,14 @@ grades to match your ratings, and we check it against you now and then.
 
 ## Whose Claude
 
+Picked in the menu under the box.
+
 | | How | Cost | Catch |
 |---|---|---|---|
-| **Claude app** | #24 already connects it. Add the clip tools | Your plan | Not in our window, so frames can't be clicked |
-| **Chat tab** | An API key from the Claude Console, kept in the Mac's keychain | My guess is around 10 cents a question on Opus, half that on Sonnet | Paid apart from your plan |
+| **The Claude app** (to start with) | Connect it once. A question typed in Chat opens there with the clip's id, and you press send. It looks at the clip through `electron/mcp`, and can take the player to a frame | Your plan | The conversation is in another window |
+| **Here** | An API key from the Claude Console, kept in the keychain | About 5 to 10 cents a question | Paid apart from your plan. Max, Ultra and Team plans come with some API credit each month |
 
-Anthropic doesn't let other apps sign in with a Claude plan, so the tab needs a key.
+Anthropic doesn't let other apps sign in with a Claude plan, so answering here needs a key.
+
+The Claude app gets its tools from the running app, so updating Wii Memcard Manager doesn't mean connecting it again.
+Versions connected before 1.11.0 need it once more.

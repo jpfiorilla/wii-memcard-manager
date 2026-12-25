@@ -76,10 +76,10 @@ the same kind scenarios are already made of. Then something has to play them.
 
 - **The clip from any frame.** The scenario maker builds a savestate and both players' inputs from a replay, for a stretch
   that starts where we choose, as long as it's a frame it can start on.
-- **Two of you.** TM:CE has 6 recording slots for each player and can play yours back. One could hold what you did, and one
-  what Claude said.
-- **A Sheik who reacts.** Your TM:CE fork has CPU Takes Over After Hit. They replay their inputs until you hit them, then
-  play like a CPU.
+- **Two of you.** TM:CE has 6 recording slots for each player, plays yours back, and lets you pick which one. One could
+  hold what you did, and one what Claude said.
+- **A Sheik who reacts.** Your TM:CE fork has CPU Takes Over After Hit. Set to 1, they replay their inputs until
+  your first hit, then DI, tech and recover like a CPU. It has to be set, since the default waits for the inputs to run out.
 - **The picture.** Outlines, hitbox positions and frame data for every move are already in the app.
 
 **How we'd know the math is right:** play your own inputs through it, on the clips you already have, and compare with where
@@ -102,7 +102,7 @@ If the math doesn't hold up in 1, TM:CE still works, because real Melee does it 
 ## To decide
 
 1. **What do you press?** I like "Alternate universe" under the answer, only when the advice is something it can play.
-2. **Does it need a TM:CE change?** Two of your slots could mean it picks one at random, so you might want a quick way to
-   choose "what I did" or "the other line". That would be in your fork.
+2. **Is picking a slot in the TM:CE menu quick enough?** That already works. A button to flip between what you did and the
+   other line would be a change in your fork.
 
 Goes with "Claude points at things" (#54), and replaces the standing ghost in story 6 there.

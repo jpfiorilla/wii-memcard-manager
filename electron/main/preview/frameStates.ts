@@ -149,6 +149,9 @@ const SHIELDSTUN_LENGTH = 20
 const isIn = (action: number, [first, last]: [number, number]) => action >= first && action <= last
 const gameName = (p: FighterPose) => actions[p.action] || characters[p.ckind]?.specials[p.action] || ''
 
+/** Includes the extra jumps Puff and Kirby have. */
+export const isDoubleJump = (p: FighterPose) => gameName(p).startsWith('JumpAerial')
+
 function nameOf(p: FighterPose): string {
   const name = NAMES.find(([pattern]) => pattern.test(gameName(p)))?.[1] ?? (p.action < COMMON ? 'Item' : 'Special')
   if (p.ckind !== FOX && p.ckind !== FALCO) return name

@@ -60,6 +60,26 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
     <svg width={width} height={height} viewBox={camera} style={{ display: "block" }} aria-hidden>
       <g transform="scale(1 -1)">
         {stage && <Stage stage={stage} />}
+        {frame.rings?.map(({ x, y, age }, i) => {
+          // Bold on the frame they jump. After that only a faint trace, so it can't be mistaken for that frame.
+          const isJump = age === 0;
+          const width = isJump ? 6 : 7 + age * 0.5;
+          return (
+            <ellipse
+              key={i}
+              data-testid="jump-ring"
+              cx={x}
+              cy={y}
+              rx={width}
+              ry={width * 0.28}
+              fill="#fff"
+              fillOpacity={isJump ? 0.35 : 0}
+              stroke="#fff"
+              strokeWidth={isJump ? 1.4 : 0.4}
+              opacity={isJump ? 1 : 0.4 - age * 0.05}
+            />
+          );
+        })}
         {frame.sprites.map((s, i) => {
           const color = s.you ? YOU : THEM;
           return (

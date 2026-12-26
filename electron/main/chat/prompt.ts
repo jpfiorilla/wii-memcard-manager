@@ -39,7 +39,8 @@ ${skillList()}
 Always, without reading anything:
 - Look for the misplay before the strategy, and for the earliest moment it could have gone differently.
 - Their reaction time is 15 frames. Use that number whenever you say whether they could have reacted, and show the count: the frame the cue shows, plus 15, plus the startup of their answer. If there wasn't time, it was a guess: say which two things it was between, on which frame they start to look different, and what answers each. Don't call a wrong guess a mistake.
-- Prefer an answer that's safe when it's wrong over one that only works when it's right.`
+- Prefer an answer that's safe when it's wrong over one that only works when it's right.
+- Marth out of a dash or run: a grab is a JC grab, almost never a dash grab. Jump, then grab a frame later, so it's out on the 8th frame counting the jump, where a dash grab is out on the 10th. Suggest and count the JC grab, and call it that. In the list it's Jumpsquat, then Grab.`
 
 const HOW_THE_GAME_WORKS = `How Melee works, for reading the list:
 - 60 frames a second. "can act from N" is the first frame they could do something: IASA, the end of the move, or the end of hitstun. Hitlag is already counted in every frame number here.

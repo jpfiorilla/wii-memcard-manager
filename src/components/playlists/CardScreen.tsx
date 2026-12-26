@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Box } from "@mui/material";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { useChat } from "@/components/chat/useChat";
-import type { Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
@@ -11,6 +10,7 @@ import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
 import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
 import { useExportVideo } from "@/hooks/useExportVideo";
 import { useHotkeys } from "@/hotkeys";
+import { keepState, lastState, type LastState, type Sent } from "@/lastState";
 import type { CardRecording } from "@/vite-env";
 import { useClips } from "@/hooks/useClips";
 import { NoClips } from "./NoClips";
@@ -34,10 +34,10 @@ type CardScreenProps = {
 
 /** One scenario or clip playing big beside the list it's from. */
 export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetInPlaylist, onNewPlaylist, onSetOpponentTag }: CardScreenProps) {
-  const [tab, setTab] = useState<SideTab>("scenarios");
+  const [tab, setTab] = useState<SideTab>(lastState?.tab ?? "scenarios");
   /** Which list the player is on. Chat is about whichever was open before it. */
-  const [source, setSource] = useState<Source>("scenarios");
-  const [pickedIn, setPickedIn] = useState({ scenarios: NOTHING, clips: NOTHING });
+  const [source, setSource] = useState<Source>(lastState?.source ?? "scenarios");
+  const [pickedIn, setPickedIn] = useState(lastState?.picked ?? { scenarios: NOTHING, clips: NOTHING });
   const setPicked = (next: Selection | ((now: Selection) => Selection), list = source) =>
     setPickedIn((now) => ({ ...now, [list]: typeof next === "function" ? next(now[list]) : next }));
   const [hovered, setHovered] = useState<string | null>(null);
@@ -45,19 +45,23 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const [asking, setAsking] = useState<CardRecording[] | null>(null);
   const [cardView, setCardView] = useCardView();
   /** Where an answer sent the player, until they go somewhere else. */
-  const [sent, setSent] = useState<{ path: string; part: Part; mark?: Mark } | null>(null);
-  const frameRef = useRef(0);
+  const [sent, setSent] = useState<Sent | null>(lastState?.sent ?? null);
+  const frameRef = useRef(lastState?.player?.frame ?? 0);
+  const heldRef = useRef(lastState?.player?.isHeld ?? false);
+  /** How the player was last time, until something else is in it. */
+  const [resume, setResume] = useState(lastState?.player ?? null);
   /** Picked on the timeline of the one in the player. */
-  const [part, setPart] = useState<Part | null>(null);
+  const [part, setPart] = useState(lastState?.player?.part ?? null);
   const exportVideo = useExportVideo();
   const mine = useClips();
   // Without any clips the scenario stays in the player.
-  const isClips = source === "clips" && mine.clips.length + (mine.undoName ? 1 : 0) > 0;
+  const isClips = source === "clips" && (!mine.isLoaded || mine.clips.length > 0 || mine.undoName !== null);
   const card = isClips ? mine.clips : view.card;
   const paths = card.map((r) => r.path);
   const selection = onCard(pickedIn[isClips ? "clips" : "scenarios"], paths);
   const at = Math.max(0, paths.indexOf(selection.lead ?? ""));
   const selected = card[at] ?? null;
+  if (resume && selected && selected.path !== resume.path) setResume(null);
   const chosen = card.filter((r) => r === selected || selection.others.includes(r.path));
   // The list can change under the pointer: a new playlist, or one deleted on the Wii.
   const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
@@ -68,6 +72,22 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const mark = (isThere && sent.mark) || null;
   const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
   const leave = useCallback(() => setSent(null), []);
+  const stateNow = (): LastState => {
+    // Nothing to say about a clip that isn't there yet.
+    if (isClips && !mine.isLoaded && lastState) return lastState;
+    return {
+      picked: { ...pickedIn, [isClips ? "clips" : "scenarios"]: selection },
+      source,
+      tab,
+      sent,
+      player: selected && { path: selected.path, frame: frameRef.current, isHeld: heldRef.current, part },
+    };
+  };
+  const stateRef = useRef(stateNow);
+  useEffect(() => {
+    stateRef.current = stateNow;
+  });
+  useEffect(() => keepState(() => stateRef.current()), []);
   // The Claude app wants to show something.
   useEffect(
     () =>
@@ -134,7 +154,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo, mark, onLeave: leave, frameRef, onPart: setPart }}
+        link={{ goTo, mark, onLeave: leave, frameRef, heldRef, resume, onPart: setPart }}
         undoName={isClips ? mine.undoName : undoName}
         isClip={isClips}
         onRename={(name) => void rename(name)}
@@ -144,7 +164,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onUndo={() => void undo()}
       />
       <SidePanel tab={tab} onTab={openTab} view={view} source={source} clipCount={mine.clips.length} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
-        {tab === "clips" && !mine.clips.length ? (
+        {tab === "clips" && mine.isLoaded && !mine.clips.length ? (
           <NoClips />
         ) : tab !== "chat" ? (
           <CardList

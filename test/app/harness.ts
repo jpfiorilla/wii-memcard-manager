@@ -21,10 +21,17 @@ export type App = {
   answerFolder: (folder: string) => Promise<void>
   errors: string[]
   close: () => Promise<void>
+  /** Quits the way they would, and opens it again. */
+  reopen: () => Promise<App>
 }
 
 /** Starts the built app in its own empty home, with `count` scenarios in its folder. */
 export async function startApp({ count = 25, settings = {} }: { count?: number; settings?: object } = {}): Promise<App> {
+  const dir = makeHome(count, settings)
+  return launch(dir, count)
+}
+
+function makeHome(count: number, settings: object): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmm-app-'))
   const scenarios = path.join(dir, 'scenarios')
   const userData = path.join(dir, 'user-data')
@@ -43,6 +50,11 @@ export async function startApp({ count = 25, settings = {} }: { count?: number; 
     JSON.stringify({ gciFolder: scenarios, stagingDir: path.join(dir, 'staging'), wiiSyncEnabled: false, autoCopyToSd: false, ...settings }),
   )
 
+  return dir
+}
+
+async function launch(dir: string, count: number): Promise<App> {
+  const userData = path.join(dir, 'user-data')
   const electron = await _electron.launch({
     args: [ROOT, `--user-data-dir=${userData}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     env: { ...(process.env as Record<string, string>), NODE_ENV: 'production', HOME: path.join(dir, 'home') },
@@ -61,13 +73,23 @@ export async function startApp({ count = 25, settings = {} }: { count?: number; 
     errors,
     pageScrolls: () => page.evaluate(() => document.scrollingElement!.scrollHeight > document.scrollingElement!.clientHeight),
     resize: async (width, height) => {
-      await electron.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height])
+      await electron.evaluate(({ BrowserWindow }, [w, h]) => {
+        const win = BrowserWindow.getAllWindows()[0]
+        win.unmaximize()
+        win.setContentSize(w, h)
+      }, [width, height])
       await page.waitForFunction((w) => innerWidth === w, width)
     },
     answerFolder: (folder) =>
       electron.evaluate(({ dialog }, f) => {
         dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [f] })) as typeof dialog.showOpenDialog
       }, folder),
+    reopen: async () => {
+      const gone = new Promise((resolve) => electron.process().once('exit', resolve))
+      await electron.evaluate(({ app }) => app.quit()).catch(() => {})
+      await gone
+      return launch(dir, count)
+    },
     close: async () => {
       const gone = new Promise((resolve) => electron.process().once('exit', resolve))
       await electron.evaluate(({ app }) => app.exit(0)).catch(() => {})

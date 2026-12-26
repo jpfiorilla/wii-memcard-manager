@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aheadAt, hitstunLeft, launchesOf, reachOf, smokeAt } from '../src/components/preview/hitstun'
+import { aheadAt, hitstunLeft, launchesOf, reachOf } from '../src/components/preview/hitstun'
 import type { FrameState, Scene } from '../src/vite-env'
 
 const PEACH = 12
@@ -36,14 +36,6 @@ describe('how much is left', () => {
     expect(hitstunLeft(stun, stun.to - 1)).toBeCloseTo(1 / 40)
   })
   it('is nothing when they are doing something else', () => expect(hitstunLeft(clip().states![1][1], 60)).toBe(0))
-})
-
-it('only hits that send someone leave smoke, and it goes away', () => {
-  const sent = clip()
-  expect(smokeAt(sent, START)).toEqual([])
-  expect(smokeAt(sent, START + 20).length).toBe(10)
-  expect(smokeAt(sent, 94)).toEqual([])
-  expect(launchesOf(clip({ length: 20 }))).toEqual([])
 })
 
 describe('where they go from here', () => {

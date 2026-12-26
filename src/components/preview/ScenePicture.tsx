@@ -4,7 +4,6 @@ import { PINK } from "@/theme/tokens";
 import { HITBOX, HITSTUN, THEM } from "./colors";
 import { isWithin, stateAt } from "./frameCount";
 import { hitstunLeft, reachOf } from "./hitstun";
-import { Smoke } from "./HitstunMarks";
 import { STAGES, type StageShape } from "./stages";
 
 const YOU = PINK;
@@ -102,7 +101,6 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
           const width = 14 + 10 * (1 - (1 - done) ** 2);
           return <ellipse key={i} data-testid="jump-ring" cx={x} cy={y} rx={width} ry={width * RING_TILT} fill="none" stroke="#fff" strokeWidth={2 * (1 - done) + 0.3} opacity={0.85 * (1 - done)} />;
         })}
-        <Smoke scene={scene} at={at} />
         {behind}
         {frame.sprites.map((s, i) => {
           if (s.isGone) return null;

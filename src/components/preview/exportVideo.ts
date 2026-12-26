@@ -10,7 +10,7 @@ import { Controller } from "./Controller";
 import { THEM } from "./colors";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
-import { PLUS_SIZE, plusTags } from "./plusMinus";
+import { PLUS_SIZE, plusTag } from "./plusMinus";
 import { USUAL_WIDTH } from "./StageMarks";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
@@ -76,22 +76,22 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
 /** In the canvas's own font, which a picture made of SVG doesn't have. */
 const plusFont = (size: number) => `700 ${size}px "DM Sans", system-ui, sans-serif`;
 
-function drawPlusMinus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camera: string) {
+function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camera: string) {
   const [left, top, width] = camera.split(" ").map(Number);
   const zoom = WIDTH / width;
   const scale = Math.max(1, width / USUAL_WIDTH);
+  const plus = plusTag(scene, at, camera, scale);
+  if (!plus) return;
   ctx.font = plusFont(PLUS_SIZE * scale * zoom);
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.lineJoin = "round";
   ctx.lineWidth = 1.8 * scale * zoom;
   ctx.strokeStyle = "#0b0716";
-  for (const { text, who, x, y } of plusTags(scene, at, camera, scale)) {
-    const spot = [(x - left) * zoom, (-y - top) * zoom] as const;
-    ctx.strokeText(text, ...spot);
-    ctx.fillStyle = who === "you" ? PINK_TEXT : THEM;
-    ctx.fillText(text, ...spot);
-  }
+  ctx.fillStyle = plus.who === "you" ? PINK_TEXT : THEM;
+  const spot = [(plus.x - left) * zoom, (-plus.y - top) * zoom] as const;
+  ctx.strokeText(plus.text, ...spot);
+  ctx.fillText(plus.text, ...spot);
 }
 
 type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; part?: Part | null };
@@ -139,7 +139,7 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
-      drawPlusMinus(ctx, scene, at, cameras[at]);
+      drawPlus(ctx, scene, at, cameras[at]);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {
         const y = HEIGHT - ABOVE_PERCENTS - (frameDataHeight && frameDataHeight + GAP) - CONTROLLER.height;

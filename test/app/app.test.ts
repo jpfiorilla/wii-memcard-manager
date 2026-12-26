@@ -118,6 +118,8 @@ it('alts only show with a main, and are optional', async () => {
   await main.click()
   await app.page.getByRole('option', { name: 'None' }).click()
   await alts.waitFor({ state: 'detached' })
+  // Hotkeys do nothing until the menu is all the way closed.
+  await app.page.getByRole('listbox').waitFor({ state: 'detached' })
   expect(await settings()).toMatchObject({ mainCharacter: null, mainCostume: null })
 })
 

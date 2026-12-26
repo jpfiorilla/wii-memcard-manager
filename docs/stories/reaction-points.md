@@ -1,6 +1,6 @@
 # Reaction points
 
-**Status:** designs, waiting for a pick. Not built.
+**Status:** parked. It only fits when they really have two options, which may be too narrow. [Plus/minus](plus-minus.md) comes first.
 
 A lot of Melee is getting your hands ready for one of two things. A reaction point is the moment that tells you which: the frame they land, the
 frame they leave the ledge, the frame the shield drops. The app should show that frame, the two options, and what you press for each.

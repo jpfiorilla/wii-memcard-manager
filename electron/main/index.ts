@@ -10,6 +10,7 @@ import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
+import { registerClipsIpc } from './clips'
 import { registerExportIpc } from './preview/exportIpc'
 import { registerActivityIpc } from './activityIpc'
 import { registerAssistantIpc, startAssistant } from './assistant'
@@ -133,6 +134,7 @@ registerActivityIpc()
 registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
+registerClipsIpc()
 registerAssistantIpc()
 registerChatIpc()
 registerUpdatesIpc()

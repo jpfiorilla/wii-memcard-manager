@@ -11,6 +11,8 @@ import { decodeTmceExportHeader } from '../gcmemcard/tmceExportHeader'
 import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
 import { readLedger } from '../clipper/ledger'
+import { clipIdOf } from '../clips/ids'
+import { readClipMotion } from '../clips/store'
 import { ArtStore } from './art'
 import { readInputs } from './inputs'
 import { motionFromFrames, readReplayFrames, type Motion } from './motion'
@@ -84,7 +86,15 @@ async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promis
   return kept
 }
 
+/** A clip has everything with it already. */
+async function sceneOfClip(id: string, still: boolean): Promise<PreviewResult> {
+  const { base, motion, inputs } = await readClipMotion(id)
+  return { ok: true, scene: still ? await buildScene(base, motion.frames.slice(0, 1), artStore()) : await buildScene(base, motion.frames, artStore(), inputs, motion.around) }
+}
+
 async function sceneOf(gciPath: string, still: boolean): Promise<PreviewResult> {
+  const clip = clipIdOf(gciPath)
+  if (clip) return sceneOfClip(clip, still)
   const { gciFolder } = await readUserSettings()
   const resolved = path.resolve(gciPath)
   if (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci') {

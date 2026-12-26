@@ -81,6 +81,16 @@ describe('statesOf', () => {
     expect(statesOf(held)[0]).toMatchObject({ charging: [[3, 5]], counts: [1, 2, 3, 3, 3, 4] })
   })
 
+  it('only calls it a waveland after an airdodge into the ground', () => {
+    const [AIRDODGE, HELPLESS, LANDING, UP_B] = [236, 35, 43, 368]
+    const land = (...before: number[]) => statesOf([...before.flatMap((action) => run(action, 1, 5)), ...run(LANDING, 0, 4, 3)]).at(-1)?.name
+    expect(land(AIRDODGE)).toBe('Waveland')
+    expect(land(AIRDODGE, HELPLESS)).toBe('Airdodge land')
+    expect(land(UP_B)).toBe('upB land')
+    expect(land(UP_B, HELPLESS)).toBe('upB land')
+    expect(land()).toBe('Landing lag')
+  })
+
   it('knows how far in it already was when the scenario starts', () => {
     const landing = run(LANDING_UP_AIR, 0, 15, 2)
     const [s] = statesOf(landing.slice(6, 10), landing.slice(0, 6), landing.slice(10))

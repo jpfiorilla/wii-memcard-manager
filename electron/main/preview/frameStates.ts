@@ -276,12 +276,15 @@ function rangesWhere(run: FighterPose[], is: (p: FighterPose, i: number) => bool
   return out
 }
 
-/** The game lands every airdodge and everything that leaves you helpless the same way. It's only a waveland when they airdodged into the ground. */
+/**
+ * The game lands airdodges and everything that leaves you helpless the same way. A good wavedash is in the ground on the
+ * frame of the airdodge, so it comes right after a jump and there's no airdodge to see.
+ */
 function landingName(before: FrameState[]): string {
   const last = before[before.length - 1]
-  if (last?.name === 'Airdodge') return 'Waveland'
   const from = last?.name === 'Helpless' ? before[before.length - 2] : last
-  return from && (from.name === 'Airdodge' || /B$/.test(from.name)) ? `${from.name} land` : 'Landing lag'
+  if (!from) return 'Landing lag'
+  return last.name === 'Helpless' || /B$/.test(from.name) ? `${from.name} land` : 'Waveland'
 }
 
 /** `lead` and `tail` are the frames around the scenario that its first and last states also cover. */

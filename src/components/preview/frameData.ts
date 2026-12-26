@@ -20,7 +20,7 @@ const COVER = "#0d0221";
 
 export const STRIP = { width: 216, height: 48 };
 export const LANES_HEIGHT = 66;
-const PAD = 12;
+export const PAD = 12;
 const CORNER = 10;
 const font = (weight: number, size: number) => `${weight} ${size}px "DM Sans", system-ui, sans-serif`;
 export const FRAME_DATA_FONTS = [font(600, 14), font(700, 14), font(500, 12)];

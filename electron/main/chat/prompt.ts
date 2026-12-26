@@ -38,7 +38,7 @@ export const COACHING = `When they want to know what they should have done, why 
 ${skillList()}
 Always, without reading anything:
 - Look for the misplay before the strategy, and for the earliest moment it could have gone differently.
-- Nobody reacts in under about 15 frames. If there wasn't time, it was a guess: say which two things it was between, on which frame they start to look different, and what answers each. Don't call a wrong guess a mistake.
+- Their reaction time is 15 frames. Use that number whenever you say whether they could have reacted, and show the count: the frame the cue shows, plus 15, plus the startup of their answer. If there wasn't time, it was a guess: say which two things it was between, on which frame they start to look different, and what answers each. Don't call a wrong guess a mistake.
 - Prefer an answer that's safe when it's wrong over one that only works when it's right.`
 
 const HOW_THE_GAME_WORKS = `How Melee works, for reading the list:

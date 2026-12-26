@@ -83,7 +83,7 @@ async function ask(gciPath: string, question: string, frame: number, onLook: (wh
     const found = await during('Asking Claude', async () =>
       ask({ scene, name: recording.name, level, notes, earlier: await store.readTurns(recording.id), question, frame, reach, signal: mine.signal, onLook }),
     )
-    const turn: Turn = { id: crypto.randomUUID(), question, ...found }
+    const turn: Turn = { id: crypto.randomUUID(), question, frame, ...found }
     const turns = [...(await store.readTurns(recording.id)), turn]
     await store.saveTurns(recording.id, turns)
     track('flow', `Chat: answered on ${answers === 'plan' ? 'the plan' : 'a key'}`, level)

@@ -95,6 +95,14 @@ describe('checking an answer', () => {
     expect(pieces('You [never got close](gap up 61) on [61].')).toEqual(['You ', { words: 'never got close', mark: { does: 'gap', way: 'up', at: 60 } }, ' on ', { from: 60, to: 61 }, '.'])
     expect(pieces('[Up here](height you 61), [there](the moon).')).toEqual(['Up here', ', ', 'there', '.'])
   })
+  it('always points somewhere when it says here', () => {
+    const pieces = (text: string, here?: number) => piecesOf(text, 215, () => true, here)
+    const mark = { does: 'at', who: 'both', at: 89 }
+    expect(pieces("You leave here, and here's why: where, there. Here!", 89)).toEqual(['You leave ', { words: 'here', mark }, ", and here's why: where, there. ", { words: 'Here', mark }, '!'])
+    expect(pieces('You leave [here](at you 61).', 89)).toEqual(['You leave ', { words: 'here', mark: { does: 'at', who: 'you', at: 60 } }, '.'])
+    expect(pieces('You leave here.')).toEqual(['You leave here.'])
+    expect(piecesOf('You leave here.', 215, () => false, 89).join('')).toBe('You leave here.')
+  })
   it('turns bracketed frames into places in the clip', () => {
     expect(piecesOf('Go to [113], or [90-109]. Not [900].', 215)).toEqual(['Go to ', { from: 112, to: 113 }, ', or ', { from: 89, to: 109 }, '. Not ', '900', '.'])
   })

@@ -3,12 +3,12 @@ import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider
 import { NumberField } from "@/components/controls/NumberField";
 import { SettingRow } from "@/components/controls/SettingRow";
 import type { PipelineSettingsState } from "@/types/memcard";
-import { EXPORTS_WHAT_YOU_SEE, useSavedToggle } from "@/components/preview/useSavedToggle";
 import { MainPicker } from "./MainPicker";
 import { VersionRow } from "./VersionRow";
 import { WiiSyncSection } from "./WiiSyncSection";
 import { AiAppSettings } from "./AiAppSettings";
 import { AutoImprooverSettings } from "./AutoImprooverSettings";
+import { Mp4ExportSettings } from "./Mp4ExportSettings";
 
 type PipelineSettingsDialogProps = {
   open: boolean;
@@ -27,7 +27,6 @@ export function PipelineSettingsDialog({
   recordingsFolder,
 }: PipelineSettingsDialogProps) {
   const [capDraft, setCapDraft] = useState(String(pipeline.maxReplaysPerCard));
-  const [exportsWhatYouSee, toggleExportsWhatYouSee] = useSavedToggle(EXPORTS_WHAT_YOU_SEE);
   useEffect(() => setCapDraft(String(pipeline.maxReplaysPerCard)), [pipeline.maxReplaysPerCard]);
 
   const commitCap = () => {
@@ -53,12 +52,8 @@ export function PipelineSettingsDialog({
           >
             <Switch checked={pipeline.autoOrganizeGcis} onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })} />
           </SettingRow>
-          <SettingRow
-            label="Export what you see"
-            about="MP4s include hitboxes, controller inputs and frame data when you have them on. With this off, they only show the characters and percents."
-          >
-            <Switch checked={exportsWhatYouSee} onChange={toggleExportsWhatYouSee} />
-          </SettingRow>
+          <Divider sx={{ my: "4px" }} />
+          <Mp4ExportSettings />
           <Divider sx={{ my: "4px" }} />
           <AutoImprooverSettings />
           <Divider sx={{ my: "4px" }} />

@@ -7,7 +7,6 @@ import type { CardRecording } from "@/vite-env";
 import { FOCUS_BLUE, RADIUS, PINK, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
 import type { ClickKeys } from "./selection";
 import type { CardView } from "./useCardView";
-import type { PlaylistView } from "./types";
 
 /** Keeps a passing pointer from setting off every still it crosses. */
 const HOVER_DELAY_MS = 120;
@@ -22,7 +21,7 @@ const Check = ({ size }: { size: number }) => (
 );
 
 type CardListProps = {
-  view: PlaylistView;
+  card: CardRecording[];
   cardView: CardView;
   /** The one in the player. */
   selected: CardRecording | null;
@@ -37,8 +36,8 @@ type CardListProps = {
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
 };
 
-/** What's on the card, by name or by first moment. Pointing at a still plays it in place. */
-export function CardList({ view, cardView, selected, chosen, hoveredPath, onHover, onSelect, menuPaths, onMenu }: CardListProps) {
+/** Scenarios on the card, or clips, by name or by first moment. Pointing at a still plays it in place. */
+export function CardList({ card, cardView, selected, chosen, hoveredPath, onHover, onSelect, menuPaths, onMenu }: CardListProps) {
   const selectedRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isGrid = cardView === "grid";
@@ -94,7 +93,7 @@ export function CardList({ view, cardView, selected, chosen, hoveredPath, onHove
         gap: isGrid ? "4px" : 0,
       }}
     >
-      {view.card.map((r) => {
+      {card.map((r) => {
         const isSelected = r.path === selected?.path;
         const isChosen = chosen.includes(r);
         return isGrid ? (

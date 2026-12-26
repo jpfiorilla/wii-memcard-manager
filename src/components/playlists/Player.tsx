@@ -63,14 +63,15 @@ type PlayerProps = {
   onRename: (name: string) => void;
   /** How many Delete is about. */
   deletes: number;
+  isClip: boolean;
   onDelete: () => void;
   onUndo: () => void;
 };
 
-/** The picked savestate, big, with everything you do to one right under it. */
-export function Player({ recording, link, undoName, onMenu, onRename, deletes, onDelete, onUndo }: PlayerProps) {
+/** The picked scenario or clip, big, with everything you do to one right under it. */
+export function Player({ recording, link, undoName, onMenu, onRename, deletes, isClip, onDelete, onUndo }: PlayerProps) {
   return (
-    <Box component="section" aria-label="Scenario" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
+    <Box component="section" aria-label={isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
         role="group"
         onContextMenu={(e) => recording && onMenu(recording, e)}
@@ -93,7 +94,7 @@ export function Player({ recording, link, undoName, onMenu, onRename, deletes, o
             </ButtonBase>
           </Tooltip>
         )}
-        <Tip lines={[{ label: "Move to the Trash", hotkeys: ["delete"] }]}>
+        <Tip lines={[{ label: isClip ? "Delete this clip" : "Move to the Trash", hotkeys: ["delete"] }]}>
           <span>
             <ButtonBase data-track="Delete recording" data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px" }}>
               <DeleteOutlineIcon sx={{ fontSize: 20 }} />

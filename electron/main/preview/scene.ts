@@ -18,6 +18,8 @@ export type SceneSprite = {
   follower?: boolean
   /** Can't be hit. Only known from a replay. */
   invul?: true
+  /** Between losing a stock and coming back: not in the picture. */
+  isGone?: true
   /** Shield bubble: centre x, centre y, radius. */
   shield?: [number, number, number]
   hitboxes?: Hitbox[]
@@ -71,6 +73,9 @@ function rotation(anim: string, pose: FighterPose, facing: number, prev: Fighter
   if (SPACIES.has(pose.ckind) && BLASTOFF_ACTIONS.has(pose.action)) return heading - (facing < 0 ? 180 : 0)
   return 0
 }
+
+/** Every way to lose a stock is one of the first eleven states. */
+const LAST_DEAD = 10
 
 export async function buildScene(
   base: Pick<Scene, 'stage' | 'hmn' | 'cpu' | 'hmnCostume' | 'cpuCostume'>,
@@ -133,6 +138,7 @@ export async function buildScene(
       }
       if (p.follower) sprite.follower = true
       if (p.invul) sprite.invul = true
+      if (p.action <= LAST_DEAD) sprite.isGone = true
       if (SHIELD_ANIMATIONS.has(anim)) {
         const size = c.shieldSize * (((p.shield ?? FULL_SHIELD) / FULL_SHIELD) * 0.85 + 0.15)
         sprite.shield = [p.x + c.shieldOffset[0] * p.facing, p.y + c.shieldOffset[1], size]

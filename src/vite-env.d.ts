@@ -226,6 +226,8 @@ export type SceneSprite = {
   y: number
   follower?: boolean
   invul?: true
+  /** Between losing a stock and coming back: not in the picture. */
+  isGone?: true
   shield?: [number, number, number]
   hitboxes?: [x: number, y: number, radius: number][]
 }
@@ -345,11 +347,21 @@ export type UpdatesApi = {
   onChanged: (callback: (state: UpdateState) => void) => () => void
 }
 
+/** D-pad right clips (main process: electron/main/clips). A clip has `clip:` and its id where a scenario has its file. */
+export type ClipsApi = {
+  list: () => Promise<CardRecording[]>
+  rename: (path: string, name: string) => Promise<void>
+  remove: (paths: string[]) => Promise<void>
+  restore: (paths: string[]) => Promise<void>
+  onChanged: (callback: () => void) => () => void
+}
+
 declare global {
   /** From package.json, filled in by vite.config.ts. */
   const __APP_VERSION__: string
   interface Window {
     savestates: SavestatesApi
+    clips: ClipsApi
     preview: PreviewApi
     chat: ChatApi
     updates: UpdatesApi

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
-import { DpadDown } from "@/components/controls/DpadDown";
+import { DpadDown } from "@/components/controls/Dpad";
 import { NumberField } from "@/components/controls/NumberField";
 import { SettingRow } from "@/components/controls/SettingRow";
 

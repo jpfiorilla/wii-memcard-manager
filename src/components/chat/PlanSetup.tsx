@@ -15,7 +15,7 @@ export function PlanSetup({ isMissing, onCheck, onUseApp }: PlanSetupProps) {
   return (
     <Box sx={{ m: "auto 0", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
       <Typography sx={{ fontSize: SIZE.title, fontWeight: 700, lineHeight: "24px" }}>{isMissing ? "Claude Code isn't installed" : "Claude Code is signed out"}</Typography>
-      <Typography role="status" sx={{ fontSize: SIZE.body, lineHeight: "20px", color: QUIET, textWrap: "pretty" }}>
+      <Typography role="status" sx={{ fontSize: SIZE.aside, lineHeight: "23px", color: QUIET, textWrap: "pretty" }}>
         {isMissing ? "Install it from claude.com/claude-code, then check again." : "Run claude auth login in Terminal, then check again."}
       </Typography>
       <Button variant="contained" data-track="Chat: check Claude Code" disabled={isChecking} onClick={() => void check()}>

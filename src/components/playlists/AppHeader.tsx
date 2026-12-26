@@ -4,7 +4,7 @@ import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { BusySpinner } from "./BusySpinner";
 import { UpdateButton } from "./UpdateButton";
 import { Tip } from "@/components/controls/Tip";
-import { DpadDown } from "@/components/controls/DpadDown";
+import { DpadDown } from "@/components/controls/Dpad";
 import { CONTROL, FOCUS, HOVER, RADIUS, SIZE } from "@/theme/tokens";
 
 const quiet = { height: CONTROL, display: "flex", alignItems: "center", borderRadius: RADIUS.control, fontSize: SIZE.body, color: "text.secondary", "&:hover": { bgcolor: HOVER }, ...FOCUS };

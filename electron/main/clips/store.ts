@@ -1,0 +1,88 @@
+/**
+ * Clips you made with D-pad right, in <userData>/clips/: one list, and the movement of each one in a file of its own, so a
+ * clip still plays after its replay is moved. A deleted clip stays on the list, marked, so it never comes back by itself.
+ */
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { app } from 'electron'
+import type { PlayerNames } from '../clipper/whoPlayed'
+import type { Inputs } from '../preview/inputs'
+import type { Motion } from '../preview/motion'
+import type { Scene } from '../preview/scene'
+import type { Span } from './find'
+
+export type Clip = Span & {
+  id: string
+  name: string
+  replay: string
+  /** When it happened, for the order. */
+  at: number
+  opponent: number
+  opponentCostume: number
+  against?: PlayerNames
+  isDeleted?: true
+}
+export type ClipMotion = { base: Pick<Scene, 'stage' | 'hmn' | 'cpu' | 'hmnCostume' | 'cpuCostume'>; motion: Motion; inputs: Inputs }
+type Kept = {
+  clips: Clip[]
+  /** Size of each replay when it was looked through. */
+  looked: Record<string, number>
+}
+
+const dir = () => path.join(app.getPath('userData'), 'clips')
+const listFile = () => path.join(dir(), 'clips.json')
+const motionFile = (id: string) => path.join(dir(), `${id}.json`)
+
+async function write(file: string, value: unknown) {
+  await fs.mkdir(path.dirname(file), { recursive: true })
+  await fs.writeFile(`${file}.tmp`, JSON.stringify(value))
+  await fs.rename(`${file}.tmp`, file)
+}
+
+let kept: Promise<Kept> | null = null
+const load = (): Promise<Kept> =>
+  (kept ??= fs.readFile(listFile(), 'utf8').then(
+    (text): Kept => ({ clips: [], looked: {}, ...(JSON.parse(text) as Partial<Kept>) }),
+    (): Kept => ({ clips: [], looked: {} }),
+  ))
+
+let saving: Promise<unknown> = Promise.resolve()
+async function change(edit: (now: Kept) => void) {
+  const now = await load()
+  edit(now)
+  saving = saving.then(() => write(listFile(), now)).catch((e) => console.warn('[clips] could not save the list', e))
+  await saving
+}
+
+export const readClips = async () => (await load()).clips.filter((c) => !c.isDeleted).sort((a, b) => b.at - a.at)
+export const clipWith = async (id: string) => (await load()).clips.find((c) => c.id === id && !c.isDeleted)
+/** Deleted ones too. */
+export const isKnown = async (id: string) => (await load()).clips.some((c) => c.id === id)
+export const wasLookedAt = async (replay: string, size: number) => (await load()).looked[replay] === size
+export const setLookedAt = (replay: string, size: number) => change((now) => void (now.looked[replay] = size))
+
+export async function addClip(clip: Clip, motion: ClipMotion) {
+  await write(motionFile(clip.id), motion)
+  await change((now) => void now.clips.push(clip))
+}
+
+export const renameClip = (id: string, name: string) =>
+  change((now) => {
+    const clip = now.clips.find((c) => c.id === id)
+    if (clip) clip.name = name
+  })
+
+export const setDeleted = (ids: string[], isDeleted: boolean) =>
+  change((now) => {
+    for (const clip of now.clips.filter((c) => ids.includes(c.id))) {
+      if (isDeleted) clip.isDeleted = true
+      else delete clip.isDeleted
+    }
+  })
+
+/** Undo only reaches back to when the app was opened, so what was deleted before that can go. */
+export async function dropDeleted() {
+  for (const clip of (await load()).clips) if (clip.isDeleted) await fs.rm(motionFile(clip.id), { force: true })
+}
+
+export const readClipMotion = async (id: string) => JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion

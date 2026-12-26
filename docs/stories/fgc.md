@@ -1,6 +1,6 @@
 # What other fighting games know about plus and minus
 
-**Status:** stories only. Not designed or built.
+**Status:** 1 is built. 2 to 6 are designed. The rest are only stories.
 
 Melee players mostly learn frame advantage from spreadsheets. Street Fighter and Tekken players have had it on screen for years, so this is what
 they've worked out about showing it, and what of that is worth having here. The numbers themselves are in [plus-minus.md](plus-minus.md).
@@ -75,3 +75,32 @@ Tekken can do.
 
 - **Red and blue.** Blue is already them here, and red reads as an error.
 - **Street Fighter's frame meter.** The whole-clip frame data is already that.
+
+## Designs
+
+The example is `luigi YS 0.41`. Luigi nAirs your shield and you can act on 246, 13 frames before he can. upSmash out of shield hits him from there, up to
+251. You held shield to 252 and jumped.
+
+**Punishable or not**
+
+- **A. It fades** when nothing you have comes out in time and reaches. It goes from bright to faded on the first frame it's too late.
+- **B. It names it,** like `+11 upSmash`. Only when paused.
+- **C. Filled in** when there's something, plain when there isn't.
+
+**Pick:** A while it plays and B when paused. C puts a box back on the stage.
+
+**Missed punishes**
+
+- **A. A mark on the timeline.** Pink is one you missed, blue is one they missed. Click it to go there.
+- **B. Says so afterwards,** in the corner.
+- **Clips tab:** the same ones from all your games, under "Missed punishes", to put on the card like any other clip.
+
+**Pick:** A, and the Clips tab. B is one more thing to read while something else is happening.
+
+## What it needs first
+
+- **Grabs.** Trying moves got them wrong more often than right, and grab is the most common punish out of shield.
+- **Aerials out of shield.** They'd have to be tried on a jump that never happened.
+- **upB out of shield,** the usual one for Marth. Shine too, for spacies.
+
+Until then only upSmash can be checked, so a number would fade when there was really a grab. That's worse than not fading at all.

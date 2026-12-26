@@ -15,6 +15,8 @@ const LEFTOVER = "rgba(255, 255, 255, 0.35)";
 const DIM = 0.55;
 /** Solid, so the names read over any stage. */
 const LANES_BACKGROUND = "#150a2c";
+/** ON_STAGE_BACKGROUND without what's behind it. */
+const COVER = "#0d0221";
 
 export const STRIP = { width: 216, height: 48 };
 export const LANES_HEIGHT = 66;
@@ -69,6 +71,16 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   const s = stateAt(states, frame);
   if (!s) return;
   const special = colorOf(s, frame);
+  if (special === INVUL) {
+    ctx.globalAlpha = 0.2;
+    box(ctx, x, y, STRIP.width, STRIP.height, INVUL, CORNER);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = INVUL;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x + 1, y + 1, STRIP.width - 2, STRIP.height - 2, CORNER - 1);
+    ctx.stroke();
+  }
   const count = countOf(s, frame);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
@@ -119,7 +131,10 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   }
   for (const [from, to] of s.invul ?? []) {
     const first = s.counts[from - s.from];
-    bar(first - 1, s.counts[to - 1 - s.from], 7, INVUL, frame >= from && frame < to ? 1 : DIM);
+    const last = s.counts[to - 1 - s.from];
+    // Covers the line first: green over their blue is hard to tell from blue.
+    bar(first - 1, last, 9, COVER);
+    bar(first - 1, last, 9, INVUL, frame >= from && frame < to ? 1 : DIM);
   }
   if (s.iasa) box(ctx, at(end) - 1.5, y + 26, 3, 14, TEXT, 1.5);
 }
@@ -150,8 +165,10 @@ export function drawLanes(ctx: Ctx, lanes: [FrameState[], FrameState[]], frame: 
         box(ctx, left, top, Math.min(wide, at(stuckTo) - left), 24, color, 3);
         ctx.globalAlpha = 1;
       }
+      // The whole height, because whether you can hit them is the first thing to know.
+      const invul = (s.invul ?? []).map(([from, to]) => ({ x: at(from), width: Math.min(at(to), left + wide) - at(from) }));
+      for (const i of invul) box(ctx, i.x, top, i.width, 24, INVUL, 3);
       const underline = (from: number, to: number, fill: string) => box(ctx, at(from), top + 20, Math.min(at(to), left + wide) - at(from), 4, fill, 1);
-      for (const [from, to] of s.invul ?? []) underline(from, to, INVUL);
       for (const [first, last] of s.hits ?? []) {
         const on = s.counts.flatMap((n, i) => (n >= first && n <= last ? [s.from + i] : []));
         if (on.length) underline(on[0], on[on.length - 1] + 1, HITBOX);
@@ -162,9 +179,18 @@ export function drawLanes(ctx: Ctx, lanes: [FrameState[], FrameState[]], frame: 
       ctx.roundRect(left + 0.5, top + 0.5, Math.max(0, wide - 1), 23, 3);
       ctx.stroke();
       if (ctx.measureText(s.name).width + 10 > wide) continue;
-      const isMostlyInvul = (s.invul ?? []).reduce((sum, [from, to]) => sum + to - from, 0) * 2 >= s.to - s.from;
-      ctx.fillStyle = stun ?? (isMostlyInvul ? INVUL : s.kind === "open" ? QUIET : TEXT);
+      ctx.fillStyle = stun ?? (s.kind === "open" ? QUIET : TEXT);
       ctx.fillText(s.name, left + 5, top + 11);
+      if (!invul.length) continue;
+      // Again in dark where it's on green.
+      ctx.save();
+      ctx.beginPath();
+      for (const i of invul) ctx.rect(i.x, top, i.width, 24);
+      ctx.clip();
+      box(ctx, left, top, wide, 24, INVUL, 3);
+      ctx.fillStyle = COVER;
+      ctx.fillText(s.name, left + 5, top + 11);
+      ctx.restore();
     }
   });
   ctx.fillStyle = TEXT;

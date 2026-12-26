@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FrameState } from "@/vite-env";
-import { countOf, frameOf, stateAt } from "./frameCount";
+import { countOf, lineAt, stateAt, type Line } from "./frameCount";
 import { PINK } from "@/theme/tokens";
 import { useScrub, type ScrubProps } from "./useScrub";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, PAD, STRIP, drawLanes, drawStrip } from "./frameData";
@@ -33,11 +33,13 @@ type FrameStripProps = { states: FrameState[]; at: number; color: string; label:
 
 /** What one of them is doing now. Its line is a timeline of just that move, so it drags like one. */
 export function FrameStrip({ states, at, color, label, onSeek, onHold }: FrameStripProps) {
-  const [dragged, setDragged] = useState<FrameState | null>(null);
-  const follow = (e: React.PointerEvent<HTMLElement>, move: FrameState) => {
+  /** The line it was on when they pressed, even when the move changes on the way. */
+  const [dragged, setDragged] = useState<Line | null>(null);
+  const follow = (e: React.PointerEvent<HTMLElement>, frameAlong: Line) => {
     const { left, width } = e.currentTarget.getBoundingClientRect();
-    onSeek(frameOf(move, Math.max(0, Math.min(1, (e.clientX - left - PAD) / (width - PAD * 2)))));
+    onSeek(frameAlong(Math.max(0, Math.min(1, (e.clientX - left - PAD) / (width - PAD * 2)))));
   };
+  const line = lineAt(states, at);
   const s = stateAt(states, at);
   const count = s && countOf(s, at);
   return (
@@ -45,18 +47,18 @@ export function FrameStrip({ states, at, color, label, onSeek, onHold }: FrameSt
       data-testid="frame-strip"
       data-track="Scrub move"
       onPointerDown={(e) => {
-        if (e.button !== 0 || !s?.length) return;
+        if (e.button !== 0 || !line) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        setDragged(s);
+        setDragged(() => line);
         onHold(true);
-        follow(e, s);
+        follow(e, line);
       }}
       onPointerMove={(e) => dragged && follow(e, dragged)}
       onLostPointerCapture={() => {
         setDragged(null);
         onHold(false);
       }}
-      style={{ touchAction: "none", ...(s?.length && { cursor: "pointer", pointerEvents: "auto" }) }}
+      style={{ touchAction: "none", ...(line && { cursor: "pointer", pointerEvents: "auto" }) }}
     >
       <Drawing {...STRIP} label={s && count ? `${label}: ${s.name} ${count.text}${count.goal ?? ""}` : label} draw={(ctx) => drawStrip(ctx, states, at, { x: 0, y: 0 }, color)} />
     </div>

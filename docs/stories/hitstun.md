@@ -65,11 +65,11 @@ without the DI range, from before it was in.)
 **Does the arc have to be a cone?** No. This is a replay, so the rest of the way they went is known, and that's one line.
 The cone answers a different question, "what if they'd DI'd differently", and that's E. It bends, because gravity does.
 
-**Can the DI range be trusted?** Yes, with limits. Played forward from the launch, Melee's knockback and gravity land within
-0.3 units of where they really went on all 17 long launches in the test clips. It starts from where hitlag left them, so the
-SDI and ASDI they did are in it, and other SDI and ASDI aren't. It doesn't know about landing on a platform or hitting a wall.
-Gravity and fall speed for every character
-are from SmashWiki. When the way they really went doesn't match, because a platform or a wall got in the way, the range isn't shown.
+**Can the DI range be trusted?** Yes, as a guide. Played forward from the launch, it ends within 2 units of where they really
+went for most launches in the test clips, and never more than 3: past that, a platform, a wall or a ledge got in the way,
+and the range isn't shown. (Marth is about 19 units tall.) It starts from where hitlag left them, so the SDI and ASDI they did
+are in it, and other SDI and ASDI aren't. It lands them on the floor, but doesn't know about platforms and walls.
+Gravity and fall speed for every character are from SmashWiki.
 
 **Same orange everywhere.** It's the color the word "Hitstun" and hitboxes that connect already have.
 

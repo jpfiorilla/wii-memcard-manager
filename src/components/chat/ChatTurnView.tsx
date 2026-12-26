@@ -6,6 +6,8 @@ import FlagIcon from "@mui/icons-material/Flag";
 import type { ChatTurn, Scene } from "@/vite-env";
 import { CONTROL, FOCUS, HOVER, LINE, QUIET, RADIUS, RAISED, SIZE, TEXT, VOID } from "@/theme/tokens";
 import { AnswerText, type Pointer } from "./AnswerText";
+import { OfferCard } from "./OfferCard";
+import { TriesChart } from "./TriesChart";
 
 const GREEN = "#5fe39a";
 const AMBER = "#ffc145";
@@ -23,11 +25,13 @@ type ChatTurnViewProps = {
   scene: Scene | null;
   pointer: Pointer;
   onMarkWrong: (why: string | null) => void;
+  /** Null turns it down. */
+  onAnswerOffer: (text: string | null) => void;
   onNotes: () => void;
 };
 
 /** A question and its answer: what it looked at, the answer, and a flag for when it's wrong. */
-export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onNotes }: ChatTurnViewProps) {
+export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onAnswerOffer, onNotes }: ChatTurnViewProps) {
   const [why, setWhy] = useState<string | null>(null);
   const isWrong = turn.wrong !== undefined;
   const isSure = turn.unchecked.length === 0;
@@ -93,7 +97,9 @@ export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onNotes }: Cha
         <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", opacity: isWrong ? 0.55 : 1 }}>
           <AnswerText text={turn.answer} askedOn={turn.frame} scene={scene} pointer={pointer} />
         </Box>
+        {turn.tried && <TriesChart tries={turn.tried} pointer={pointer} />}
         {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.aside, lineHeight: "23px", color: AMBER }}>{turn.wrong}</Typography>}
+        {turn.offer && <OfferCard offer={turn.offer} onAnswer={onAnswerOffer} onNotes={onNotes} />}
         {turn.notes.map((n) => (
           <Tooltip key={n.id} describeChild placement="top-start" title="See your notes">
             <ButtonBase data-track="Chat: open notes from an answer" onClick={onNotes} sx={{ alignSelf: "flex-start", textAlign: "left", fontSize: SIZE.aside, lineHeight: "23px", color: QUIET, borderRadius: "4px", "&:hover": { color: TEXT }, ...FOCUS }}>

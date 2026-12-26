@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { eventsOf } from '../electron/main/chat/events'
 import { statesOf } from '../electron/main/preview/frameStates'
-import { plusMinusAt, plusOn, plusTags, signed } from '../src/components/preview/plusMinus'
+import { plusMinusAt, plusOn, plusTag, signed } from '../src/components/preview/plusMinus'
 import type { FrameState, Scene } from '../src/vite-env'
 import { exchange } from './clip'
 
@@ -64,20 +64,21 @@ describe('plus and minus', () => {
   })
 })
 
-describe('over their heads', () => {
+describe('over whoever can act first', () => {
   const camera = '-95 -80 190 115'
-  it('has one for each, in their own color', () => expect(plusTags(shielded, 6, camera, 1).map((t) => [t.who, t.text])).toEqual([['you', '−6'], ['them', '+6']]))
+  it('is one number, in their color', () => {
+    expect(plusTag(shielded, 6, camera, 1)).toMatchObject({ who: 'them', text: '+6' })
+    expect(plusTag(shielded, 20, camera, 1)).toBeNull()
+  })
+  it('is nothing when nobody is first', () => {
+    const even = clip([state('Jab', 0, 13, { length: 13 }), open('Stand', 13, 100)], [open('Shield', 0, 6), stun('shieldstun', 6, 13, 3), open('Shield', 13, 100)])
+    expect(plusOn(even, 6)).toEqual([0, 0])
+    expect(plusTag(even, 6, camera, 1)).toBeNull()
+  })
   it('goes under someone who has the other right on top of them', () => {
     const under = clip(shielded.states![0], shielded.states![1], 3)
-    for (const f of under.frames) f.sprites[1].y = 15
-    const [a, b] = plusTags(under, 6, camera, 1)
-    expect(a.y).toBeLessThan(0)
-    expect(b.y).toBeGreaterThan(15)
-  })
-  it('keeps them apart when the players are on top of each other', () => {
-    const close = clip(shielded.states![0], shielded.states![1], 2)
-    const [a, b] = plusTags(close, 6, camera, 1)
-    expect(b.x - a.x).toBeGreaterThanOrEqual(16)
+    for (const f of under.frames) f.sprites[0].y = 15
+    expect(plusTag(under, 6, camera, 1)!.y).toBeLessThan(0)
   })
 })
 

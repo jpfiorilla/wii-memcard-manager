@@ -1,12 +1,13 @@
 /** What Claude is given with a question, whichever way it's asked. */
 import type { Question } from './ask'
 import { describeClip } from './events'
+import { COACHING } from './prompt'
 import type { Trail } from './tools'
 
 /** Also writes down what it was shown, for checking the answer against. */
 export function clipContext(q: Pick<Question, 'scene' | 'name' | 'notes' | 'question' | 'frame' | 'earlier'>, trail: Trail) {
   const context = `The clip is "${q.name}".\n${describeClip(q.scene)}${q.notes ? `\n\nNotes on their play, with ids:\n${q.notes}` : ''}`
-  trail.shown.push(context, q.question, ...q.earlier.flatMap((t) => [t.question, ...(t.wrong === undefined && !t.unchecked.length ? [t.answer] : []), t.wrong ?? '']))
+  trail.shown.push(COACHING, context, q.question, ...q.earlier.flatMap((t) => [t.question, ...(t.wrong === undefined && !t.unchecked.length ? [t.answer] : []), t.wrong ?? '']))
   trail.frames.push([q.frame, q.frame])
   return { context, prompt: `${q.question}\n\n(The player is on frame ${q.frame}.)` }
 }

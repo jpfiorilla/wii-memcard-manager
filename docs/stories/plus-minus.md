@@ -1,6 +1,6 @@
 # Plus and minus
 
-**Status:** first looks drawn, after D-pad right clips. Not built.
+**Status:** looks drawn, waiting on a pick. Not built.
 
 After a move hits, gets shielded or whiffs, one of you can act first. Plus is how many frames you have before they do. Minus is how many they have
 before you.
@@ -31,6 +31,8 @@ The app already knows the first frame each of you can act (`freeAt` in `electron
 
 ## Designs
 
-- **A.** Two bars, and the gap between them.
-- **B.** The number comes off each character.
-- **C.** Whose turn it is, along the timeline.
+- **A. The gap.** Two bars, one for each of you, and the frames between when each can act.
+- **B. Off the character.** −7 and +7 over your heads when the move connects, then how many frames are left for whoever is stuck, who gets striped.
+- **C. Whose turn.** A strip along the timeline in the color of whoever can act while the other can't.
+
+**The proposal is some of each:** B while it plays, A when paused, and C always, without its own numbers.

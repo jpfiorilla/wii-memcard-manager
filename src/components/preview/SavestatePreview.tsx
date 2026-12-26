@@ -26,8 +26,8 @@ import { WhereTo, WhereToLabels } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
-import { PlusTags } from "./PlusTags";
-import { plusTags } from "./plusMinus";
+import { PLUS_SIZE, plusTag } from "./plusMinus";
+import { StageText } from "./StageText";
 import type { Part } from "./part";
 import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
@@ -292,6 +292,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
   const wide = ahead.length ? roomyCamera(camera[at], roomFor(ahead)) : null;
   const view = useEasedCamera(cameraWith(camera[at], [...whole, ...drawings]), wide);
   const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
+  const plus = isStill || mark ? null : plusTag(scene, at, view, scale);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
   // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
@@ -337,7 +338,11 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
         {ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
-        {!isStill && !mark && <PlusTags tags={plusTags(scene, at, view, scale)} scale={scale} />}
+        {plus && (
+          <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale}>
+            {plus.text}
+          </StageText>
+        )}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (

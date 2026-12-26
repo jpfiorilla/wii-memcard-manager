@@ -65,6 +65,11 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
     const turns = await window.chat.markWrong(recording.path, turnId, why);
     setState((now) => (now?.id === recording.id ? { ...now, chat: { ...now.chat, turns } } : now));
   };
+  const answerOffer = async (turnId: string, text: string | null) => {
+    if (!recording) return;
+    const turns = await window.chat.answerOffer(recording.path, turnId, text);
+    setState((now) => (now?.id === recording.id ? { ...now, chat: { ...now.chat, turns } } : now));
+  };
   const clear = async () => {
     if (!recording) return;
     await window.chat.clear(recording.path);
@@ -82,6 +87,7 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
     change,
     isOpenInApp: openedFor !== null && openedFor === id,
     markWrong,
+    answerOffer,
     clear,
     refresh,
   };

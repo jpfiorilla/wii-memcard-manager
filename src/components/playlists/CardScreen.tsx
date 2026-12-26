@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Box } from "@mui/material";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { useChat } from "@/components/chat/useChat";
+import { momentOf, type Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
+import { partOfTry } from "@/components/preview/tries";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
 import { OpponentDialog } from "./OpponentDialog";
@@ -70,8 +72,22 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const isThere = sent !== null && sent.path === selected?.path;
   const goTo = isThere ? sent.part : null;
   const mark = (isThere && sent.mark) || null;
+  const ghost = (isThere && sent.ghost) || null;
+  const sending = useRef(0);
+  /** A move that never happened has to be worked out before there's anything to see. */
+  const sendTo = async (path: string, part: Part, mark?: Mark) => {
+    const mine = ++sending.current;
+    if (mark?.does !== "try") return setSent({ path, part, mark });
+    const ghost = await window.preview.whatIf(path, mark.who, mark.move, mark.at);
+    if (!ghost || mine !== sending.current) return;
+    const played = partOfTry(mark.at, ghost.on);
+    setSent({ path, part: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? momentOf(played) : played, mark, ghost });
+  };
   const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
-  const leave = useCallback(() => setSent(null), []);
+  const leave = useCallback(() => {
+    sending.current++;
+    setSent(null);
+  }, []);
   const stateNow = (): LastState => {
     // Nothing to say about a clip that isn't there yet.
     if (isClips && !mine.isLoaded && lastState) return lastState;
@@ -154,7 +170,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo, mark, onLeave: leave, frameRef, heldRef, resume, onPart: setPart }}
+        link={{ goTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume, onPart: setPart }}
         undoName={isClips ? mine.undoName : undoName}
         isClip={isClips}
         onRename={(name) => void rename(name)}
@@ -183,7 +199,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
             onMenu={openMenu}
           />
         ) : (
-          selected && <ChatPanel key={selected.id} recording={selected} chat={chat} pointer={{ goTo, mark, onGoTo: (part, mark) => setSent({ path: selected.path, part, mark }), onLeave: leave, frameRef }} />
+          selected && <ChatPanel key={selected.id} recording={selected} chat={chat} pointer={{ goTo, mark, onGoTo: (part, mark) => void sendTo(selected.path, part, mark), onLeave: leave, frameRef }} />
         )}
       </SidePanel>
       <RecordingMenu

@@ -28,7 +28,13 @@ if (/signed out/.test(prompt)) {
 } else if (/limit/.test(prompt)) finish("You've hit your session limit. It resets at 8pm.", { is_error: true })
 else if (/slow/.test(prompt)) await new Promise((r) => setTimeout(r, 60_000))
 else if (/made up/.test(prompt) && !/draft/.test(prompt)) finish('It took 987 frames.')
-else if (/point/.test(prompt)) finish(process.env.STAND_IN_POINTS ?? 'You [never got close](gap across 61) on [61]. They [went this way](path them 40-61). [Not in here](gap up 9000).')
+else if (/remember that/.test(prompt)) {
+  const [from, to] = (process.env.STAND_IN_TRIES ?? '60-70').split('-').map(Number)
+  const tried = await client.callTool({ name: 'try_moves', arguments: { from, to } })
+  await client.callTool({ name: 'offer_note', arguments: { text: 'Falling past someone with your back to them, bAir and reverse fAir both cover it.', about: 'game', is_correction: true } })
+  if (tried.isError) finish(tried.content[0].text, { is_error: true })
+  else finish(process.env.STAND_IN_TAUGHT ?? 'I tried them.')
+} else if (/point/.test(prompt)) finish(process.env.STAND_IN_POINTS ?? 'You [never got close](gap across 61) on [61]. They [went this way](path them 40-61). [Not in here](gap up 9000).')
 else {
   const looked = await client.callTool({ name: 'look', arguments: { from: 105, to: 118 } })
   if (looked.isError) finish(looked.content[0].text, { is_error: true })

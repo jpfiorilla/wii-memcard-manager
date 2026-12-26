@@ -1,6 +1,6 @@
 # Plus and minus
 
-**Status:** built: B, off the character, with as little on screen as it needs.
+**Status:** built: B, off the character, as one number over whoever can act first.
 
 After a move hits, gets shielded or whiffs, one of you can act first. Plus is how many frames you have before they do. Minus is how many they have
 before you.
@@ -32,8 +32,8 @@ when I could act to when they could.
 
 ## What's built
 
-A number over each of you when a hit or a shield connects, and nothing else: `−7` and `+7`. It holds until one of you can act, counts down what's
-left, and goes away when you both can. No words, no bars, no button.
+One number, over whoever can act first after a hit or a shield: `+7`. It holds until they can act, counts down what's left, and goes away when you
+both can. No words, no bars, no button. At first it was on both, `−7` and `+7`, which read as if you were both stuck for the same time.
 
 - **Hits and shields.** Whiffs are left out. The numbers are up for 29% of a game as it is, and with whiffs they'd be on most of neutral.
 - **It counts everything that keeps you busy:** hitlag, landing lag, L-cancels, techs, and the bounce from a missed tech.

@@ -13,6 +13,7 @@ type Place = (typeof PLACES)[number];
 /** Frames count from 0 here, and from 1 in what Claude writes. */
 export type Mark =
   | { does: "height"; who: Who; at: number }
+  | { does: "at"; who: Who | "both"; at: number }
   | { does: "gap"; way: "up" | "across"; at: number }
   | { does: "path"; who: Who | "both"; from: number; to: number }
   | { does: "launch"; at: number }
@@ -21,6 +22,7 @@ export type Mark =
 const WHO = "(you|them)";
 const FORMS: [RegExp, (m: string[]) => Mark][] = [
   [new RegExp(`^height ${WHO} (\\d+)$`), (m) => ({ does: "height", who: m[1] as Who, at: +m[2] - 1 })],
+  [/^at (you|them|both) (\d+)$/, (m) => ({ does: "at", who: m[1] as Who | "both", at: +m[2] - 1 })],
   [/^gap (up|across) (\d+)$/, (m) => ({ does: "gap", way: m[1] as "up" | "across", at: +m[2] - 1 })],
   [/^path (you|them|both) (\d+)-(\d+)$/, (m) => ({ does: "path", who: m[1] as Who | "both", from: +m[2] - 1, to: +m[3] })],
   [/^launch (\d+)$/, (m) => ({ does: "launch", at: +m[1] - 1 })],
@@ -58,6 +60,8 @@ export type Drawing =
   | { is: "drop"; from: Point; to: Point; who: Who }
   | { is: "path"; who: Who; points: Point[] }
   | { is: "spot"; at: Point; label: string }
+  /** Over someone's head. */
+  | { is: "player"; who: Who; at: Point; top: number; label: string }
   | { is: "protractor"; at: Point; who: Who; went: number; held: number | null; label: string };
 
 const spriteOf = (scene: Scene, who: Who, at: number) => scene.frames[at]?.sprites.find((s) => s.you === (who === "you") && !s.follower);
@@ -117,6 +121,10 @@ function launchAt(scene: Scene, at: number): Drawing | null {
   return null;
 }
 
+const bothOr = (who: Who | "both"): Who[] => (who === "both" ? ["you", "them"] : [who]);
+/** "Them", with room on both sides. */
+const LABEL_WIDTH = 16;
+
 /** Everything to draw for a mark, in game units. Empty when the clip doesn't have it. */
 export function drawingsFor(scene: Scene, mark: Mark): Drawing[] {
   const line = (who: Who, at: number, label: string): Drawing[] => {
@@ -124,6 +132,17 @@ export function drawingsFor(scene: Scene, mark: Mark): Drawing[] {
     return s ? [{ is: "line", y: s.y, who, label }] : [];
   };
   switch (mark.does) {
+    case "at": {
+      const height = scene.ruler?.height ?? 20;
+      const found = bothOr(mark.who).flatMap((who): Extract<Drawing, { is: "player" }>[] => {
+        const s = spriteOf(scene, who, mark.at);
+        return s ? [{ is: "player", who, at: [s.x, s.y], top: s.y + height + 4, label: who === "you" ? "You" : "Them" }] : [];
+      });
+      const [a, b] = found;
+      // Side by side their labels would run into each other, so whoever is higher goes up one.
+      if (b && Math.abs(a.at[0] - b.at[0]) < LABEL_WIDTH && Math.abs(a.top - b.top) < LABEL_ROOM) (a.top > b.top ? a : b).top = Math.min(a.top, b.top) + LABEL_ROOM;
+      return found;
+    }
     case "height":
       return line(mark.who, mark.at, mark.who === "you" ? "You" : "Them");
     case "gap": {
@@ -146,7 +165,7 @@ export function drawingsFor(scene: Scene, mark: Mark): Drawing[] {
       return [...line("you", mark.at, "You"), ...line("them", mark.at, "Them"), { is: "ruler", from: [x, Math.min(you.y, them.y)], to: [x, Math.max(you.y, them.y)], isAcross: false, label: inBodies(up, body.height, body.name) }];
     }
     case "path":
-      return (mark.who === "both" ? (["you", "them"] as const) : [mark.who]).flatMap((who): Drawing[] => {
+      return bothOr(mark.who).flatMap((who): Drawing[] => {
         const points = scene.frames.slice(mark.from, mark.to).flatMap((_, i): Point[] => {
           const s = spriteOf(scene, who, mark.from + i);
           return s ? [[s.x, s.y + MIDDLE]] : [];
@@ -182,6 +201,7 @@ export function cameraWith(camera: string, drawings: Drawing[]): string {
   const points = drawings.flatMap((d): Point[] => {
     if (d.is === "line") return [[x + width / 2, d.y]];
     if (d.is === "path") return d.points;
+    if (d.is === "player") return [[d.at[0] - 10, d.at[1]], [d.at[0] + 10, d.top + 10]];
     if (d.is === "drop") return [d.from, d.to];
     if (d.is === "ruler") return [d.from, d.to, ...(d.isAcross ? [] : [[d.to[0] + RULER_WIDTH, d.to[1]] as Point])];
     if (d.is === "protractor") return [[d.at[0] - 44, d.at[1]], [d.at[0] + 44, d.at[1] + 38]];

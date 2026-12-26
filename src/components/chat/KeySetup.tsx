@@ -22,7 +22,7 @@ export function KeySetup({ onDone, onUseApp }: { onDone: () => void; onUseApp: (
   return (
     <Box component="form" onSubmit={(e) => void save(e)} sx={{ m: "auto 0", display: "flex", flexDirection: "column", gap: "12px" }}>
       <Typography sx={{ fontSize: SIZE.title, fontWeight: 700, lineHeight: "24px", textWrap: "balance" }}>Ask Claude about your clips</Typography>
-      <Typography sx={{ fontSize: SIZE.body, lineHeight: "20px", color: QUIET, textWrap: "pretty" }}>
+      <Typography sx={{ fontSize: SIZE.aside, lineHeight: "23px", color: QUIET, textWrap: "pretty" }}>
         Answers show up here with a Claude API key. You pay Anthropic for each question, apart from any Claude plan.
       </Typography>
       <Tooltip describeChild placement="top" title="Kept in this computer's keychain, and only sent to Anthropic.">
@@ -40,7 +40,7 @@ export function KeySetup({ onDone, onUseApp }: { onDone: () => void; onUseApp: (
         />
       </Tooltip>
       {error && (
-        <Typography role="alert" sx={{ fontSize: SIZE.body, lineHeight: "20px", color: "error.light" }}>
+        <Typography role="alert" sx={{ fontSize: SIZE.aside, lineHeight: "23px", color: "error.light" }}>
           {error}
         </Typography>
       )}

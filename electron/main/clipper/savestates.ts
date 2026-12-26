@@ -19,7 +19,7 @@ import { localTime } from './localTime'
 import { readUserSettings } from '../userSettings'
 import { readTags, tagsWithYou } from './playerTags'
 import { rememberPlayers } from './scenarioPlayers'
-import { whoPlayed, type WhoPlayed } from './whoPlayed'
+import { whoPlayed, type PlayerNames, type WhoPlayed } from './whoPlayed'
 
 export type SavestateResult = { frame: number; file?: string; name?: string; error?: string }
 
@@ -84,6 +84,18 @@ function readReplay(replay: string, button: Config['savestates']['button'], myTa
 const stampFor = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
+type Me = { playerIndex: number; startAt: string | null; whoPlayed: WhoPlayed | null; against?: PlayerNames } | { error: string }
+
+/** Which player in a replay is you, and who you played. */
+export async function findMe(replay: string, button: Config['savestates']['button'], config: Config): Promise<Me> {
+  const { players, startAt, whoPlayed } = readReplay(replay, button, config.me.tag)
+  const { mainCharacter, mainCostume } = await readUserSettings()
+  const me = identifyMe(players, config.me, mainCharacter === null ? undefined : characters.getCharacterName(mainCharacter), mainCostume)
+  if ('error' in me) return me
+  const who = whoPlayed(me.playerIndex)
+  return { ...me, startAt, whoPlayed: who, against: who?.opponent }
+}
+
 export type SavestateOutcome = {
   results: SavestateResult[]
   /** Why the game had nothing to save for you (not your game, no presses); undefined when it did. */
@@ -100,9 +112,7 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
   const s = config.savestates
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`scenario maker missing at ${helper}`)
-  const { players, startAt, whoPlayed: playedAs } = readReplay(replay, s.button, config.me.tag)
-  const { mainCharacter, mainCostume } = await readUserSettings()
-  const me = identifyMe(players, config.me, mainCharacter === null ? undefined : characters.getCharacterName(mainCharacter), mainCostume)
+  const me = await findMe(replay, s.button, config)
   if ('error' in me) {
     recordInLedger(replay, 0)
     return { results: [], skipped: me.error }
@@ -111,7 +121,7 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
     '--slp', replay, '--out', gciFolder, '--port', String(me.playerIndex),
     '--frames', String(s.frames), '--slots', String(s.slots), '--button', s.button, '--stamp', stampFor(new Date()),
   ]
-  const playedAt = startAt && localTime(startAt)
+  const playedAt = me.startAt && localTime(me.startAt)
   if (playedAt) args.push('--time', playedAt)
   const r = await runHelper(args)
   if (!r.ok) throw new Error(r.msg)
@@ -126,7 +136,7 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
   }
   const files = results.flatMap((x) => (x.file ? [x.file] : []))
   recordInLedger(replay, files.length)
-  rememberPlayers(files, playedAs(me.playerIndex), replay)
+  rememberPlayers(files, me.whoPlayed, replay)
   await rememberMotion(files, replay)
   return { results, skipped: results.length ? undefined : 'no clip button presses' }
 }

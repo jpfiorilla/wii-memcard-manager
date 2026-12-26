@@ -100,6 +100,18 @@ contextBridge.exposeInMainWorld('preview', {
   showExport: () => ipcRenderer.invoke('preview:showExport'),
 })
 
+contextBridge.exposeInMainWorld('clips', {
+  list: () => ipcRenderer.invoke('clips:list'),
+  rename: (path: string, name: string) => ipcRenderer.invoke('clips:rename', path, name),
+  remove: (paths: string[]) => ipcRenderer.invoke('clips:delete', paths),
+  restore: (paths: string[]) => ipcRenderer.invoke('clips:restore', paths),
+  onChanged: (callback: () => void) => {
+    const listener = () => callback()
+    ipcRenderer.on('clips:changed', listener)
+    return () => ipcRenderer.removeListener('clips:changed', listener)
+  },
+})
+
 contextBridge.exposeInMainWorld('savestates', {
   getSetup: () => ipcRenderer.invoke('savestates:getSetup'),
   setBase: (base: string) => ipcRenderer.invoke('savestates:setBase', base),

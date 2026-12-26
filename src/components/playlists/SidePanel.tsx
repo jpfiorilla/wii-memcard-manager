@@ -8,9 +8,10 @@ import { FIELD, FOCUS_BLUE, HOVER, LINE, QUIET, RAISED_ON, SIZE, TEXT, VOID } fr
 import type { CardView } from "./useCardView";
 import type { PlaylistView } from "./types";
 
-export type SideTab = "scenarios" | "chat";
+export type Source = "scenarios" | "clips";
+export type SideTab = Source | "chat";
 
-const TAB = { height: 36, scenarios: 142, chat: 88 };
+const TAB = { height: 36, scenarios: 142, clips: 88, chat: 80 };
 /** How far the back tab sits lower than the open one. */
 const BEHIND = 4;
 
@@ -65,7 +66,7 @@ function FolderTab({ id, isOpen, isFirst = false, tip, note, onOpen, children }:
   );
 }
 
-const WIDTH: Record<CardView, string> = { list: "292px", grid: "clamp(420px, 38vw, 640px)" };
+const WIDTH: Record<CardView, string> = { list: "336px", grid: "clamp(420px, 38vw, 640px)" };
 /** What the panel's own borders and padding take of it. */
 const AROUND = "25px";
 
@@ -73,15 +74,24 @@ type SidePanelProps = {
   tab: SideTab;
   onTab: (tab: SideTab) => void;
   view: PlaylistView;
+  /** Which list the player is on, so Chat goes back to it. */
+  source: Source;
+  clipCount: number;
   cardView: CardView;
   onCardView: (view: CardView) => void;
   selectedCount: number;
   children: ReactNode;
 };
 
-/** What's beside the player: two folders, one open at a time. */
-export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCount, children }: SidePanelProps) {
-  const isList = tab === "scenarios";
+/** What's beside the player: folders, one open at a time. */
+export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCardView, selectedCount, children }: SidePanelProps) {
+  const isList = tab !== "chat";
+  const picking: ComponentProps<typeof Tip>["lines"] = [
+    { label: "Previous or next", hotkeys: ["previous", "next"] },
+    { label: "Select up to here", hotkeys: ["selectRange"] },
+    { label: "Select one more", hotkeys: ["selectMore"] },
+  ];
+  const numberSx = { fontSize: SIZE.small, fontWeight: 400, color: QUIET, fontVariantNumeric: "tabular-nums" };
   // Only while List and Grid trade places, so it keeps up when the window itself is resized.
   const [isGliding, setIsGliding] = useState(false);
   const pickView = (next: CardView) => {
@@ -96,9 +106,9 @@ export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCoun
   return (
     <Box
       component="aside"
-      aria-label="Scenarios and chat"
+      aria-label="Scenarios, clips and chat"
       data-track-area="Side panel"
-      data-track-view={isList ? `Scenarios on the card: ${cardView}` : "Chat"}
+      data-track-view={tab === "scenarios" ? `Scenarios on the card: ${cardView}` : tab === "clips" ? `Clips: ${cardView}` : "Chat"}
       onTransitionEnd={(e) => e.target === e.currentTarget && setIsGliding(false)}
       sx={{ flex: "none", width: WIDTH[cardView], ...(isGliding && { transition: "width 220ms cubic-bezier(0.2, 0, 0, 1)" }), "@media (prefers-reduced-motion: reduce)": { transition: "none" }, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
@@ -107,25 +117,25 @@ export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCoun
           <FolderTab
             id="scenarios"
             isFirst
-            isOpen={isList}
+            isOpen={tab === "scenarios"}
             onOpen={() => onTab("scenarios")}
             note={about || undefined}
-            tip={
-              isList
-                ? [
-                    { label: "Previous or next", hotkeys: ["previous", "next"] },
-                    { label: "Select up to here", hotkeys: ["selectRange"] },
-                    { label: "Select one more", hotkeys: ["selectMore"] },
-                  ]
-                : [{ label: "Scenarios on the card", hotkeys: ["chat"] }]
-            }
+            tip={tab === "scenarios" ? picking : [{ label: "Scenarios on the card", hotkeys: ["scenarios"] }]}
           >
-            {selectedCount > 1 ? `${selectedCount} selected` : "Scenarios"}
-            <Box component="span" sx={{ fontSize: SIZE.small, fontWeight: 400, color: QUIET, fontVariantNumeric: "tabular-nums" }}>
+            {selectedCount > 1 && source === "scenarios" ? `${selectedCount} selected` : "Scenarios"}
+            <Box component="span" sx={numberSx}>
               {view.card.length}/{view.cap}
             </Box>
           </FolderTab>
-          <FolderTab id="chat" isOpen={!isList} onOpen={() => onTab("chat")} tip={[{ label: "Ask Claude about this one", hotkeys: ["chat"] }]}>
+          <FolderTab id="clips" isOpen={tab === "clips"} onOpen={() => onTab("clips")} tip={tab === "clips" ? picking : [{ label: "What you kept with D-pad right", hotkeys: ["clips"] }]}>
+            Clips
+            {clipCount > 0 && (
+              <Box component="span" sx={numberSx}>
+                {clipCount}
+              </Box>
+            )}
+          </FolderTab>
+          <FolderTab id="chat" isOpen={tab === "chat"} onOpen={() => onTab("chat")} tip={[{ label: "Ask Claude about this one", hotkeys: ["chat"] }]}>
             Chat
           </FolderTab>
         </Box>

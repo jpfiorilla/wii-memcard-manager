@@ -19,8 +19,11 @@ import { makeSavestates } from './savestates'
 import { registerBatchSavestatesIpc } from './batchSavestates'
 import { track } from '../usage'
 import { beginActivity, during } from '../activity'
+import { catchUp, clipsFrom } from '../clips'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
+
+const CATCH_UP_AFTER_MS = 5000
 
 const events = new EventEmitter()
 let status: ClipperStatus = 'off'
@@ -71,6 +74,7 @@ function start() {
       events.emit('changed')
     }
     void savestatesFor(result.path)
+    void clipsFor(result.path)
   }))
   if (config.mirror?.ip) {
     setStatus('waiting')
@@ -80,6 +84,13 @@ function start() {
     console.log('[clipper] no mirror.ip in clipper.json - clipping only, not mirroring')
     setStatus('not set up')
   }
+}
+
+/** D-pad right presses in a finished game become clips. */
+async function clipsFor(replay: string) {
+  if (!config) return
+  const made = await clipsFrom(replay, config)
+  if (made.length) void showMemcardNotification(`${made.length} clip${made.length === 1 ? '' : 's'} saved`, made.map((c) => c.name).join(', '))
 }
 
 /** D-pad-down presses in a finished game become savestates in the GCI folder (the folder watch puts them on the card). */
@@ -192,6 +203,8 @@ export function startClipper() {
   } catch (e) {
     console.warn('[clipper] could not watch clipper.json for changes', e)
   }
+  // Once the window has had its turn.
+  setTimeout(() => config && void catchUp(config), CATCH_UP_AFTER_MS)
   app.on('before-quit', () => {
     configWatcher?.close()
     stop()

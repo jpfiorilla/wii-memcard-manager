@@ -5,6 +5,7 @@
  */
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { CKIND_BY_INTERNAL, isSameState } from './frameStates'
+import type { ControllerInput } from './inputs'
 import type { FighterPose, Savestate } from './readSavestate'
 
 export type Projectile = { x: number; y: number }
@@ -84,7 +85,12 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
   const me = ports.find((p) => isAt(postOf(save.frame, p), save.hmn[0]))
   const them = ports.find((p) => p !== me && isAt(postOf(save.frame, p), save.cpu[0]))
   if (me === undefined || them === undefined) return null
+  return motionBetween(frames, me, them, save.frame, save.length)
+}
 
+/** The movement of the players in those ports, from a frame on. */
+export function motionBetween(frames: ReplayFrames, me: number, them: number, start: number, length: number): Motion | null {
+  const postOf = (frame: number, port: number) => frames[frame]?.players?.[port]?.post as Post | undefined
   const poses = (frame: number, port: number) =>
     [
       [postOf(frame, port), false] as const,
@@ -92,7 +98,7 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
     ].flatMap(([p, follower]) => (p ? (pose(p, follower) ?? []) : []))
 
   const out: MotionFrame[] = []
-  for (let i = save.frame; i < save.frame + save.length; i++) {
+  for (let i = start; i < start + length; i++) {
     const hmn = poses(i, me)
     const cpu = poses(i, them)
     if (!hmn.length || !cpu.length) break
@@ -102,7 +108,7 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
     out.push(items.length ? { hmn, cpu, items } : { hmn, cpu })
   }
   if (out.length < 2) return null
-  if (postOf(save.frame, me)?.hitlagRemaining == null) return { frames: out, around: null, hasLCancels: true }
+  if (postOf(start, me)?.hitlagRemaining == null) return { frames: out, around: null, hasLCancels: true }
 
   const alone = (frame: number, port: number) => {
     const p = postOf(frame, port)
@@ -111,13 +117,13 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
   const aroundOf = (port: number): Around => {
     const lead: FighterPose[] = []
     const tail: FighterPose[] = []
-    for (let at = save.frame, now = alone(at, port); now && lead.length < MOST_AROUND; at--) {
+    for (let at = start, now = alone(at, port); now && lead.length < MOST_AROUND; at--) {
       const before = alone(at - 1, port)
       if (!before || !isSameState(before, now)) break
       lead.unshift(before)
       now = before
     }
-    for (let at = save.frame + out.length - 1, now = alone(at, port); now && tail.length < MOST_AROUND; at++) {
+    for (let at = start + out.length - 1, now = alone(at, port); now && tail.length < MOST_AROUND; at++) {
       const after = alone(at + 1, port)
       if (!after || !isSameState(now, after)) break
       tail.push(after)
@@ -126,4 +132,19 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
     return { lead, tail }
   }
   return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true }
+}
+
+/** Slippi's button bits, and TM:CE's for the same button. */
+const BUTTONS: [slippi: number, tmce: number][] = [[0x0010, 1], [0x0020, 2], [0x0040, 4], [0x0400, 8], [0x0800, 16], [0x0200, 32], [0x0100, 64], [0x0008, 128]]
+
+/** The same as a scenario keeps: the first one is what leads to the second frame. */
+export function inputsFromFrames(frames: ReplayFrames, port: number, start: number, length: number): ControllerInput[] {
+  return Array.from({ length }, (_, i): ControllerInput => {
+    const pre = frames[start + i + 1]?.players?.[port]?.pre
+    if (!pre) return [0, 0, 0, 0, 0, 0]
+    const held = pre.physicalButtons ?? 0
+    const stick = (n: number | null | undefined) => Math.round((n ?? 0) * 80)
+    const trigger = Math.max(pre.physicalLTrigger ?? 0, pre.physicalRTrigger ?? 0)
+    return [BUTTONS.reduce((all, [slippi, tmce]) => (held & slippi ? all | tmce : all), 0), stick(pre.joystickX), stick(pre.joystickY), stick(pre.cStickX), stick(pre.cStickY), Math.round(trigger * 140)]
+  })
 }

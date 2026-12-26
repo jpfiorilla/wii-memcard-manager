@@ -32,14 +32,14 @@ export type PlanStatus = 'missing' | 'signedOut' | 'ready'
 export class SignedOut extends Error {}
 
 /** Without API keys meant for other programs, which it would use and bill instead of his plan. */
-function environment(bin: string): NodeJS.ProcessEnv {
+export function environment(bin: string): NodeJS.ProcessEnv {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ANTHROPIC_|ELECTRON_)/.test(k)))
   // An npm install needs the node beside it, which apps opened from the Dock don't have on their path.
   return { ...env, PATH: [path.dirname(bin), env.PATH].filter(Boolean).join(path.delimiter) } as unknown as NodeJS.ProcessEnv
 }
 
 let found: string | null = null
-async function findClaude(): Promise<string | null> {
+export async function findClaude(): Promise<string | null> {
   if (found && fs.existsSync(found)) return found
   const home = os.homedir()
   const isWindows = process.platform === 'win32'
@@ -169,7 +169,7 @@ export async function askClaudeCode(q: Omit<Question, 'client'>, runner: Omit<Ru
       // Pointing isn't worth a number from nowhere.
       if (unchecked.length || !left.length) [answer, unchecked] = [next, left]
     }
-    return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost: 0, isOnPlan: true, notes: trail.notes }
+    return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost: 0, isOnPlan: true, notes: trail.notes, ...(trail.tried && { tried: trail.tried }), ...(trail.offer && { offer: trail.offer }) }
   } catch (e) {
     if (e instanceof SignedOut) isReady = false
     throw e

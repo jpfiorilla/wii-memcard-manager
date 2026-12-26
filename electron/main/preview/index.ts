@@ -19,6 +19,8 @@ import { motionFromFrames, readReplayFrames, type Motion } from './motion'
 import { readSavestate, type Savestate } from './readSavestate'
 import { likelyReplays } from './likelyReplays'
 import { buildScene, type Scene } from './scene'
+import { ghostOf, type Who } from './whatIf'
+import { isMove, type Ghost } from '../../../src/components/preview/tries'
 
 export type PreviewResult = { ok: true; scene: Scene } | { ok: false; error: string }
 
@@ -133,6 +135,22 @@ async function preview(gciPath: string, still: boolean): Promise<PreviewResult> 
   }
 }
 
+/** The last clip something was tried in, since it's usually tried on many frames in a row. */
+let tryingIn: { path: string; scene: Promise<Scene | null> } | null = null
+
+async function whatIf(gciPath: string, who: Who, move: string, at: number): Promise<Ghost | null> {
+  if (tryingIn?.path !== gciPath) tryingIn = { path: gciPath, scene: readClip(gciPath) }
+  try {
+    const scene = await tryingIn.scene
+    return scene && isMove(move) && at >= 0 && at < scene.frames.length ? await ghostOf(scene, artStore(), who, move, at) : null
+  } catch (e) {
+    tryingIn = null
+    console.warn(`[preview] could not try ${move} in ${path.basename(gciPath)}`, e)
+    return null
+  }
+}
+
 export function registerPreviewIpc() {
+  ipcMain.handle('preview:whatIf', (_e, gciPath: string, who: Who, move: string, at: number) => whatIf(gciPath, who, move, at))
   ipcMain.handle('preview:get', (_e, gciPath: string, still?: boolean) => preview(gciPath, still === true))
 }

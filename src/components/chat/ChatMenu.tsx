@@ -23,8 +23,8 @@ const PLACES: { place: ChatSettings["answers"]; Icon: SvgIconComponent; label: s
 ];
 
 const LEVELS: { level: ChatLevel; Icon: SvgIconComponent; label: string; about: string }[] = [
-  { level: "clip", Icon: ClipIcon, label: "This clip", about: "Only the clip in the player, and this chat. It doesn't remember anything for other chats." },
-  { level: "notes", Icon: NotesIcon, label: "This clip and your notes", about: "It also reads your notes, and adds what you tell it about your play." },
+  { level: "clip", Icon: ClipIcon, label: "This clip", about: "The clip in the player, this chat, and what you've taught it about the game." },
+  { level: "notes", Icon: NotesIcon, label: "This clip and your notes", about: "It also reads your notes on how you play." },
   { level: "all", Icon: ScenariosIcon, label: "All your scenarios", about: "It can also look at your other clips when a question needs them, and note what it sees in more than one." },
 ];
 

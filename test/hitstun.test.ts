@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aheadAt, hitstunLeft, launchesOf, reachOf } from '../src/components/preview/hitstun'
+import { aheadAt, hitstunLeft, launchesOf } from '../src/components/preview/hitstun'
+import { reachOf } from '../src/components/preview/outline'
 import type { FrameState, Scene } from '../src/vite-env'
 
 const PEACH = 12

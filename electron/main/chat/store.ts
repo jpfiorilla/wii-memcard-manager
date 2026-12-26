@@ -6,7 +6,8 @@ import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { app, safeStorage } from 'electron'
-import { LEVELS, type Level, type Note, type Turn } from './types'
+import type { Scene } from '../preview/scene'
+import { LEVELS, type AskAgain, type Level, type Note, type Turn } from './types'
 
 const dir = () => path.join(app.getPath('userData'), 'chat')
 const keyFile = () => path.join(dir(), 'key')
@@ -86,15 +87,20 @@ export async function keepWrong(entry: object) {
   await fs.appendFile(path.join(dir(), 'marked-wrong.jsonl'), JSON.stringify(entry) + '\n', { mode: 0o600 })
 }
 
+const askAgainDir = () => path.join(dir(), 'ask-again')
+/** With its clip, so it can be asked after the scenario is gone. */
+export const saveAskAgain = (q: AskAgain, scene: Scene) => writeJson(path.join(askAgainDir(), `${q.id}.json`), { ...q, scene })
+export const removeAskAgain = (id: string) => fs.rm(path.join(askAgainDir(), `${id}.json`), { force: true })
+
 const notesFile = () => path.join(dir(), 'notes.json')
 export const MOST_NOTES = 100
 export const readNotes = () => read<Note[]>(notesFile(), [])
-export async function addNote(text: string, clips: string[]): Promise<Note> {
+export async function addNote(text: string, clips: string[], more: Pick<Note, 'about' | 'from'> = {}): Promise<Note> {
   const notes = await readNotes()
   const same = notes.find((n) => n.text === text)
   if (same) return same
   if (notes.length >= MOST_NOTES) throw new Error(`There are ${MOST_NOTES} notes already. Delete one that isn't useful any more first.`)
-  const note = { id: crypto.randomUUID().slice(0, 8), text, clips, date: new Date().toISOString().slice(0, 10) }
+  const note = { id: crypto.randomUUID().slice(0, 8), text, clips, date: new Date().toISOString().slice(0, 10), ...more }
   await writeJson(notesFile(), [...notes, note])
   return note
 }
@@ -109,5 +115,12 @@ export async function deleteNotes(ids: string[]) {
   return notes.length - left.length === ids.length
 }
 
-export const describeNotes = (notes: Note[]) =>
-  notes.map((n) => `${n.id}  ${n.date}  ${n.text}${n.clips.length ? ` (seen in ${n.clips.join(', ')})` : ' (they said so)'}`).join('\n')
+const listed = (title: string, notes: Note[]) =>
+  notes.length ? [`${title}:\n${notes.map((n) => `${n.id}  ${n.date}  ${n.text}${n.clips.length ? ` (seen in ${n.clips.join(', ')})` : n.from ? ` (they said so about ${n.from.clip})` : ' (they said so)'}`).join('\n')}`] : []
+
+/** What he taught it about the game goes along with every question. How he plays only when he lets it. */
+export const describeNotes = (notes: Note[], level: Level) =>
+  [
+    ...listed('What they taught you about the game, with ids', notes.filter((n) => n.about === 'game')),
+    ...(level === 'clip' ? [] : listed('Notes on their play, with ids', notes.filter((n) => n.about !== 'game'))),
+  ].join('\n\n')

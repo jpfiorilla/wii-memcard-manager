@@ -1,6 +1,7 @@
 import type { Scene, SceneSprite } from "@/vite-env";
 import { PINK_TEXT } from "@/theme/tokens";
-import { MIDDLE, reachOf, type Ahead, type DiRange } from "./hitstun";
+import { reachOf } from "./outline";
+import { MIDDLE, type Ahead, type DiRange } from "./hitstun";
 import type { Point } from "./marks";
 import { HITSTUN, THEM } from "./colors";
 import { Label } from "./StageMarks";

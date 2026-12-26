@@ -62,7 +62,7 @@ export function Tip({ lines, note, placement, isHidden, children }: TipProps) {
         </Box>
       ))}
       {note && (
-        <Box component="span" sx={{ gridColumn: "1 / -1", color: QUIET }}>
+        <Box component="span" sx={{ gridColumn: "1 / -1", color: QUIET, whiteSpace: "pre-line" }}>
           {note}
         </Box>
       )}

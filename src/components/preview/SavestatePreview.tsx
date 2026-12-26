@@ -308,7 +308,9 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
   };
   const step = (by: 1 | -1) => {
     setIsHeld(true);
-    seek(at + by);
+    // What's drawn stays, so they can watch themselves come up to it.
+    if (mark) jump(at + by, true);
+    else seek(at + by);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
   const skip = (by: 1 | -1) => seek(at + by * FPS);

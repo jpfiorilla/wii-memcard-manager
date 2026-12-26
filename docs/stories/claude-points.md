@@ -1,6 +1,6 @@
 # Claude points at things
 
-**Status:** stories only. Not designed or built.
+**Status:** built, except for what's listed under Built.
 
 Asked what Marth should have done, Claude said: "This jump tops out around y 65 on 231, while they're still up at y 127."
 That's true, and it means nothing to a person. The picture is right there, so Claude should draw on it.
@@ -92,15 +92,17 @@ sent you. The ghost can only stand still for the same reason: we can't play out 
 ## Decided (December 25, 2026)
 
 - **Look:** "Measured", out of three on the design canvas: faint grid, dotted lines in both colors, a ruler.
-- **When:** on a click, like a frame number. Clicking again or moving on takes it away.
+- **When:** on a click, like a frame number. Clicking again, playing or going elsewhere takes it away. Stepping frames doesn't.
 - **Ruler:** counts in heights of your own character, like "1⅓ Marths".
 - **Ghost:** its own thing now, see the alternate universe stories.
 
 ## Built
 
-Stories 1 to 5 and 10: line, marker (six named places), path, ruler and protractor. What Claude can ask for is in
-`src/components/preview/marks.ts`, and `electron/main/chat/prompt.ts` tells it how. Not built: pointing yourself (12), and
-drawings in exported videos (13).
+Stories 1, 2, 3, 5 and 8 to 11: line, marker (six named places), path, ruler and protractor. Most of 4: the ruler counts in
+characters, but doesn't show how far a move reaches. What Claude can ask for is in
+`src/components/preview/marks.ts`, and `electron/main/chat/prompt.ts` tells it how. Not built: guesses (6 and 7, now the
+alternate universe stories), pointing yourself (12), drawings in exported videos (13), and marking an answer wrong taking its
+drawing away (14).
 
 ## Already done, from the same answer
 

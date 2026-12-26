@@ -12,7 +12,7 @@ import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
 import { ScenePicture, HITBOX, THEM } from "./ScenePicture";
 import { cameraFor, coveredBy } from "./camera";
-import { Marks } from "./Marks";
+import { Marks } from "./StageMarks";
 import { cameraWith, drawingsFor, type Mark } from "./marks";
 import { FrameDataButton } from "./FrameDataButton";
 import { FrameLanes, FrameStrip } from "./FrameDataView";

@@ -51,7 +51,7 @@ export function FrameDataButton({ mode, isOn, isUnavailable, onToggle, onPick }:
         label="Show frame data"
         does={isUnavailable ? "No frame data without its replay" : isOn ? "Hide frame data" : "Show frame data"}
         hotkey="frameData"
-        also={{ label: mode === "move" ? "Whole clip" : "Current move", hotkeys: ["frameDataMode"] }}
+        also={{ label: mode === "move" ? "Show whole clip" : "Show current move", hotkeys: ["frameDataMode"] }}
         track="Toggle frame data"
         isOn={isOn && !isUnavailable}
         isUnavailable={isUnavailable}

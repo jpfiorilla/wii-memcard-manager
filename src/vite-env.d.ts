@@ -255,6 +255,7 @@ export type FrameState = {
   connected?: [from: number, to: number][]
   lCanceled?: boolean
   ledge?: [from: number, to: number]
+  invulTo?: number
 }
 export type Scene = {
   stage: number

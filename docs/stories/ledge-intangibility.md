@@ -17,6 +17,10 @@ burn before letting go.
 
 **5. I meant to stay.** Ledge hogging at the end of an edgeguard is the one time to hang on. *Worked when:* `+20` isn't an error, just a count.
 
+**6. Where does it all come from?** The ledge gives 30. Grabbing it gives 7 before that, and a getup has invul of its own.
+*Worked when:* it says `7 grab + 30`, never 37, and a getup says `27 + 11`: what the ledge had left, then what the roll adds. The ledge's
+30 is the thick part of the line and what's added is the thin part.
+
 ## Numbers
 
 | | Grab | First frame off | Invul | Left at best |
@@ -26,3 +30,15 @@ burn before letting go.
 
 From SmashWiki (Ledgestall, GALINT) and checked in 388 replays. Everyone's grab took 7 frames and Link's 3, and nobody but Link was off before 9.
 The end of the invul is read from the replay, not counted. The other options (attack, getup, roll, jump) can come out a frame earlier than letting go.
+
+What's left of the ledge's invul carries into a getup, and whichever ends later counts. What each getup has of its own, from the same replays:
+
+| | Getup | Roll | Attack | Jump | Slow getup | Slow roll | Slow attack | Slow jump |
+|---|---|---|---|---|---|---|---|---|
+| Marth | 30 | 38 | 20 | 11 | 55 | 56 | 34 | 18 |
+| Fox | 30 | 34 | 21 | 14 | 55 | 62 | 53 | |
+| Falco | 30 | 34 | 21 | 14 | 55 | 62 | 53 | |
+| Falcon | 22 | 24 | 20 | | 49 | 54 | 33 | |
+| Sheik | 30 | 39 | 21 | 14 | 55 | 71 | 53 | |
+
+The app reads them from each replay, so these are only here to check it against.

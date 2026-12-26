@@ -11,5 +11,14 @@ export function clipContext(q: Pick<Question, 'scene' | 'name' | 'notes' | 'ques
   return { context, prompt: `${q.question}\n\n(The player is on frame ${q.frame}.)` }
 }
 
-export const fixNumbers = (unchecked: number[]) =>
-  `(From the app, not them. They haven't seen that answer yet. ${unchecked.join(', ')} ${unchecked.length > 1 ? "aren't" : "isn't"} in anything you were shown or looked up. Look it up or leave it out, then give the whole answer again without mentioning this.)`
+const numbersNote = (unchecked: number[]) =>
+  unchecked.length ? ` ${unchecked.join(', ')} ${unchecked.length > 1 ? "aren't" : "isn't"} in anything you were shown or looked up. Look it up or leave it out.` : ''
+
+const pointingNote = (words: string[]) =>
+  words.length
+    ? ` You talk about ${words.map((w) => `"${w}"`).join(', ')} without pointing at ${words.length > 1 ? 'them' : 'it'}. Where that's something that happened or a place on this stage, point at it on the words that say it. Leave it alone where it's only about what could have happened.`
+    : ''
+
+/** What's wrong with a draft, for one more try. */
+export const fixDraft = (unchecked: number[], words: string[]) =>
+  `(From the app, not them. They haven't seen that answer yet.${numbersNote(unchecked)}${pointingNote(words)} Then give the whole answer again without mentioning this.)`

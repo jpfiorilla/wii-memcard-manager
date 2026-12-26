@@ -32,6 +32,8 @@ import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSa
 const DEFAULT_ASPECT = 440 / 260;
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
 const STILL_HOLD_START_MS = 100;
+/** Slow enough to follow what's being drawn, and time to take in where it ends up. */
+const POINTING = { speed: 0.5, gapMs: 1500 };
 /** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
 const STILL_EASE = 20;
 
@@ -274,11 +276,12 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, on
   const [frameDataMode, setFrameDataMode] = useFrameDataMode();
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
+  const { states } = scene;
   const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
   const hasRhythm = !isStill && isRhythmOn && hasInputs;
   const [part, setPartOnly] = useState<Part | null>(() => (hasRhythm ? savedPart(id) : null));
   const isStopped = isHeld || isScrubbing;
-  const [at, jump, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? STILL_HOLD_START_MS : undefined);
+  const [at, jump, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined);
   /** On their own, so it's no longer where they were sent. */
   const setPart = (next: Part | null) => {
     onLeave?.();
@@ -304,6 +307,8 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, on
       setIsHeld(!isRange);
       setPartOnly(isRange ? goTo : null);
     }
+    // Done pointing, so it isn't going round for a reason anymore.
+    else if (part !== null && part === sentTo) setPartOnly(null);
   }
   const jumpRef = useRef(jump);
   useEffect(() => {
@@ -319,12 +324,13 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, on
   const isMuted = { stick: !hearsStick, press: mutesPresses };
   const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), clock, hasRhythm && !isStopped);
   const frame = scene.frames[at];
-  const { states } = scene;
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
   const clear = Math.min(0.55, coveredBy(showsInputs && hasInputs, frameData) + (hasRhythm ? RHYTHM_COVER : 0));
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
-  const drawings = useMemo(() => (mark ? drawingsFor(scene, mark) : []), [scene, mark]);
-  const view = cameraWith(camera[at], drawings);
+  const drawings = useMemo(() => (mark ? drawingsFor(scene, mark, at) : []), [scene, mark, at]);
+  /** Makes room for all of it from the start, so the camera doesn't chase it. */
+  const whole = useMemo(() => (mark ? drawingsFor(scene, mark) : []), [scene, mark]);
+  const view = cameraWith(camera[at], [...whole, ...drawings]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
   // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
@@ -368,7 +374,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, on
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && showsHitboxes}>
+      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")}>
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (

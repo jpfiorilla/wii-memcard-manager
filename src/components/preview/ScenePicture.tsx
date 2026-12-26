@@ -85,6 +85,7 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
           return <ellipse key={i} data-testid="jump-ring" cx={x} cy={y} rx={width} ry={width * RING_TILT} fill="none" stroke="#fff" strokeWidth={2 * (1 - done) + 0.3} opacity={0.85 * (1 - done)} />;
         })}
         {frame.sprites.map((s, i) => {
+          if (s.isGone) return null;
           const color = s.you ? YOU : THEM;
           return (
             <g key={i}>

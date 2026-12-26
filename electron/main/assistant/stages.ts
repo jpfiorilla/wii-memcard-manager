@@ -10,6 +10,7 @@ const STAGES: Record<number, [name: string, short: string]> = {
 
 const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 
+export const stageShort = (id: number) => STAGES[id]?.[1] ?? 'XX'
 export const stageNames = (id: number) => STAGES[id]?.[0] ?? `Stage ${id}`
 
 export function matchesStage(id: number, wanted: string): boolean {

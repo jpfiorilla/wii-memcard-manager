@@ -12,9 +12,11 @@ import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
 import { useExportVideo } from "@/hooks/useExportVideo";
 import { useHotkeys } from "@/hotkeys";
 import type { CardRecording } from "@/vite-env";
-import { SidePanel, type SideTab } from "./SidePanel";
+import { useClips } from "@/hooks/useClips";
+import { NoClips } from "./NoClips";
+import { SidePanel, type SideTab, type Source } from "./SidePanel";
 import { useCardView } from "./useCardView";
-import { NOTHING, clicked, onCard, only } from "./selection";
+import { NOTHING, clicked, onCard, only, type Selection } from "./selection";
 import type { PlaylistView } from "./types";
 
 type CardScreenProps = {
@@ -30,13 +32,17 @@ type CardScreenProps = {
   onSetOpponentTag: (recordings: CardRecording[], tag: string) => Promise<void>;
 };
 
-/** One savestate playing big beside everything on the card. */
+/** One scenario or clip playing big beside the list it's from. */
 export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetInPlaylist, onNewPlaylist, onSetOpponentTag }: CardScreenProps) {
-  const [picked, setPicked] = useState(NOTHING);
+  const [tab, setTab] = useState<SideTab>("scenarios");
+  /** Which list the player is on. Chat is about whichever was open before it. */
+  const [source, setSource] = useState<Source>("scenarios");
+  const [pickedIn, setPickedIn] = useState({ scenarios: NOTHING, clips: NOTHING });
+  const setPicked = (next: Selection | ((now: Selection) => Selection), list = source) =>
+    setPickedIn((now) => ({ ...now, [list]: typeof next === "function" ? next(now[list]) : next }));
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [asking, setAsking] = useState<CardRecording[] | null>(null);
-  const [tab, setTab] = useState<SideTab>("scenarios");
   const [cardView, setCardView] = useCardView();
   /** Where an answer sent the player, until they go somewhere else. */
   const [sent, setSent] = useState<{ path: string; part: Part; mark?: Mark } | null>(null);
@@ -44,9 +50,12 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   /** Picked on the timeline of the one in the player. */
   const [part, setPart] = useState<Part | null>(null);
   const exportVideo = useExportVideo();
-  const card = view.card;
+  const mine = useClips();
+  // Without any clips the scenario stays in the player.
+  const isClips = source === "clips" && mine.clips.length + (mine.undoName ? 1 : 0) > 0;
+  const card = isClips ? mine.clips : view.card;
   const paths = card.map((r) => r.path);
-  const selection = onCard(picked, paths);
+  const selection = onCard(pickedIn[isClips ? "clips" : "scenarios"], paths);
   const at = Math.max(0, paths.indexOf(selection.lead ?? ""));
   const selected = card[at] ?? null;
   const chosen = card.filter((r) => r === selected || selection.others.includes(r.path));
@@ -63,7 +72,9 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   useEffect(
     () =>
       window.chat.onShow(({ path, from, to }) => {
-        setPicked(only(path));
+        setSource("scenarios");
+        setTab((now) => (now === "clips" ? "scenarios" : now));
+        setPickedIn((now) => ({ ...now, scenarios: only(path) }));
         setHovered(null);
         setSent({ path, part: { from, to } });
       }),
@@ -71,6 +82,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   );
   const openTab = (next: SideTab) => {
     setTab(next);
+    if (next !== "chat") setSource(next);
     setHovered(null);
   };
 
@@ -88,7 +100,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     const isLeft = (r: CardRecording) => !recordings.includes(r);
     const stays = card.slice(at).find(isLeft) ?? card.slice(0, at).findLast(isLeft);
     select(stays?.path ?? null);
-    onDelete(recordings);
+    if (isClips) mine.remove(recordings);
+    else onDelete(recordings);
   };
   const openMenu = (recording: CardRecording, e: React.MouseEvent) => {
     e.preventDefault();
@@ -99,11 +112,11 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const rename = async (name: string) => {
     if (!selected) return;
     const from = selected.path;
-    const to = await onRename(from, name);
+    const to = await (isClips ? mine.rename(from, name) : onRename(from, name));
     if (to) setPicked((now) => (now.lead === from || now.lead === null ? { ...now, lead: to, anchor: to } : now));
   };
   const undo = async () => {
-    const [first, ...others] = await onUndo();
+    const [first, ...others] = await (isClips ? mine.undo() : onUndo());
     if (first) setPicked({ lead: first, anchor: first, others });
   };
 
@@ -111,7 +124,9 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     previous: { down: () => startMoving(-1), up: stopMoving },
     next: { down: () => startMoving(1), up: stopMoving },
     delete: { down: () => remove(chosen) },
-    chat: { down: () => openTab(tab === "chat" ? "scenarios" : "chat") },
+    chat: { down: () => openTab(tab === "chat" ? source : "chat") },
+    scenarios: { down: () => openTab("scenarios") },
+    clips: { down: () => openTab("clips") },
     exportVideo: { down: () => selected && void exportVideo(selected, part) },
   });
 
@@ -120,17 +135,21 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
       <Player
         recording={selected}
         link={{ goTo, mark, onLeave: leave, frameRef, onPart: setPart }}
-        undoName={undoName}
+        undoName={isClips ? mine.undoName : undoName}
+        isClip={isClips}
         onRename={(name) => void rename(name)}
         deletes={chosen.length}
         onDelete={() => remove(chosen)}
         onMenu={openMenu}
         onUndo={() => void undo()}
       />
-      <SidePanel tab={tab} onTab={openTab} view={view} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
-        {tab === "scenarios" ? (
+      <SidePanel tab={tab} onTab={openTab} view={view} source={source} clipCount={mine.clips.length} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
+        {tab === "clips" && !mine.clips.length ? (
+          <NoClips />
+        ) : tab !== "chat" ? (
           <CardList
-            view={view}
+            key={tab}
+            card={card}
             cardView={cardView}
             selected={selected}
             chosen={chosen}
@@ -149,7 +168,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
       </SidePanel>
       <RecordingMenu
         target={menu}
-        playlists={view.playlists}
+        playlists={isClips ? null : view.playlists}
         onClose={() => setMenu(null)}
         onDelete={remove}
         onSetInPlaylist={onSetInPlaylist}

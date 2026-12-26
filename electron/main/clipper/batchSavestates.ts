@@ -6,6 +6,7 @@
  * already done are skipped (see replayBatch.ts).
  */
 import { during } from '../activity'
+import { clipsFrom } from '../clips'
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain } from 'electron'
@@ -207,6 +208,7 @@ async function run({ folder, gciFolder, todo, config, redo }: RunParams) {
     emit()
     try {
       const { results, skipped } = await makeSavestates(replay, gciFolder, config)
+      await clipsFrom(replay, config)
       if (skipped === 'you are not in this game' || skipped === "couldn't tell which player is you") state.notYours.push({ game, reason: skipped })
       if (results.length) state.gamesWithPresses++
       for (const r of results) {

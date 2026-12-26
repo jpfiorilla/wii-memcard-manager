@@ -28,6 +28,11 @@ jobs:
       - name: Run Vitest
         run: npm test
 
+      # Electron isn't downloaded with the rest anymore, only the first time it runs.
+      - name: Install Electron
+        if: runner.os == 'Linux'
+        run: npx install-electron
+
       - name: Click through the app
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:app

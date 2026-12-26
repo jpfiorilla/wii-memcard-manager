@@ -1,6 +1,6 @@
 /**
  * Where they were, so the app opens the way they left it. It's read once when the app starts and written while it runs,
- * so a crash costs a second at most. Settings and views that last longer than that are kept on their own.
+ * so a crash costs the last few seconds at most. Settings and views that last longer than that are kept on their own.
  */
 import type { SideTab, Source } from "@/components/playlists/SidePanel";
 import type { Selection } from "@/components/playlists/selection";

@@ -45,6 +45,9 @@ respawn platform instead. **From replays…** does the same for replays you alre
 tournament or set under your base replays folder. Offline games without connect codes find you by
 nametag, port or character from clip settings, then by who pressed D-pad down.
 
+**Seeing hitstun:** whoever is in hitstun fills with orange, and it drains as it runs out. Hits that send someone leave smoke. Pause, or step
+with , and . and you also see the rest of the way they go, the first frame they can act, and everywhere DI could have sent them.
+
 **Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the last 20 seconds before
 the press and 3 after show up in the Clips tab (Command 2), and play like scenarios do. They never go on the memory card. Games already
 in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by

@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { Scene } from "@/vite-env";
 import { PINK_TEXT } from "@/theme/tokens";
 import type { Drawing, Point, Who } from "./marks";
-import { HITSTUN, THEM } from "./ScenePicture";
+import { HITSTUN, THEM } from "./colors";
 
 const INK = "#0b0716";
 const CHALK = "#fff";
@@ -11,11 +11,11 @@ const colorOf = (who: Who) => (who === "you" ? PINK_TEXT : THEM);
 const DOTS = { fill: "none", strokeWidth: 0.85, strokeLinecap: "round", strokeDasharray: "0 2.3" } as const;
 
 /** How wide the usual close view is; everything drawn keeps its size on screen when the camera is further out. */
-const USUAL_WIDTH = 190;
+export const USUAL_WIDTH = 190;
 
 type LabelProps = { at: Point; color: string; scale: number; anchor?: "start" | "middle" | "end"; children: string };
 
-function Label({ at: [x, y], color, scale, anchor = "middle", children }: LabelProps) {
+export function Label({ at: [x, y], color, scale, anchor = "middle", children }: LabelProps) {
   const width = children.length * 1.95 + 4;
   const left = anchor === "start" ? 0 : anchor === "end" ? -width : -width / 2;
   return (

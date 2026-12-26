@@ -68,7 +68,7 @@ because you can see one block end before the other. Names only show where they f
 **The button** sits next to hitboxes and inputs. It takes no more room than they do.
 
 - Click it to turn frame data on or off. It opens in the mode you used last.
-- The small triangle in its corner opens the two modes. Right-clicking the button does too.
+- Right-clicking it opens the two modes. A small triangle in the corner did too, but it made the button look like it only opened a menu.
 - Its icon is always the mode you're in, even when it's off.
 - Picking a mode also turns frame data on.
 - Hotkeys: `F` for on and off, `Shift F` to switch modes. Both are in the tooltips.

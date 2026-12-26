@@ -153,7 +153,6 @@ export type Ahead = {
   tens: Point[];
   /** Them on the first frame after. */
   then: SceneSprite | null;
-  label: string;
   range: DiRange | null;
 };
 
@@ -162,7 +161,7 @@ const ranges = new WeakMap<Launch, DiRange | null>();
 /** What's still to come for everyone who is being sent on this frame, hitlag included. */
 export function aheadAt(scene: Scene, at: number): Ahead[] {
   return launchesOf(scene).flatMap((launch): Ahead[] => {
-    const { who, go, to, length } = launch;
+    const { who, go, to } = launch;
     const states = scene.states![who === "you" ? 0 : 1];
     const state = states.find((s) => s.to === to && s.kind === "hitstun")!;
     if (at < state.from || at >= to || to - go < 3) return [];
@@ -174,11 +173,8 @@ export function aheadAt(scene: Scene, at: number): Ahead[] {
       const s = spots[k - from];
       if (s) tens.push(middle(s));
     }
-    const next = states.find((s) => s.from === to);
-    const isWhole = (state.counts.at(-1) ?? 0) >= length - 1;
-    const what = next?.kind === "hitstun" ? "Hit again" : isWhole ? "Can act" : (next?.name ?? "Can act");
     if (!ranges.has(launch)) ranges.set(launch, diRange(scene, launch));
-    return [{ launch, path, tens, then: spots.at(-1) ?? null, label: `${what} ${to + 1}`, range: ranges.get(launch)! }];
+    return [{ launch, path, tens, then: spots.at(-1) ?? null, range: ranges.get(launch)! }];
   });
 }
 

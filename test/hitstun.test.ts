@@ -42,12 +42,11 @@ describe('how much is left', () => {
 describe('where they go from here', () => {
   it('ends on the first frame they can act', () => {
     const [ahead] = aheadAt(clip(), HIT + 1)
-    expect(ahead.label).toBe('Can act 55')
     expect(ahead.path).toHaveLength(40)
     expect(ahead.tens).toHaveLength(3)
     expect(aheadAt(clip(), 54)).toEqual([])
   })
-  it("stops where it really stopped, and says what they did", () => expect(aheadAt(clip({ counted: 25 }), START)[0].label).toBe('Tech 40'))
+  it('stops where it really stopped', () => expect(aheadAt(clip({ counted: 25 }), START)[0].path).toHaveLength(25))
 })
 
 describe('the DI range', () => {

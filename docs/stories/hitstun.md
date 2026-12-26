@@ -1,0 +1,77 @@
+# Seeing hitstun
+
+**Status:** stories and designs. Not built.
+
+Hitstun is the most important thing on the screen during a punish, and right now it's a word and a small bar in the corner.
+Your eyes are on the characters, so it should be on the characters.
+
+## Stories
+
+### While it plays
+
+**1. Are they still stuck?**
+I'm watching a combo at full speed.
+*Worked when:* I can tell someone is in hitstun without looking away from them.
+
+**2. How much longer?**
+Being in hitstun and being about to get out of it are different situations.
+*Worked when:* I can see it running out on the character, and I see the moment it's gone.
+
+**3. That one sent them.**
+A jab and an fSmash look the same for the first few frames.
+*Worked when:* a big hit looks big, the way the smoke does in the game.
+
+### While it's paused
+
+**4. Where will they be?**
+I want to know if I could have followed up.
+*Worked when:* I see the rest of the way they went, and where they were on the first frame they could act.
+
+**5. How long do I have to get there?**
+*Worked when:* I can count the frames left along that path, and it says which frame they can act on.
+
+**6. What if they'd DI'd the other way?**
+What they did is one option. A follow-up has to cover the others too.
+*Worked when:* I see everywhere DI could have sent them, and where in it they actually went.
+
+### Not getting in the way
+
+**7. Who's who?**
+*Worked when:* I never lose track of which one is me, even when we're both in hitstun.
+
+**8. It's a trade.**
+*Worked when:* both of us can show it at once and it still reads.
+
+**9. Tiny hits.**
+A few frames of hitstun shouldn't set off fireworks.
+*Worked when:* weak hits only get the color, and the rest is for hits that send someone.
+
+**10. Hitstun ended early.**
+They landed, teched, or got hit again.
+*Worked when:* what's drawn stops where it really stopped, not where the number said it would.
+
+## Design
+
+| Part | When | Stories |
+|---|---|---|
+| **A. Drain:** they fill with orange, and it drains as hitstun runs out | Always | 1, 2, 7, 8 |
+| **B. Smoke:** a trail behind them, bigger for harder hits | Tumble or more | 3, 9 |
+| **C. Arc:** dots to where they can act, a big one every 10 frames, and an outline of them there | Paused or stepping | 4, 5, 10 |
+| **D. A, B and C together** (my pick) | | |
+| **E. DI range:** the area DI could have sent them through | Paused, probably its own toggle | 6 |
+
+**Does the arc have to be a cone?** No. This is a replay, so the rest of the way they went is known, and that's one line.
+The cone answers a different question, "what if they'd DI'd differently", and that's E.
+
+**Can the DI range be trusted?** Mostly. Played forward from the launch, Melee's knockback and gravity land within 0.3 units
+of where they really went on 15 of the 17 long launches in the test clips. The other two are way off and need looking at
+first. It needs every character's gravity and fall speed, which the app doesn't have yet, and it leaves out platforms,
+walls, SDI and ASDI.
+
+**Same orange everywhere.** It's the color the word "Hitstun" and hitboxes that connect already have.
+
+## To decide
+
+1. **All three, or fewer?** I'd build A, B and C.
+2. **Arc only while paused?** I'd say yes. At full speed it gives away what happens next and there's no time to read it.
+3. **DI range now or later?** I'd say later, once the misses are explained.

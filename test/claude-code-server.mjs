@@ -8,7 +8,10 @@ const ask = (tool, args) =>
   new Promise((resolve) => {
     let text = ''
     const s = net.connect(process.env.SOCKET, () => s.write(JSON.stringify({ tool, args, chat: process.env.WMM_CHAT }) + '\n'))
-    s.setEncoding('utf8').on('data', (t) => (text += t)).on('end', () => resolve(JSON.parse(text).result))
+    s.setEncoding('utf8').on('data', (t) => (text += t)).on('end', () => {
+      const r = JSON.parse(text)
+      resolve(r.ok ? r.result : r.error)
+    })
   })
 const server = new Server({ name: 'test', version: '1' }, { capabilities: { tools: {} } })
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: (await ask('__describe', {})).tools }))

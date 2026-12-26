@@ -1,0 +1,158 @@
+/**
+ * Would another move have hit? It puts the hitboxes of a move where the player really was, frame by frame, and checks them
+ * against where the other one really was. Nobody reacts to anything in here, so it only goes as far as the replay still holds.
+ *
+ * How far to trust it is in docs/stories/eye-for-the-game.md: it was run on every move that really was used in 8 games.
+ */
+import { facingOf, shapeOf } from '../../../src/components/preview/outline'
+import { AERIALS, FREE_IN_AIR, GROUNDED, couldStart, isAerial, type Cell, type Ghost, type Move, type Tries, type Verdict } from '../../../src/components/preview/tries'
+import { animationName, characters, type ArtStore } from './art'
+import { moveData, type FrameState } from './frameStates'
+import { hitboxesOf, type Hitbox } from './hitboxes'
+import type { FighterPose } from './readSavestate'
+import type { Scene, SceneSprite } from './scene'
+
+type Point = [x: number, y: number]
+export type Who = 'you' | 'them'
+
+const ACTIONS: Record<Move, number> = { nAir: 65, fAir: 66, bAir: 67, upAir: 68, dAir: 69, jab: 44, fTilt: 53, upTilt: 56, dTilt: 57, fSmash: 60, upSmash: 63, dSmash: 64 }
+/** What can go on during an aerial without changing where it goes. */
+const SAME_FLIGHT = new Set<string>([...FREE_IN_AIR].filter((n) => n !== 'Double jump').concat(AERIALS))
+/** Longer than any of these moves. */
+const MOST_FRAMES = 60
+/** Outlines aren't exactly what the game checks, so anything this near either way is too close to say. */
+const SURE = 1
+/** Less than this into them is a hand or a foot. Still nearly always a hit, but there was no room to spare. */
+const SOLID = 2.5
+
+const sideOf = (who: Who) => (who === 'you' ? 0 : 1)
+const other = (who: Who): Who => (who === 'you' ? 'them' : 'you')
+const ckindOf = (scene: Scene, who: Who) => (who === 'you' ? scene.hmn : scene.cpu)
+const spriteOf = (scene: Scene, who: Who, at: number): SceneSprite | undefined => scene.frames[at]?.sprites.find((s) => s.you === (who === 'you') && !s.follower && !s.isGone)
+const startsHit = (s: FrameState) => (s.kind === 'hitstun' && s.counts[0] === 0) || s.kind === 'shieldstun' || s.name === 'Grabbed' || s.name === 'Dead'
+
+/** The last frame the replay still says where both would be. After that something happened that wouldn't have, or they went another way. */
+function lastSure(scene: Scene, who: Who, move: Move, at: number): number {
+  let last = Math.min(scene.frames.length, at + MOST_FRAMES) - 1
+  for (const states of scene.states ?? []) for (const s of states) if (s.from > at && startsHit(s)) last = Math.min(last, s.from)
+  if (isAerial(move)) for (const s of scene.states?.[sideOf(who)] ?? []) if (s.from > at && !startsHit(s) && !SAME_FLIGHT.has(s.name)) last = Math.min(last, s.from - 1)
+  return last
+}
+
+/** From a point to a shape, 0 inside it. */
+function distance(shape: Point[], [x, y]: Point): number {
+  let isInside = false
+  let nearest = Infinity
+  for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
+    const [ax, ay] = shape[i]
+    const [bx, by] = shape[j]
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) isInside = !isInside
+    const long = (bx - ax) ** 2 + (by - ay) ** 2
+    const along = long ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long)) : 0
+    nearest = Math.min(nearest, Math.hypot(ax + along * (bx - ax) - x, ay + along * (by - ay) - y))
+  }
+  return isInside ? 0 : nearest
+}
+
+/** The game checks everything between where a hitbox was and where it is now. */
+const SWEEP = [0.25, 0.5, 0.75, 1]
+const sweep = (box: Hitbox, before?: Hitbox): Point[] => (before ? SWEEP.map((k): Point => [before[0] + (box[0] - before[0]) * k, before[1] + (box[1] - before[1]) * k]) : [[box[0], box[1]]])
+
+/** On the frame someone gets hit they're already drawn getting hit, so that's the pose from the frame before, where they are now. */
+function shapeOn(scene: Scene, who: Who, at: number, now: SceneSprite): Point[] {
+  const isHit = scene.states?.[sideOf(who)].some((s) => s.from === at && startsHit(s))
+  const before = isHit ? spriteOf(scene, who, at - 1) : undefined
+  if (!before || before.o < 0) return shapeOf(scene.outlines[now.o], now.t)
+  return shapeOf(scene.outlines[before.o], before.t).map(([x, y]) => [x + now.x - before.x, y + now.y - before.y])
+}
+
+/** Where it would be, frame by frame. In the air they go the way they went, and on the ground they stay put. */
+function flightOf(scene: Scene, who: Who, move: Move, at: number, last: number) {
+  const start = spriteOf(scene, who, at)
+  if (!start) return []
+  const facing = facingOf(start.t)
+  return Array.from({ length: last - at + 1 }, (_, n) => {
+    const s = (isAerial(move) && spriteOf(scene, who, at + n)) || start
+    const pose = { ckind: ckindOf(scene, who), x: s.x, y: s.y, facing, action: ACTIONS[move], animFrame: n + 1 } as FighterPose
+    return { pose, hitboxes: hitboxesOf(pose, facing) }
+  })
+}
+
+/** Exported for checking it against moves that did happen. */
+export function tryMove(scene: Scene, who: Who, move: Move, at: number): NonNullable<Cell> {
+  const data = moveData(ckindOf(scene, who)).moves.find((m) => m.name.toLowerCase() === move.toLowerCase())
+  const last = lastSure(scene, who, move, at)
+  if (!data?.hits.length) return { verdict: 'unknown', on: at }
+  const flight = flightOf(scene, who, move, at, last)
+  let deepest = -Infinity
+  let nearestOn = Math.min(last, at + data.hits[0][0] - 1)
+  let touches: number | undefined
+  let shield: number | undefined
+  flight.forEach(({ hitboxes }, n) => {
+    const them = spriteOf(scene, other(who), at + n)
+    if (!hitboxes.length || !them || them.invul || them.o < 0) return
+    const shape = shapeOn(scene, other(who), at + n, them)
+    const before = flight[n - 1]?.hitboxes
+    hitboxes.forEach((box, i) => {
+      for (const p of sweep(box, before?.length === hitboxes.length ? before[i] : undefined)) {
+        const depth = box[2] - distance(shape, p)
+        if (depth > 0) touches ??= at + n
+        if (depth > deepest) [deepest, nearestOn] = [depth, at + n]
+        if (them.shield && Math.hypot(p[0] - them.shield[0], p[1] - them.shield[1]) < box[2] + them.shield[2]) shield ??= at + n
+      }
+    })
+  })
+  if (shield !== undefined && (touches === undefined || shield <= touches)) return { verdict: 'shield', on: shield }
+  if (deepest >= SURE) return { verdict: 'hits', on: touches!, ...(deepest < SOLID && { isBarely: true as const }) }
+  if (deepest > -SURE) return { verdict: 'close', on: nearestOn }
+  return { verdict: last - at + 1 >= data.hits[data.hits.length - 1][1] ? 'misses' : 'unknown', on: nearestOn }
+}
+
+/** Every move they could have pressed on each of these frames, or just the ones given. Frames count from 0, and `to` is the last. */
+export function tryMoves(scene: Scene, who: Who, from: number, to: number, only?: Move[]): Tries {
+  const states = scene.states?.[sideOf(who)] ?? []
+  const rows = (only ?? [...AERIALS, ...GROUNDED]).map((move) => ({
+    move,
+    cells: Array.from({ length: to - from + 1 }, (_, i): Cell => (couldStart(states, move, from + i) ? tryMove(scene, who, move, from + i) : null)),
+  }))
+  return { who, from, rows: rows.filter((r) => only || r.cells.some(Boolean)) }
+}
+
+const SAYS: Record<Verdict, (on: string) => string> = {
+  hits: (on) => `hits, on ${on}`,
+  close: (on) => `too close to say, nearest on ${on}`,
+  misses: () => 'misses',
+  shield: (on) => `hits their shield, on ${on}`,
+  unknown: () => "can't say, the clip goes another way before it's over",
+}
+
+/** In words for Claude, frames from 1. */
+export function describeTries({ from, rows }: Tries): string {
+  return rows
+    .map(({ move, cells }) => {
+      const runs: { a: number; b: number; cell: Cell; first: number; last: number }[] = []
+      cells.forEach((cell, i) => {
+        const run = runs[runs.length - 1]
+        if (run && run.cell?.verdict === cell?.verdict && run.cell?.isBarely === cell?.isBarely) Object.assign(run, { b: i, last: cell?.on ?? 0 })
+        else runs.push({ a: i, b: i, cell, first: cell?.on ?? 0, last: cell?.on ?? 0 })
+      })
+      const range = (a: number, b: number) => (a === b ? `${a + 1}` : `${Math.min(a, b) + 1}-${Math.max(a, b) + 1}`)
+      return `${move}: ${runs.map((r) => `pressed on ${range(from + r.a, from + r.b)} ${r.cell?.isBarely ? 'barely ' : ''}${r.cell ? SAYS[r.cell.verdict](range(r.first, r.last)) : "couldn't, still in something"}`).join('; ')}`
+    })
+    .join('\n')
+}
+
+/** What to draw for one of them, up to where it lands or comes closest. */
+export async function ghostOf(scene: Scene, art: Pick<ArtStore, 'load'>, who: Who, move: Move, at: number): Promise<Ghost> {
+  const { verdict, on, isBarely } = tryMove(scene, who, move, at)
+  const ckind = ckindOf(scene, who)
+  const { scale } = characters[ckind]
+  const name = animationName(ckind, ACTIONS[move])
+  const outlines = (await art.load(ckind, new Set([name]))).get(name) ?? []
+  const frames = flightOf(scene, who, move, at, on).map(({ pose, hitboxes }) => ({
+    o: outlines.length ? Math.min(outlines.length - 1, pose.animFrame) : -1,
+    t: `translate(${pose.x} ${pose.y}) scale(${scale * pose.facing} ${scale}) scale(.1 -.1) translate(-500 -500)`,
+    hitboxes,
+  }))
+  return { who, move, from: at, outlines: outlines.slice(0, on - at + 2), frames, verdict, on, ...(isBarely && { isBarely }) }
+}

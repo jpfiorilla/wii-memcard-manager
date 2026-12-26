@@ -14,7 +14,8 @@ import { HITBOX, THEM } from "./colors";
 import { ScenePicture } from "./ScenePicture";
 import { cameraFor, coveredBy } from "./camera";
 import { Marks, USUAL_WIDTH } from "./StageMarks";
-import { cameraWith, roomyCamera, drawingsFor, type Mark } from "./marks";
+import { cameraWith, roomyCamera, drawingsFor, drawingsForGhost, type Mark } from "./marks";
+import type { Ghost } from "./tries";
 import { FrameDataButton } from "./FrameDataButton";
 import { FrameLanes, FrameStrip } from "./FrameDataView";
 import { percentShake } from "./frameCount";
@@ -158,6 +159,8 @@ type SavestatePreviewProps = {
   goTo?: Part | null;
   /** What an answer is pointing at there. */
   mark?: Mark | null;
+  /** What a move it tried looks like, when that's what it's pointing at. */
+  ghost?: Ghost | null;
   /** They went somewhere else in it themselves. */
   onLeave?: () => void;
   /** Kept at the frame on screen, for whoever needs to know. */
@@ -195,7 +198,7 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeave, frameRef, heldRef, resume = null, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
@@ -251,9 +254,9 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
   const clear = coveredBy(showsInputs && hasInputs, frameData);
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
-  const drawings = useMemo(() => (mark ? drawingsFor(scene, mark, at) : []), [scene, mark, at]);
+  const drawings = useMemo(() => (ghost ? drawingsForGhost(scene, ghost, at) : mark ? drawingsFor(scene, mark, at) : []), [scene, mark, ghost, at]);
   /** Makes room for all of it from the start, so the camera doesn't chase it. */
-  const whole = useMemo(() => (mark ? drawingsFor(scene, mark) : []), [scene, mark]);
+  const whole = useMemo(() => (ghost ? drawingsForGhost(scene, ghost) : mark ? drawingsFor(scene, mark) : []), [scene, mark, ghost]);
   /** Only stopped on a frame. While it plays it would give away what's next, and there's no time to read it. */
   const ahead = useMemo(() => (!isStill && isHeld && !isScrubbing && !mark ? aheadAt(scene, at) : []), [scene, at, isStill, isHeld, isScrubbing, mark]);
   const wide = ahead.length ? roomyCamera(camera[at], roomFor(ahead)) : null;
@@ -299,7 +302,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
+      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
         {ahead.length > 0 && <WhereToLabels scene={scene} at={at} ahead={ahead} scale={scale} />}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>

@@ -6,6 +6,7 @@ import type { Scene } from "@/vite-env";
 import type { Part } from "./part";
 import { stateAt } from "./frameCount";
 import { STAGES } from "./stages";
+import { AERIALS, GROUNDED, couldStart, partOfTry, type Ghost, type Move, type Verdict } from "./tries";
 
 export type Who = "you" | "them";
 const PLACES = ["left platform", "right platform", "top platform", "left ledge", "right ledge", "center stage"] as const;
@@ -19,8 +20,11 @@ export type Mark =
   | { does: "gap"; way: "up" | "across"; at: number }
   | { does: "path"; who: Who | "both"; from: number; to: number }
   | { does: "launch"; at: number }
-  | { does: "spot"; place: Place };
+  | { does: "spot"; place: Place }
+  /** A move that never happened. What it looks like comes from the main process, as a Ghost. */
+  | { does: "try"; who: Who; move: Move; at: number };
 
+const MOVES = [...AERIALS, ...GROUNDED];
 const WHO = "(you|them)";
 const FORMS: [RegExp, (m: string[]) => Mark][] = [
   [new RegExp(`^height ${WHO} (\\d+)$`), (m) => ({ does: "height", who: m[1] as Who, at: +m[2] - 1 })],
@@ -29,6 +33,10 @@ const FORMS: [RegExp, (m: string[]) => Mark][] = [
   [/^gap (up|across) (\d+)$/, (m) => ({ does: "gap", way: m[1] as "up" | "across", at: +m[2] - 1 })],
   [/^path (you|them|both) (\d+)-(\d+)$/, (m) => ({ does: "path", who: m[1] as Who | "both", from: +m[2] - 1, to: +m[3] })],
   [/^launch (\d+)$/, (m) => ({ does: "launch", at: +m[1] - 1 })],
+  [
+    new RegExp(`^try (?:${WHO} )?(${MOVES.join("|")}) (\\d+)$`, "i"),
+    (m) => ({ does: "try", who: (m[1] ?? "you") as Who, move: MOVES.find((name) => name.toLowerCase() === m[2])!, at: +m[3] - 1 }),
+  ],
   [new RegExp(`^spot (${PLACES.join("|")})$`), (m) => ({ does: "spot", place: m[1] as Place })],
 ];
 
@@ -221,12 +229,27 @@ export function drawingsFor(scene: Scene, mark: Mark, now = Infinity): Drawing[]
       const at = placeOf(scene, mark.place);
       return at ? [{ is: "spot", at, label: "Here" }] : [];
     }
+    case "try":
+      return [];
   }
+}
+
+const HOW_IT_WENT: Record<Verdict, string> = { hits: " hits", close: ", too close to say", misses: " misses", shield: " hits shield", unknown: ", no telling" };
+
+/** Over a move that never happened: that it's a what if, and how it went once it's there. */
+export function drawingsForGhost(scene: Scene, ghost: Ghost, now = Infinity): Drawing[] {
+  if (now < ghost.from) return [];
+  const at = Math.min(now, ghost.on);
+  const s = spriteOf(scene, ghost.who, at);
+  if (!s) return [];
+  const label = at < ghost.on ? `What if ${ghost.move}` : `${ghost.move}${ghost.isBarely ? " barely" : ""}${HOW_IT_WENT[ghost.verdict]}`;
+  return [{ is: "player", who: ghost.who, at: [s.x, s.y], top: s.y + (scene.ruler?.height ?? 20) + 8, label }];
 }
 
 /** Whether the clip has it: the frames are in it and there's something to draw. */
 export function canDraw(scene: Scene, mark: Mark): boolean {
   const count = scene.frames.length;
+  if (mark.does === "try") return Boolean(scene.states && couldStart(scene.states[mark.who === "you" ? 0 : 1], mark.move, mark.at));
   const isIn = mark.does === "spot" || (mark.does === "path" ? mark.from >= 0 && mark.to <= count && mark.to - mark.from > 1 : mark.at >= 0 && mark.at < count);
   return isIn && drawingsFor(scene, mark).length > 0;
 }
@@ -277,6 +300,8 @@ export function partFor(scene: Scene, mark: Mark, now: number): Part {
     const s = moveAt(scene, mark.who, mark.at);
     if (s) return { from: Math.max(0, s.from - MOVE.before), to: Math.min(scene.frames.length, Math.max(s.from + 2, s.hitOn === undefined ? s.to : s.hitOn + MOVE.after)) };
   }
+  // Until it's known where it lands.
+  if (mark.does === "try") return partOfTry(mark.at, mark.at);
   if (mark.does === "launch") {
     const found = launchAt(scene, mark.at);
     return { from: Math.max(0, (found?.hit ?? mark.at) - LAUNCH.before), to: Math.min(scene.frames.length, (found?.go ?? mark.at) + LAUNCH.after) };

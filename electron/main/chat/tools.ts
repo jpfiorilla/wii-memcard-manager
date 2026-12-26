@@ -3,9 +3,11 @@ import { z } from 'zod'
 import { ckindFromName, ckindName } from '../gcmemcard/tmceExportHeader'
 import { moveData } from '../preview/frameStates'
 import type { Scene } from '../preview/scene'
+import { AERIALS, GROUNDED, type Tries } from '../../../src/components/preview/tries'
+import { describeTries, tryMoves } from '../preview/whatIf'
 import { MOST_FRAMES, describeClip, lookAt } from './events'
 import { SKILLS, skillNamed } from './skills'
-import type { Level, Note } from './types'
+import type { Level, Note, Offer } from './types'
 
 /** Everything outside the clip itself, so the tools can be tested without files or the app. */
 export type Reach = {
@@ -26,8 +28,12 @@ export type Trail = {
   notes: { id: string; text: string }[]
   /** Other scenarios it looked at: id -> name. */
   clips: Map<string, string>
+  tried?: Tries
+  offer?: Offer
 }
 export const newTrail = (): Trail => ({ looked: [], shown: [], frames: [], notes: [], clips: new Map() })
+
+const MOST_PRESSES = 30
 
 const inputs = {
   look: z.object({
@@ -38,11 +44,21 @@ const inputs = {
     character: z.string().describe('Such as "Marth"'),
     moves: z.array(z.string()).max(12).optional().describe('Such as "upAir". Leave out for all of them.'),
   }),
+  try_moves: z.object({
+    from: z.number().int().min(1).describe('First frame they could have pressed it on'),
+    to: z.number().int().min(1).describe(`Last frame, at most ${MOST_PRESSES} in all`),
+    moves: z.array(z.enum([...AERIALS, ...GROUNDED])).optional().describe('Leave out for all of them, which is usually best'),
+    who: z.enum(['you', 'them']).optional().describe('"you" unless given'),
+  }),
+  offer_note: z.object({
+    text: z.string().min(3).max(240).describe('One plain sentence that will make sense without this clip: the situation, then what to do'),
+    about: z.enum(['game', 'play']).describe('"game" when it would be true for anyone in that spot, "play" when it is about how they play'),
+    is_correction: z.boolean().describe('Whether it shows that an earlier answer of yours in this chat was wrong or missed something'),
+  }),
   read_skill: z.object({ name: z.enum(SKILLS.map((s) => s.name) as [string, ...string[]]) }),
   save_note: z.object({
     text: z.string().min(3).max(240).describe('One plain sentence'),
-    source: z.enum(['they_said', 'seen']),
-    scenario_ids: z.array(z.string()).max(20).optional().describe('For "seen": the scenarios you looked at that show it'),
+    scenario_ids: z.array(z.string()).min(2).max(20).describe('The scenarios you looked at that show it'),
   }),
   delete_note: z.object({ id: z.string() }),
   list_scenarios: z.object({
@@ -58,17 +74,21 @@ type ToolName = keyof typeof inputs
 const ABOUT: Record<ToolName, string> = {
   look: "This clip frame by frame: what each player is doing and how far into it, where they are, their percent and what they're pressing.",
   frame_data: "A character's jumpsquat, and for each move: how many frames it lasts, the first frame they can act on (iasa), and the frames its hitboxes are out. No damage or knockback, and no specials.",
+  try_moves:
+    "What every move would have done instead: the game's hitboxes, put where the player really was, on every frame they could have pressed it, against where the other one really was. Says when it hits, when it misses, and when it's too close to say. It assumes the other player keeps doing what they did. Aerials follow the way they really went, and grounded moves are from standing still.",
+  offer_note: 'Offer to remember something they told you, for every later chat. They get a Remember button under your answer.',
   read_skill: 'How a good coach would think about one kind of question. The list of them is in your instructions.',
-  save_note: 'Remember something about how they play for other chats.',
+  save_note: 'Remember something you saw in at least two of their scenarios.',
   delete_note: 'Delete a note that turned out wrong.',
   list_scenarios: 'Their scenarios, newest first, with ids.',
   look_at_scenario: 'Everything that happened in another of their scenarios.',
 }
 
+const ALWAYS: ToolName[] = ['look', 'frame_data', 'try_moves', 'offer_note', 'read_skill']
 const BY_LEVEL: Record<Level, ToolName[]> = {
-  clip: ['look', 'frame_data', 'read_skill'],
-  notes: ['look', 'frame_data', 'read_skill', 'save_note', 'delete_note'],
-  all: ['look', 'frame_data', 'read_skill', 'save_note', 'delete_note', 'list_scenarios', 'look_at_scenario'],
+  clip: ALWAYS,
+  notes: [...ALWAYS, 'delete_note'],
+  all: [...ALWAYS, 'delete_note', 'save_note', 'list_scenarios', 'look_at_scenario'],
 }
 
 export const toolsFor = (level: Level) =>
@@ -114,16 +134,32 @@ export async function runChatTool(name: string, args: unknown, at: { scene: Scen
         trail.looked.push(`${a.character} frame data${a.moves?.length ? `: ${a.moves.join(', ')}` : ''}`)
         return text
       }
+      case 'try_moves': {
+        const { from, to, moves, who = 'you' } = inputs.try_moves.parse(args)
+        const last = Math.min(scene.frames.length, to, from + MOST_PRESSES - 1)
+        if (from > last) throw new Error(`This clip has frames 1 to ${scene.frames.length}, and the last frame can't be before the first.`)
+        const tries = tryMoves(scene, who, from - 1, last - 1, moves)
+        if (!tries.rows.some((r) => r.cells.some(Boolean))) throw new Error("They couldn't have started any of those on those frames: they were still in something. Look at when they could act.")
+        trail.tried = tries
+        trail.frames.push([from, Math.max(last, ...tries.rows.flatMap((r) => r.cells.map((c) => (c?.on ?? 0) + 1)))])
+        trail.looked.push(`what ${moves?.length ? moves.join(', ') : 'every move'} would have done, pressed on ${from}${last > from ? ` to ${last}` : ''}`)
+        return describeTries(tries)
+      }
+      case 'offer_note': {
+        const { text, about, is_correction } = inputs.offer_note.parse(args)
+        trail.offer = { text, about, isCorrection: is_correction }
+        return "They'll see it with a Remember button under your answer. Nothing is saved until they press it, so don't say it is."
+      }
       case 'read_skill': {
         const skill = skillNamed(inputs.read_skill.parse(args).name)!
         trail.looked.push(`how to think about ${skill.title.toLowerCase()}`)
         return skill.text
       }
       case 'save_note': {
-        const { text, source, scenario_ids = [] } = inputs.save_note.parse(args)
+        const { text, scenario_ids } = inputs.save_note.parse(args)
         const clips = [...new Set(scenario_ids)].flatMap((id) => trail.clips.get(id) ?? [])
-        if (source === 'seen' && (level !== 'all' || clips.length < 2)) throw new Error("Not saved. It has to be something they told you, or something you saw in at least two scenarios you looked at.")
-        const note = await reach.addNote(text, source === 'seen' ? clips : [])
+        if (clips.length < 2) throw new Error('Not saved. It has to be something you saw in at least two scenarios you looked at. For something they told you, use offer_note.')
+        const note = await reach.addNote(text, clips)
         trail.notes.push({ id: note.id, text: note.text })
         return 'Saved.'
       }

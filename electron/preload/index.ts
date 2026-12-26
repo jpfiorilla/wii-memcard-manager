@@ -87,6 +87,7 @@ contextBridge.exposeInMainWorld('chat', {
   settings: () => ipcRenderer.invoke('chat:settings'),
   setSettings: (change: unknown) => ipcRenderer.invoke('chat:setSettings', change),
   markWrong: (gciPath: string, turnId: string, why: string | null) => ipcRenderer.invoke('chat:markWrong', gciPath, turnId, why),
+  answerOffer: (gciPath: string, turnId: string, text: string | null) => ipcRenderer.invoke('chat:answerOffer', gciPath, turnId, text),
   clear: (gciPath: string) => ipcRenderer.invoke('chat:clear', gciPath),
   notes: () => ipcRenderer.invoke('chat:notes'),
   editNote: (id: string, text: string) => ipcRenderer.invoke('chat:editNote', id, text),
@@ -95,6 +96,7 @@ contextBridge.exposeInMainWorld('chat', {
 
 contextBridge.exposeInMainWorld('preview', {
   get: (gciPath: string, still?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still),
+  whatIf: (gciPath: string, who: string, move: string, at: number) => ipcRenderer.invoke('preview:whatIf', gciPath, who, move, at),
   beginExport: () => ipcRenderer.invoke('preview:beginExport'),
   endExport: (name: string, video?: Uint8Array) => ipcRenderer.invoke('preview:endExport', name, video),
   showExport: () => ipcRenderer.invoke('preview:showExport'),

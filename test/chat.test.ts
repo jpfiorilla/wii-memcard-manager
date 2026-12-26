@@ -9,6 +9,7 @@ import { askClaudeCode } from '../electron/main/chat/claudeCode'
 import { knownNumbers, uncheckedNumbers } from '../electron/main/chat/check'
 import { describeClip, eventsOf, lookAt, startersFor } from '../electron/main/chat/events'
 import { describeSession, runInSession } from '../electron/main/chat/session'
+import { describeNotes } from '../electron/main/chat/store'
 import { newTrail, runChatTool, toolsFor, type Reach } from '../electron/main/chat/tools'
 import type { Level } from '../electron/main/chat/types'
 import type { FrameState } from '../electron/main/preview/frameStates'
@@ -113,11 +114,11 @@ describe('what it can look at', () => {
   const run = (name: string, args: unknown, level: Level, trail = newTrail()) => runChatTool(name, args, { scene, level, reach, trail })
 
   it('gets more tools a level at a time, and no others work', async () => {
-    expect(names('clip')).toEqual(['look', 'frame_data', 'read_skill'])
-    expect(names('notes')).toEqual([...names('clip'), 'save_note', 'delete_note'])
-    expect(names('all')).toEqual([...names('notes'), 'list_scenarios', 'look_at_scenario'])
+    expect(names('clip')).toEqual(['look', 'frame_data', 'try_moves', 'offer_note', 'read_skill'])
+    expect(names('notes')).toEqual([...names('clip'), 'delete_note'])
+    expect(names('all')).toEqual([...names('notes'), 'save_note', 'list_scenarios', 'look_at_scenario'])
     await expect(run('look_at_scenario', { id: 'a' }, 'notes')).rejects.toThrow()
-    await expect(run('save_note', { text: 'I roll too much', source: 'they_said' }, 'clip')).rejects.toThrow()
+    await expect(run('save_note', { text: 'I roll too much', scenario_ids: ['a', 'b'] }, 'notes')).rejects.toThrow()
   })
 
   it('has frame data, with grabs on the frame the game has them', async () => {
@@ -126,12 +127,31 @@ describe('what it can look at', () => {
 
   it('only notes a pattern after seeing it in two clips', async () => {
     const trail = newTrail()
-    const note = { text: 'Keeps shielding late', source: 'seen', scenario_ids: ['a', 'b'] }
+    const note = { text: 'Keeps shielding late', scenario_ids: ['a', 'b'] }
     await run('look_at_scenario', { id: 'a' }, 'all', trail)
     await expect(run('save_note', note, 'all', trail)).rejects.toThrow(/at least two/)
     await run('look_at_scenario', { id: 'b' }, 'all', trail)
     expect(await run('save_note', note, 'all', trail)).toBe('Saved.')
     expect(saved).toEqual(['Keeps shielding late'])
+  })
+})
+
+describe('what they teach it', () => {
+  const taught = { id: 'g1', text: 'Reverse fAir covers falling past them', clips: [], date: '2026-12-26', about: 'game' as const, from: { clip: 'falcon PS' } }
+  const habit = { id: 'p1', text: 'I roll too much', clips: [], date: '2026-12-25' }
+
+  it('goes along with every question when it is about the game, and only when allowed when it is about them', () => {
+    expect(describeNotes([taught, habit], 'clip')).toMatch(/^What they taught you[^]*Reverse fAir[^]*about falcon PS\)$/)
+    expect(describeNotes([taught, habit], 'notes')).toMatch(/Reverse fAir[^]*Notes on their play[^]*I roll too much/)
+    expect(describeNotes([habit], 'clip')).toBe('')
+  })
+
+  it('is only offered, never saved', async () => {
+    const trail = newTrail()
+    const before = saved.length
+    expect(await runChatTool('offer_note', { text: taught.text, about: 'game', is_correction: true }, { scene, level: 'clip', reach, trail })).toMatch(/Nothing is saved until/)
+    expect(trail.offer).toEqual({ text: taught.text, about: 'game', isCorrection: true })
+    expect(saved.length).toBe(before)
   })
 })
 

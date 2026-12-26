@@ -6,10 +6,11 @@ import type { SideTab, Source } from "@/components/playlists/SidePanel";
 import type { Selection } from "@/components/playlists/selection";
 import type { Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
+import type { Ghost } from "@/components/preview/tries";
 
 export type PlayerState = { frame: number; isHeld: boolean; part: Part | null };
 /** Where an answer sent the player, and what it's pointing at there. */
-export type Sent = { path: string; part: Part; mark?: Mark };
+export type Sent = { path: string; part: Part; mark?: Mark; ghost?: Ghost };
 
 export type LastState = {
   /** In each list. */

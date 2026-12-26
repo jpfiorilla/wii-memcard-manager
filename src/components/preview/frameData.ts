@@ -5,7 +5,7 @@
  */
 import type { FrameState } from "@/vite-env";
 import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
-import { countOf, isHitting, isOnLedgeLine, isWithin, lastStuck, ledgeInvulLeft, stateAt } from "./frameCount";
+import { countOf, isHitting, isOnLedgeLine, isWithin, lastStuck, ledgeInvulText, stateAt } from "./frameCount";
 import { HITBOX, HITSTUN, INVUL, THEM } from "./colors";
 
 const SHIELDSTUN = "#b18cff";
@@ -68,15 +68,24 @@ function stripes(ctx: Ctx, x: number, y: number, width: number, height: number, 
   ctx.restore();
 }
 
+/** Thick is the 30 frames the ledge gives. Thin is what grabbing it, or a getup, adds to them. */
+const [LEDGE_THICK, ADDED_THICK] = [9, 4];
+
 /** The invul from the ledge, used up from the left. Up to the white mark they can't let go yet. */
 function drawLedge(ctx: Ctx, [from, to]: [number, number], frame: number, x: number, y: number) {
   const width = STRIP.width - PAD * 2;
   const at = (f: number) => x + ((Math.max(from, Math.min(to, f)) - from) / (to - from)) * width;
-  box(ctx, x, y - 4.5, width, 9, COVER, 2);
+  const grabTo = to - LEDGE_LEFT - 1;
+  const bar = (a: number, b: number, thick: number, color: string) => box(ctx, at(a), y - thick / 2, at(b) - at(a), thick, color, 2);
+  const both = (after: number, color: string) => {
+    if (after < grabTo) bar(after, grabTo, ADDED_THICK, color);
+    bar(Math.max(after, grabTo), to, LEDGE_THICK, color);
+  };
+  both(from, COVER);
   ctx.globalAlpha = 0.3;
-  box(ctx, x, y - 4.5, width, 9, INVUL, 2);
+  both(from, INVUL);
   ctx.globalAlpha = 1;
-  box(ctx, at(frame), y - 4.5, at(to) - at(frame), 9, INVUL, 2);
+  both(frame, INVUL);
   // It's always 30 after the grab, so this works for Link too.
   box(ctx, at(to - LEDGE_LEFT) - 1.5, y - 7, 3, 14, TEXT, 1.5);
 }
@@ -103,12 +112,12 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   ctx.font = font(600, 14);
   ctx.fillStyle = special ?? TEXT;
   ctx.fillText(s.name, x + PAD, y + 18);
-  const invulLeft = ledgeInvulLeft(s, frame);
-  if (invulLeft) {
+  const invulText = ledgeInvulText(s, frame);
+  if (invulText) {
     const after = x + PAD + ctx.measureText(s.name).width + 8;
     ctx.font = font(700, 14);
     ctx.fillStyle = TEXT;
-    ctx.fillText(`${invulLeft} invul`, after, y + 18);
+    ctx.fillText(invulText, after, y + 18);
   }
 
   ctx.textAlign = "right";
@@ -156,9 +165,16 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   for (const [from, to] of s.invul ?? []) {
     const first = s.counts[from - s.from];
     const last = s.counts[to - 1 - s.from];
+    const lit = frame >= from && frame < to ? 1 : DIM;
+    const ledgeTo = s.invulTo === undefined ? last : Math.max(first - 1, Math.min(last, first - 1 + (s.ledge?.[1] ?? from) - from));
     // Covers the line first: green over their blue is hard to tell from blue.
-    bar(first - 1, last, 9, COVER);
-    bar(first - 1, last, 9, INVUL, frame >= from && frame < to ? 1 : DIM);
+    const piece = (a: number, b: number, thick: number) => {
+      if (a >= b) return;
+      bar(a, b, thick, COVER);
+      bar(a, b, thick, INVUL, lit);
+    };
+    piece(first - 1, ledgeTo, LEDGE_THICK);
+    piece(ledgeTo, last, ADDED_THICK);
   }
   if (s.iasa) box(ctx, at(end) - 1.5, y + 26, 3, 14, TEXT, 1.5);
 }

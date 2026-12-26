@@ -4,4 +4,4 @@ import type { Clip } from './store'
 const PREFIX = 'clip:'
 export const clipIdOf = (gciPath: string) => (gciPath.startsWith(PREFIX) ? gciPath.slice(PREFIX.length) : null)
 /** Like a scenario, so everything that shows one can show a clip. */
-export const asRecording = ({ id, name, opponent, opponentCostume, against, at }: Clip) => ({ id: PREFIX + id, path: PREFIX + id, name, opponent, opponentCostume, against, mtimeMs: at })
+export const asRecording = ({ id, name, opponent, opponentCostume, against, at, punish }: Clip) => ({ id: PREFIX + id, path: PREFIX + id, name, opponent, opponentCostume, against, mtimeMs: at, ...(punish && { punish: { move: punish.move, plus: punish.plus, at: punish.at } }) })

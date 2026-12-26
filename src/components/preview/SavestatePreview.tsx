@@ -25,7 +25,9 @@ import { aheadAt, roomFor } from "./hitstun";
 import { WhereTo, WhereToLabels } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
-import { PLUS_SIZE, plusTag } from "./plusMinus";
+import { MOVE_SIZE, PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
+import { PunishMarks } from "./PunishMarks";
+import { missedIn } from "./punishes";
 import { StageText } from "./StageText";
 import type { Part } from "./part";
 import type { PlayerState } from "@/lastState";
@@ -264,7 +266,8 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const wide = ahead.length ? roomyCamera(camera[at], roomFor(ahead)) : null;
   const view = useEasedCamera(cameraWith(camera[at], [...whole, ...drawings]), wide);
   const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
-  const plus = isStill || mark ? null : plusTag(scene, at, view, scale);
+  const plus = isStill || mark ? null : plusTag(scene, at, view, scale, isHeld && !isScrubbing);
+  const missed = useMemo(() => missedIn(scene.punishes), [scene]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
   // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
@@ -280,6 +283,12 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
     // What's drawn stays, so they can watch themselves come up to it.
     if (mark) jump(at + by, true);
     else seek(at + by);
+  };
+  /** Stopped, so it says what there was. */
+  const goToMissed = (frame: number) => {
+    setPart(null);
+    setIsHeld(true);
+    jump(frame, true);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
   const skip = (by: 1 | -1) => seek(at + by * SKIP_SECONDS * FPS);
@@ -308,7 +317,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
         {ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
         {plus && (
-          <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale}>
+          <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.isTooLate && TOO_LATE_OPACITY} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
             {plus.text}
           </StageText>
         )}
@@ -378,19 +387,22 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
                 </StageButton>
               </Box>
               <Box className="timeline" sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
-                <Tip
-                  placement="top"
-                  isHidden={isScrubbing}
-                  lines={[
-                    { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
-                    { label: `Back or forward ${SKIP_SECONDS} seconds`, hotkeys: ["skipBack", "skipForward"] },
-                    part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
-                  ]}
-                >
-                  <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
-                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
-                  </Box>
-                </Tip>
+                <Box sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
+                  <Tip
+                    placement="top"
+                    isHidden={isScrubbing}
+                    lines={[
+                      { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
+                      { label: `Back or forward ${SKIP_SECONDS} seconds`, hotkeys: ["skipBack", "skipForward"] },
+                      part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
+                    ]}
+                  >
+                    <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
+                      <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
+                    </Box>
+                  </Tip>
+                  <PunishMarks missed={missed} count={scene.frames.length} onGoTo={goToMissed} />
+                </Box>
               </Box>
             </>
           )}

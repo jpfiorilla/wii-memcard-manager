@@ -17,6 +17,17 @@ export type StageShape = {
   moving?: boolean;
 };
 
+/** Where whoever stands there would run out of ground, or null when it can't be told. Nothing here moves, so not for platforms that do. */
+export function groundUnder(stage: number, x: number, y: number): [left: number, right: number] | null {
+  const shape = STAGES[stage];
+  if (!shape) return null;
+  const platform = !shape.moving && shape.platforms.find(([left, right, height]) => x >= left - 1 && x <= right + 1 && Math.abs(y - height) < 1);
+  if (platform) return [platform[0], platform[1]];
+  const corners = shape.ground.split(" ").map((p) => p.split(",").map(Number));
+  const across = corners.filter(([, cy]) => cy > -6).map(([cx]) => cx);
+  return y < 5 && across.length ? [Math.min(...across), Math.max(...across)] : null;
+}
+
 /** Keyed by Melee's external stage id. */
 export const STAGES: Record<number, StageShape> = {
   // Fountain of Dreams

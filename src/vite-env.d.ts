@@ -65,7 +65,9 @@ export type PlaylistSummary = {
 /** `name` is the one TM:CE's list shows. */
 /** What's known about someone, from most to least identifying. */
 export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
-export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number }
+export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish }
+/** What there was, how plus you were, and where in the clip. */
+export type MissedPunish = { move: string; plus: number; at: number }
 
 export type PlaylistView = {
   folder: string | null
@@ -267,6 +269,7 @@ export type Scene = {
   frames: SceneFrame[]
   states?: [you: FrameState[], them: FrameState[]]
   ruler?: { name: string; outline: string; t: string; height: number }
+  punishes?: import("./components/preview/punishes").Punish[]
 }
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {
@@ -361,6 +364,8 @@ export type ClipsApi = {
   rename: (path: string, name: string) => Promise<void>
   remove: (paths: string[]) => Promise<void>
   restore: (paths: string[]) => Promise<void>
+  /** Makes scenarios of missed punishes. Resolves to how many it made, and why not the others. */
+  toCard: (paths: string[]) => Promise<{ made: number; error?: string }>
   onChanged: (callback: () => void) => () => void
 }
 

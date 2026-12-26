@@ -1,4 +1,5 @@
 /** Whether the numbers in an answer come from somewhere. */
+import { withoutMarks } from '../../../src/components/preview/marks'
 
 const NUMBER = /\d+(?:\.\d+)?/g
 /** Small enough to be counting things: "two hits", "the 1st one". */
@@ -14,7 +15,9 @@ export function knownNumbers(shown: string[], looked: [from: number, to: number]
 }
 
 /** The numbers that aren't known, or the distance between two known ones the answer also gives. */
-export function uncheckedNumbers(answer: string, known: Set<number>, frameCount: number): number[] {
+export function uncheckedNumbers(written: string, known: Set<number>, frameCount: number): number[] {
+  // What words point at is checked by the app, which only draws what the clip has.
+  const answer = withoutMarks(written)
   const isKnown = (n: number) => known.has(n) || known.has(Math.round(n))
   const all = [...new Set(numbersIn(answer))]
   const sure = all.filter(isKnown)

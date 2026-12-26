@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, ButtonBase, CircularProgress, Tooltip, Typography } from "@mui/material";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import StopIcon from "@mui/icons-material/StopRounded";
-import type { Part } from "@/components/preview/part";
 import { useScene } from "@/components/preview/useScene";
 import type { CardRecording } from "@/vite-env";
 import { CONTROL, FOCUS, HOVER, LINE, PINK, QUIET, RADIUS, RAISED, SIZE, TEXT, VOID } from "@/theme/tokens";
+import type { Pointer } from "./AnswerText";
 import { ChatMenu } from "./ChatMenu";
 import { ConnectApp } from "./ConnectApp";
 import { ChatTurnView, QuestionBubble } from "./ChatTurnView";
@@ -22,14 +22,11 @@ const drafts = new Map<string, string>();
 type ChatPanelProps = {
   recording: CardRecording;
   chat: Chat;
-  /** The frame in the player, from 0. */
-  frameRef: RefObject<number>;
-  goTo: Part | null;
-  onGoTo: (part: Part) => void;
+  pointer: Pointer;
 };
 
 /** The chat about the scenario in the player. Never says anything until you do. */
-export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPanelProps) {
+export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
   const [draft, setDraftNow] = useState(() => drafts.get(recording.id) ?? "");
   const setDraft = (text: string) => {
     drafts.set(recording.id, text);
@@ -39,7 +36,7 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
   const logRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const result = useScene(recording);
-  const frameCount = result && "scene" in result ? result.scene.frames.length : 0;
+  const scene = result && "scene" in result ? result.scene : null;
   const { chat, pending, error } = c;
   const isPendingHere = pending?.recordingId === recording.id;
   const turnCount = chat?.turns.length ?? 0;
@@ -78,14 +75,14 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
     const q = question.trim();
     if (!q || pending) return;
     setDraft("");
-    void c.ask(q, (frameRef.current ?? 0) + 1);
+    void c.ask(q, (pointer.frameRef.current ?? 0) + 1);
   };
 
   return (
     <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box ref={logRef} role="log" aria-label="Chat about this scenario" sx={{ flex: 1, minHeight: 0, overflowY: "auto", mr: "-6px", pr: "6px", ml: "-4px", pl: "4px", display: "flex", flexDirection: "column", gap: "16px", scrollbarWidth: "thin", scrollbarColor: `${LINE} transparent` }}>
         {chat.turns.map((turn) => (
-          <ChatTurnView key={turn.id} turn={turn} frameCount={frameCount} goTo={goTo} onGoTo={onGoTo} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onNotes={() => setIsNotesOpen(true)} />
+          <ChatTurnView key={turn.id} turn={turn} scene={scene} pointer={pointer} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onNotes={() => setIsNotesOpen(true)} />
         ))}
         {isPendingHere && (
           <>

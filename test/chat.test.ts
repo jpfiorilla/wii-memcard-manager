@@ -87,6 +87,14 @@ describe('checking an answer', () => {
     expect(uncheckedNumbers('fAir comes out on frame 4 and kills at 95%.', known, 215)).toEqual([4, 95])
     expect(uncheckedNumbers('Look at [150].', known, 215)).toEqual([150])
   })
+  it("leaves what words point at out of it, since the app checks that", () => {
+    expect(uncheckedNumbers('You [never got close](gap up 171) on [113].', known, 215)).toEqual([])
+  })
+  it('turns words that point at something into buttons, when the clip has it', () => {
+    const pieces = (text: string) => piecesOf(text, 215, (m) => m.does === 'gap')
+    expect(pieces('You [never got close](gap up 61) on [61].')).toEqual(['You ', { words: 'never got close', mark: { does: 'gap', way: 'up', at: 60 } }, ' on ', { from: 60, to: 61 }, '.'])
+    expect(pieces('[Up here](height you 61), [there](the moon).')).toEqual(['Up here', ', ', 'there', '.'])
+  })
   it('turns bracketed frames into places in the clip', () => {
     expect(piecesOf('Go to [113], or [90-109]. Not [900].', 215)).toEqual(['Go to ', { from: 112, to: 113 }, ', or ', { from: 89, to: 109 }, '. Not ', '900', '.'])
   })

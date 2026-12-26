@@ -97,10 +97,9 @@ white, so a color stands out.
 
 - **The color goes by frame, not by state.** A tech roll is green for its first 20 frames, then turns white.
   That's when you can hit it.
-- **The line matches.** Hitstun fills in orange. Invul frames are a green block, like the yellow one for
+- **The line matches.** Hitstun fills in orange. The box lights up green while they're invul, and those frames are a green block, like the yellow one for
   hitboxes.
-- **Whole clip matches too.** Hitstun and shieldstun blocks take their color. Invul is a green stripe under
-  exactly those frames.
+- **Whole clip matches too.** Hitstun and shieldstun blocks take their color. Invul frames are solid green.
 - **Shieldstun has soft stripes,** like the character does. They move one step a frame, so they stop when the
   clip stops. Its length comes from the replay, so it's right for light shields too.
 - When hitstun ends in the air, orange "Hitstun" turns into white "Tumble", or "Fall" after a light hit.

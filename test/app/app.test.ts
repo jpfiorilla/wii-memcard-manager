@@ -120,3 +120,27 @@ it("restarting to update doesn't wait for itself", async () => {
   // Gets past the check for unfinished work, and only stops because there's nothing downloaded here.
   await vi.waitFor(async () => expect(await app.page.evaluate(() => window.updates.install())).toEqual({ ok: false, error: "There's no update ready" }))
 })
+
+it('Command U restarts to update, only once there is one', async () => {
+  const press = () => app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+u' : 'Control+u')
+  const pretend = async (status: string) => {
+    await app.electron.evaluate(({ ipcMain }, status) => {
+      for (const c of ['updates:get', 'updates:install']) ipcMain.removeHandler(c)
+      ipcMain.handle('updates:get', () => ({ status, version: '99.0.0', notes: 'One\nTwo', canUpdate: true }))
+      ipcMain.handle('updates:install', () => ({ ok: false, error: 'Asked to restart' }))
+    }, status)
+    await app.page.reload()
+    await app.rows.first().waitFor()
+  }
+  await pretend('downloading')
+  await press()
+  await pretend('ready')
+  const button = app.page.getByRole('button', { name: 'Restart to update' })
+  await button.waitFor()
+  expect(await app.page.getByText('Asked to restart').count()).toBe(0)
+  await button.hover()
+  await app.page.getByRole('tooltip').getByText('99.0.0').waitFor()
+  await app.page.screenshot({ path: process.env.UPDATE_PICTURE ?? `${app.dir}/update.png` })
+  await press()
+  await app.page.getByText('Asked to restart').waitFor()
+})

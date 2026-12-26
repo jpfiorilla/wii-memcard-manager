@@ -8,7 +8,12 @@ on:
 
 jobs:
   vitest:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Releases are built on Windows too, and it's the one that finds file name and line ending trouble.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,4 +29,5 @@ jobs:
         run: npm test
 
       - name: Click through the app
+        if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:app

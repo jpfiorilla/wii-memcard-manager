@@ -19,7 +19,7 @@
     "build": "node scripts/prepare-tm-sync.mjs && node scripts/prepare-savestates.mjs && node scripts/prepare-mcp.mjs && tsc && vite build && electron-builder --publish never",
     "fetch:tm-sync": "node scripts/fetch-tm-sync.mjs",
     "preview": "vite preview",
-    "pretest": "vite build --mode=test",
+    "pretest": "install-electron && vite build --mode=test",
     "test": "vitest run",
     "test:app": "vite build && vitest run --config vitest.app.config.ts",
     "test:chat": "vitest run --config vitest.questions.config.ts"

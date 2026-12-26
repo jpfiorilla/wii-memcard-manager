@@ -8,6 +8,8 @@ import { runTool } from '../assistant/actions'
 import { during } from '../activity'
 import { log } from '../log'
 import { readLibrary } from '../memcard'
+import { asRecording, clipIdOf } from '../clips/ids'
+import { clipWith } from '../clips/store'
 import { readClip } from '../preview'
 import { track } from '../usage'
 import { askClaude, explain, type Question } from './ask'
@@ -42,6 +44,9 @@ const runner = () => ({
 })
 
 async function recordingAt(gciPath: string) {
+  const id = clipIdOf(gciPath)
+  const clip = id && (await clipWith(id))
+  if (clip) return asRecording(clip)
   const found = (await readLibrary())?.recordings.find((r) => r.path === gciPath)
   if (!found) throw new Error("That scenario isn't here any more.")
   return found

@@ -142,6 +142,21 @@ export function Marks({ scene, drawings, camera }: MarksProps) {
         if (d.is === "ruler") return <Ruler key={i} scene={scene} drawing={d} scale={scale} />;
         if (d.is === "path") return <path key={i} d={`M${d.points.map((p) => p.map((n) => n.toFixed(2)).join(" ")).join("L")}`} {...DOTS} strokeWidth={1.1} stroke={colorOf(d.who)} />;
         if (d.is === "protractor") return <Protractor key={i} drawing={d} scale={scale} />;
+        if (d.is === "player") {
+          const [px, py] = d.at;
+          const color = colorOf(d.who);
+          return (
+            <g key={i} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
+              <ellipse cx={px} cy={py} rx={9} ry={2.4} strokeWidth={0.9} />
+              <path d={`M${px} ${d.top + 7}v-6m-3 3l3 -3l3 3`} strokeWidth={1.4} />
+              <g stroke="none">
+                <Label at={[px, d.top + 10.5]} color={color} scale={scale}>
+                  {d.label}
+                </Label>
+              </g>
+            </g>
+          );
+        }
         const [sx, sy] = d.at;
         return (
           <g key={i} fill="none" stroke={CHALK} strokeLinecap="round" strokeLinejoin="round">

@@ -5,6 +5,8 @@ export type Level = (typeof LEVELS)[number]
 export type Turn = {
   id: string
   question: string
+  /** The frame it was asked on, from 1. Not on ones from before 1.13.3. */
+  frame?: number
   answer: string
   /** Everything it looked at, in words. */
   looked: string[]

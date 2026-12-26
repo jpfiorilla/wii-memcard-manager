@@ -91,7 +91,7 @@ export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onNotes }: Cha
           </Box>
         )}
         <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", opacity: isWrong ? 0.55 : 1 }}>
-          <AnswerText text={turn.answer} scene={scene} pointer={pointer} />
+          <AnswerText text={turn.answer} askedOn={turn.frame} scene={scene} pointer={pointer} />
         </Box>
         {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.body, lineHeight: "20px", color: AMBER }}>{turn.wrong}</Typography>}
         {turn.notes.map((n) => (

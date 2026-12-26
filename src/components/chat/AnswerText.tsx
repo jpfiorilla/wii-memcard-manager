@@ -22,6 +22,8 @@ export type Pointer = {
 
 type AnswerTextProps = {
   text: string;
+  /** The frame it was asked on, from 1. */
+  askedOn?: number;
   /** Null until it's loaded. */
   scene: Scene | null;
   pointer: Pointer;
@@ -33,10 +35,10 @@ const isSame = (a: Mark | null, b: Mark) => JSON.stringify(a) === JSON.stringify
  * An answer, with its frames as buttons: one goes there and waits, a range plays that part. Words that point at
  * something go to where it is and draw it, until they're clicked again or the player moves on.
  */
-export function AnswerText({ text, scene, pointer: { goTo, mark, onGoTo, onLeave, frameRef } }: AnswerTextProps) {
+export function AnswerText({ text, askedOn, scene, pointer: { goTo, mark, onGoTo, onLeave, frameRef } }: AnswerTextProps) {
   return text.split(/\n+/).map((paragraph, i) => (
     <Typography key={i} sx={{ fontSize: SIZE.reading, lineHeight: "25px", textWrap: "pretty", overflowWrap: "anywhere" }}>
-      {piecesOf(paragraph, scene?.frames.length ?? 0, (m) => scene !== null && canDraw(scene, m)).map((piece, k) => {
+      {piecesOf(paragraph, scene?.frames.length ?? 0, (m) => scene !== null && canDraw(scene, m), askedOn && askedOn - 1).map((piece, k) => {
         if (typeof piece === "string") return piece;
         if ("mark" in piece) {
           const isDrawn = isSame(mark, piece.mark);

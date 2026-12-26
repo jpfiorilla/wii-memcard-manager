@@ -45,6 +45,11 @@ respawn platform instead. **From replays…** does the same for replays you alre
 tournament or set under your base replays folder. Offline games without connect codes find you by
 nametag, port or character from clip settings, then by who pressed D-pad down.
 
+**Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the last 20 seconds before
+the press and 3 after show up in the Clips tab (Command 2), and play like scenarios do. They never go on the memory card. Games already
+in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by
+your opponent.
+
 **Deleted on the Wii:** delete a scenario in TM:CE and, the next time TM Sync starts (or the SD
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.

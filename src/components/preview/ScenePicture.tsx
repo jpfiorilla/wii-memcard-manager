@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from "react";
 import type { Scene } from "@/vite-env";
 import { PINK } from "@/theme/tokens";
-import { HITBOX, HITSTUN, THEM } from "./colors";
+import { HITBOX, HITSTUN, SHIELDSTUN, THEM } from "./colors";
 import { isWithin, stateAt } from "./frameCount";
-import { hitstunLeft } from "./hitstun";
+import { stunLeft, type Stun } from "./hitstun";
 import { reachOf } from "./outline";
 import { STAGES, type StageShape } from "./stages";
 import type { Ghost } from "./tries";
@@ -44,8 +44,24 @@ function Stage({ stage }: { stage: StageShape }) {
 /** Can't be hit right now: hollow, with a dotted edge. */
 const INVUL_LOOK = { fillOpacity: 0.12, strokeWidth: 4.5, strokeDasharray: "11 8" };
 
-/** Fills them with hitstun, down to how much is left. */
-function Drain({ outline, t, left }: { outline: string; t: string; left: number }) {
+/** How wide shieldstun's stripes are, how far they lean, and how far they move in a frame. */
+const STRIPES = { width: 2.4, lean: 35, step: 0.4 };
+
+/** In game units, so the stripes lean the same whichever way they face. */
+function StripesIn({ outline, t, fill, bottom, top }: { outline: string; t: string; fill: string; bottom: number; top: number }) {
+  const id = useId();
+  return (
+    <>
+      <clipPath id={id}>
+        <path d={outline} transform={t} />
+      </clipPath>
+      <rect clipPath={`url(#${id})`} x={-1000} width={2000} y={bottom - 1} height={top - bottom + 2} fill={fill} />
+    </>
+  );
+}
+
+/** Fills them with hitstun or shieldstun, down to how much is left. The stripes only move when the clip does. */
+function Drain({ outline, t, stun, left, at }: { outline: string; t: string; stun: Stun; left: number; at: number }) {
   const id = useId();
   const reach = left > 0 ? reachOf(outline, t) : null;
   if (!reach) return null;
@@ -56,7 +72,16 @@ function Drain({ outline, t, left }: { outline: string; t: string; left: number 
         <rect x={-1000} width={2000} y={bottom - 1} height={(top - bottom) * left + 1} />
       </clipPath>
       <g clipPath={`url(#${id})`}>
-        <path data-testid="hitstun" data-left={left.toFixed(2)} d={outline} transform={t} fill={HITSTUN} stroke={OUTLINE} strokeWidth={2} />
+        {stun === "shieldstun" && (
+          <pattern id={`${id}stripes`} width={STRIPES.width * 2} height={10} patternUnits="userSpaceOnUse" patternTransform={`rotate(${STRIPES.lean}) translate(${(at * STRIPES.step) % (STRIPES.width * 2)} 0)`}>
+            <rect width={STRIPES.width * 2} height={10} fill={SHIELDSTUN} />
+            <rect width={STRIPES.width} height={10} fill="#5a3d9e" />
+          </pattern>
+        )}
+        <g transform={t}>
+          <path data-testid={stun} data-left={left.toFixed(2)} d={outline} fill={stun === "hitstun" ? HITSTUN : SHIELDSTUN} stroke={OUTLINE} strokeWidth={2} />
+        </g>
+        {stun === "shieldstun" && <StripesIn outline={outline} t={t} fill={`url(#${id}stripes)`} bottom={bottom} top={top} />}
       </g>
     </>
   );
@@ -126,17 +151,20 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, ghost =
         {frame.sprites.map((s, i) => {
           if (s.isGone) return null;
           const color = s.you ? YOU : THEM;
+          const stun = s.follower || s.invul ? null : stunLeft(scene.states && stateAt(scene.states[s.you ? 0 : 1], at), at);
           return (
             <g key={i} opacity={isTrying(s) ? 0.28 : undefined}>
               {s.o >= 0 ? (
                 <>
                 <path d={scene.outlines[s.o]} transform={s.t} {...(s.invul ? { "data-testid": "invul", ...INVUL_LOOK, fill: color, stroke: color } : { fill: color, stroke: OUTLINE, strokeWidth: 2 })} />
-                {!s.follower && !s.invul && <Drain outline={scene.outlines[s.o]} t={s.t} left={hitstunLeft(scene.states && stateAt(scene.states[s.you ? 0 : 1], at), at)} />}
+                {stun?.stun === "hitstun" && <Drain outline={scene.outlines[s.o]} t={s.t} at={at} {...stun} />}
                 </>
               ) : (
                 <circle cx={s.x} cy={s.y + 7} r={5} fill={color} />
               )}
               {s.shield && <circle cx={s.shield[0]} cy={s.shield[1]} r={s.shield[2]} fill={color} opacity={0.45} />}
+              {/* Over the shield, which would dull it. */}
+              {stun?.stun === "shieldstun" && s.o >= 0 && <Drain outline={scene.outlines[s.o]} t={s.t} at={at} {...stun} />}
             </g>
           );
         })}

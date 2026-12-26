@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aheadAt, hitstunLeft, launchesOf } from '../src/components/preview/hitstun'
+import { aheadAt, launchesOf, stunLeft } from '../src/components/preview/hitstun'
 import { reachOf } from '../src/components/preview/outline'
 import type { FrameState, Scene } from '../src/vite-env'
 
@@ -32,11 +32,11 @@ function clip({ angle = 60, stick = [0, 0], length = 40, off = 0, counted = leng
 describe('how much is left', () => {
   const [stun] = clip().states![1]
   it('is all of it in hitlag, and runs out', () => {
-    expect(hitstunLeft(stun, HIT)).toBe(1)
-    expect(hitstunLeft(stun, START + 19)).toBe(0.5)
-    expect(hitstunLeft(stun, stun.to - 1)).toBeCloseTo(1 / 40)
+    expect(stunLeft(stun, HIT)).toEqual({ stun: 'hitstun', left: 1 })
+    expect(stunLeft(stun, START + 19)?.left).toBe(0.5)
+    expect(stunLeft(stun, stun.to - 1)?.left).toBeCloseTo(1 / 40)
   })
-  it('is nothing when they are doing something else', () => expect(hitstunLeft(clip().states![1][1], 60)).toBe(0))
+  it('is nothing when they are doing something else', () => expect(stunLeft(clip().states![1][1], 60)).toBeNull())
 })
 
 describe('where they go from here', () => {
@@ -74,4 +74,32 @@ it('finds how low and high an outline reaches, turned or not', () => {
   // Curves, arcs with their flags run together, and closing, which goes back to where it started.
   expect(reachOf('M450 400c0 0 0 0 100 0a5 5 0 01.5 100s0 0-100 0zv50', 'translate(5 20) scale(1 1)')).toEqual([20, 30])
   expect(reachOf('', 'translate(5 20) scale(1 1)')).toBeNull()
+})
+
+describe('shieldstun', () => {
+  /** Hit on 10 with 5 frames of hitlag, then 6 of shieldstun, sliding back this far each frame. */
+  const shielded = (slide: number, length: number | undefined = 6) => {
+    const scene = clip()
+    const stun: FrameState = { from: HIT, to: START + 6, name: 'Shieldstun', kind: 'shieldstun', counts: [0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6], ...(length && { length }) }
+    scene.frames.forEach((f, i) => Object.assign(f.sprites[0], { x: slide * Math.max(0, Math.min(6, i - START)), y: 0 }))
+    scene.states = [[], [stun, { ...stun, from: stun.to, to: 90, name: 'Shield', kind: 'open' }]]
+    return scene
+  }
+  it('drains too, and there is still some left on its last frame', () => {
+    const [stun] = shielded(1).states![1]
+    expect(stunLeft(stun, HIT)).toEqual({ stun: 'shieldstun', left: 1 })
+    expect(stunLeft(stun, START + 5)?.left).toBeCloseTo(1 / 7)
+  })
+  it("goes by when it was over if it doesn't say how long it is", () => {
+    const [stun] = shielded(1, 0).states![1]
+    expect(stun.length).toBeUndefined()
+    expect(stunLeft(stun, START + 5)?.left).toBeCloseTo(1 / 7)
+  })
+  it('shows how far back it pushes them, and no DI range', () => {
+    const [ahead] = aheadAt(shielded(2), HIT)
+    expect(ahead.path).toHaveLength(7)
+    expect(ahead.path.at(-1)![0]).toBe(12)
+    expect(ahead.range).toBeNull()
+  })
+  it('says nothing when they barely move', () => expect(aheadAt(shielded(0.2), HIT)).toEqual([]))
 })

@@ -1,6 +1,6 @@
 /**
- * Hitstun, for drawing it on the characters: how much is left, where a launch goes from here, and everywhere DI could have
- * sent it. Pure. The stories are in docs/stories/hitstun.md.
+ * Hitstun and shieldstun, for drawing them on the characters: how much is left, where they go from here, and everywhere DI
+ * could have sent them. Pure. The stories are in docs/stories/hitstun.md and shieldstun.md.
  */
 import type { FrameState, Scene, SceneSprite } from "@/vite-env";
 import type { Point, Who } from "./marks";
@@ -47,29 +47,43 @@ const MOST_DI = 18;
 /** Stick values go to 80, and less than this is nothing. */
 const STICK = { most: 80, deadzone: 23 };
 
-/** How much of their hitstun is left, from 1 to 0. All of it in hitlag, where it hasn't started. */
-export function hitstunLeft(state: FrameState | undefined, at: number): number {
-  if (state?.kind !== "hitstun" || !state.length) return 0;
-  const count = state.counts[at - state.from] ?? state.length;
-  return Math.max(0, Math.min(1, 1 - count / state.length));
+export type Stun = "hitstun" | "shieldstun";
+
+/** What they're stuck in and how much of it is left, from 1 to 0. All of it in hitlag, where it hasn't started. */
+export function stunLeft(state: FrameState | undefined, at: number): { stun: Stun; left: number } | null {
+  if (!state || (state.kind !== "hitstun" && state.kind !== "shieldstun")) return null;
+  // Not every shieldstun says how long it is, but it's over when they're out of it. Its last frame counts, so there's still some left on it.
+  const length = state.kind === "hitstun" ? state.length : (state.length ?? state.counts[state.counts.length - 1]) + 1;
+  if (!length) return null;
+  const count = state.counts[at - state.from] ?? length;
+  return { stun: state.kind, left: Math.max(0, Math.min(1, 1 - count / length)) };
 }
 
-/** `go` is the first frame out of hitlag, and `to` the first after hitstun. */
-export type Launch = { who: Who; go: number; to: number; length: number };
+/** Someone being sent, or pushed back in shield. `go` is the first frame out of hitlag, and `to` the first they're out of it. */
+export type Launch = { stun: Stun; who: Who; go: number; to: number; length: number };
 
 const spriteOf = (scene: Scene, who: Who, at: number): SceneSprite | undefined => scene.frames[at]?.sprites.find((s) => s.you === (who === "you") && !s.follower && !s.isGone);
 const middle = (s: SceneSprite): Point => [s.x, s.y + MIDDLE];
 
 const found = new WeakMap<Scene, Launch[]>();
-/** Every hit that sent someone. */
+/** Pushed back less than this, and where they end up would be drawn right on top of them. */
+const FAR_ENOUGH = 10;
+
+/** Every hit that sent someone, on them or on their shield. */
 export function launchesOf(scene: Scene): Launch[] {
   const known = found.get(scene);
   if (known) return known;
   const launches = (scene.states ?? []).flatMap((states, i) =>
     states.flatMap((s): Launch[] => {
-      if (s.kind !== "hitstun" || !s.length || s.length < TUMBLE) return [];
+      const who = i ? "them" : "you";
       const lag = s.counts.findIndex((n) => n > 0);
-      return lag < 0 ? [] : [{ who: i ? "them" : "you", go: s.from + lag, to: s.to, length: s.length }];
+      if (lag < 0) return [];
+      const [go, to] = [s.from + lag, s.to];
+      if (s.kind === "shieldstun") {
+        const [start, end] = [spriteOf(scene, who, go), spriteOf(scene, who, to)];
+        return start && end && Math.abs(end.x - start.x) >= FAR_ENOUGH ? [{ stun: s.kind, who, go, to, length: to - go }] : [];
+      }
+      return s.kind === "hitstun" && s.length && s.length >= TUMBLE ? [{ stun: s.kind, who, go, to, length: s.length }] : [];
     }),
   );
   found.set(scene, launches);
@@ -97,7 +111,8 @@ const SINK = 4.5;
 export type DiRange = Point[][];
 
 /** Null when it can't be worked out. */
-export function diRange(scene: Scene, { who, go, to }: Launch): DiRange | null {
+export function diRange(scene: Scene, { stun, who, go, to }: Launch): DiRange | null {
+  if (stun === "shieldstun") return null;
   const air = AIR[who === "you" ? scene.hmn : scene.cpu];
   const [start, a, b, last] = [go, go + 1, go + 2, to].map((k) => spriteOf(scene, who, k));
   const input = scene.frames[Math.max(0, go - 1)]?.inputs?.[who === "you" ? 0 : 1];
@@ -163,7 +178,7 @@ export function aheadAt(scene: Scene, at: number): Ahead[] {
   return launchesOf(scene).flatMap((launch): Ahead[] => {
     const { who, go, to } = launch;
     const states = scene.states![who === "you" ? 0 : 1];
-    const state = states.find((s) => s.to === to && s.kind === "hitstun")!;
+    const state = states.find((s) => s.to === to && s.kind === launch.stun)!;
     if (at < state.from || at >= to || to - go < 3) return [];
     const from = Math.max(at, go);
     const spots = Array.from({ length: to - from + 1 }, (_, i) => spriteOf(scene, who, from + i));

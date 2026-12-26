@@ -113,7 +113,7 @@ describe('what it can look at', () => {
   const run = (name: string, args: unknown, level: Level, trail = newTrail()) => runChatTool(name, args, { scene, level, reach, trail })
 
   it('gets more tools a level at a time, and no others work', async () => {
-    expect(names('clip')).toEqual(['look', 'frame_data'])
+    expect(names('clip')).toEqual(['look', 'frame_data', 'read_skill'])
     expect(names('notes')).toEqual([...names('clip'), 'save_note', 'delete_note'])
     expect(names('all')).toEqual([...names('notes'), 'list_scenarios', 'look_at_scenario'])
     await expect(run('look_at_scenario', { id: 'a' }, 'notes')).rejects.toThrow()

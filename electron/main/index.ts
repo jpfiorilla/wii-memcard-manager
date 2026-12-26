@@ -9,7 +9,7 @@ import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActive
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
 import { readWindowState, writeWindowState } from './windowState'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
-import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
+import { clipperConfig, clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
 import { registerClipsIpc } from './clips'
 import { registerExportIpc } from './preview/exportIpc'
@@ -166,7 +166,7 @@ registerActivityIpc()
 registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
-registerClipsIpc()
+registerClipsIpc(clipperConfig)
 registerAssistantIpc()
 registerChatIpc()
 registerUpdatesIpc()

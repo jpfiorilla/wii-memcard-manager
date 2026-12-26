@@ -106,21 +106,23 @@ export type SavestateOutcome = {
  * Writes a savestate for each clip-button press by you in `replay` into `gciFolder`: one result
  * per press, with an error for presses tm_replay couldn't export (e.g. mid special move). Which
  * player is you comes from identify.ts, so offline games without connect codes work too. Files
+ * `only` makes one that ends on a frame of your choice instead, named after another, both counted like Slippi. Files
  * are named after the savestate and the day they were made ("falco FoD 2.22 - 2026-12-18.gci").
  */
-export async function makeSavestates(replay: string, gciFolder: string, config: Config): Promise<SavestateOutcome> {
+export async function makeSavestates(replay: string, gciFolder: string, config: Config, only?: { at: number; frames: number; named: number }): Promise<SavestateOutcome> {
   const s = config.savestates
   const helper = savestateHelperPath()
   if (!fs.existsSync(helper)) throw new Error(`scenario maker missing at ${helper}`)
   const me = await findMe(replay, s.button, config)
   if ('error' in me) {
-    recordInLedger(replay, 0)
+    if (!only) recordInLedger(replay, 0)
     return { results: [], skipped: me.error }
   }
   const args = [
     '--slp', replay, '--out', gciFolder, '--port', String(me.playerIndex),
-    '--frames', String(s.frames), '--slots', String(s.slots), '--button', s.button, '--stamp', stampFor(new Date()),
+    '--frames', String(only?.frames ?? s.frames), '--slots', String(s.slots), '--button', s.button, '--stamp', stampFor(new Date()),
   ]
+  if (only) args.push('--at', String(only.at), '--named', String(only.named))
   const playedAt = me.startAt && localTime(me.startAt)
   if (playedAt) args.push('--time', playedAt)
   const r = await runHelper(args)
@@ -135,7 +137,8 @@ export async function makeSavestates(replay: string, gciFolder: string, config: 
     }
   }
   const files = results.flatMap((x) => (x.file ? [x.file] : []))
-  recordInLedger(replay, files.length)
+  // The ledger is for which games had their presses made already.
+  if (!only) recordInLedger(replay, files.length)
   rememberPlayers(files, me.whoPlayed, replay)
   await rememberMotion(files, replay)
   return { results, skipped: results.length ? undefined : 'no clip button presses' }

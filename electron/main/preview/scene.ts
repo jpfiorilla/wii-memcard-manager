@@ -5,6 +5,8 @@ import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
+import { punishesOf } from './outOfShield'
+import type { Punish } from '../../../src/components/preview/punishes'
 import { rulerFor, type Ruler } from './ruler'
 
 export type SceneSprite = {
@@ -39,6 +41,8 @@ export type Scene = {
   frames: SceneFrame[]
   /** What each of them is doing, when it came from a replay that says. */
   states?: [hmn: FrameState[], cpu: FrameState[]]
+  /** What there was out of shield, for everyone who was plus after a hit on it. */
+  punishes?: Punish[]
   /** To compare distances with. */
   ruler?: Ruler
 }
@@ -165,5 +169,6 @@ export async function buildScene(
     const poses = frames.map((f) => f[side][0])
     return { poses, states: statesOf(poses, around[side].lead, around[side].tail) }
   })
-  return { ...scene, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
+  const known: Scene = { ...scene, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
+  return { ...known, punishes: punishesOf(known) }
 }

@@ -7,6 +7,7 @@ import os from 'node:os'
 import { installConsoleLogging, log, logFilePath } from './log'
 import { onPlaylistsChanged, registerMemcardIpc, resumeMemcardSession, setActivePlaylist, trayPlaylists } from './memcard'
 import { CKIND_ICON_SLUGS } from './gcmemcard/tmceExportHeader'
+import { readWindowState, writeWindowState } from './windowState'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
@@ -62,12 +63,39 @@ const indexHtml = path.join(RENDERER_DIST, 'index.html')
 /** The same as the page (VOID in src/theme/tokens.ts). */
 const BACKGROUND = '#0d0221'
 
+const windowStateFile = () => path.join(app.getPath('userData'), 'window-state.json')
+/** Moving a window says so many times a second. */
+const SETTLED_MS = 500
+
+function keepWindowState(w: BrowserWindow) {
+  let timer: NodeJS.Timeout | undefined
+  const save = () => {
+    clearTimeout(timer)
+    if (w.isDestroyed()) return
+    const isMaximized = w.isMaximized()
+    const isFullScreen = w.isFullScreen()
+    // Normal bounds are what it goes back to from those. Otherwise they can be from before the last resize.
+    const bounds = isMaximized || isFullScreen ? w.getNormalBounds() : w.getBounds()
+    writeWindowState(windowStateFile(), { ...bounds, isMaximized, isFullScreen })
+  }
+  const saveSoon = () => {
+    clearTimeout(timer)
+    timer = setTimeout(save, SETTLED_MS)
+  }
+  w.on('resize', saveSoon)
+  w.on('move', saveSoon)
+  // Ahead of whatever hides it.
+  w.prependListener('close', save)
+}
+
 async function createWindow(startHidden = false) {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize
+  const last = readWindowState(windowStateFile(), screen.getAllDisplays().map((d) => d.workArea))
   win = new BrowserWindow({
     title: 'Wii Memcard Manager',
-    width,
-    height,
+    width: last?.width ?? width,
+    height: last?.height ?? height,
+    ...(last && { x: last.x, y: last.y }),
     minWidth: 960,
     // Tall enough for a full card of 25 names without scrolling.
     minHeight: 720,
@@ -110,8 +138,12 @@ async function createWindow(startHidden = false) {
   })
 
   win.once('ready-to-show', () => {
-    win?.maximize()
-    if (!startHidden) win?.show()
+    if (!win) return
+    if (!last || last.isMaximized) win.maximize()
+    // Going full screen shows it, so not when it starts in the menu bar.
+    if (last?.isFullScreen && !startHidden) win.setFullScreen(true)
+    if (!startHidden) win.show()
+    keepWindowState(win)
   })
 
   // Test actively push message to the Electron-Renderer

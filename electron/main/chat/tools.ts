@@ -4,6 +4,7 @@ import { ckindFromName, ckindName } from '../gcmemcard/tmceExportHeader'
 import { moveData } from '../preview/frameStates'
 import type { Scene } from '../preview/scene'
 import { MOST_FRAMES, describeClip, lookAt } from './events'
+import { SKILLS, skillNamed } from './skills'
 import type { Level, Note } from './types'
 
 /** Everything outside the clip itself, so the tools can be tested without files or the app. */
@@ -37,6 +38,7 @@ const inputs = {
     character: z.string().describe('Such as "Marth"'),
     moves: z.array(z.string()).max(12).optional().describe('Such as "upAir". Leave out for all of them.'),
   }),
+  read_skill: z.object({ name: z.enum(SKILLS.map((s) => s.name) as [string, ...string[]]) }),
   save_note: z.object({
     text: z.string().min(3).max(240).describe('One plain sentence'),
     source: z.enum(['they_said', 'seen']),
@@ -56,6 +58,7 @@ type ToolName = keyof typeof inputs
 const ABOUT: Record<ToolName, string> = {
   look: "This clip frame by frame: what each player is doing and how far into it, where they are, their percent and what they're pressing.",
   frame_data: "A character's jumpsquat, and for each move: how many frames it lasts, the first frame they can act on (iasa), and the frames its hitboxes are out. No damage or knockback, and no specials.",
+  read_skill: 'How a good coach would think about one kind of question. The list of them is in your instructions.',
   save_note: 'Remember something about how they play for other chats.',
   delete_note: 'Delete a note that turned out wrong.',
   list_scenarios: 'Their scenarios, newest first, with ids.',
@@ -63,9 +66,9 @@ const ABOUT: Record<ToolName, string> = {
 }
 
 const BY_LEVEL: Record<Level, ToolName[]> = {
-  clip: ['look', 'frame_data'],
-  notes: ['look', 'frame_data', 'save_note', 'delete_note'],
-  all: ['look', 'frame_data', 'save_note', 'delete_note', 'list_scenarios', 'look_at_scenario'],
+  clip: ['look', 'frame_data', 'read_skill'],
+  notes: ['look', 'frame_data', 'read_skill', 'save_note', 'delete_note'],
+  all: ['look', 'frame_data', 'read_skill', 'save_note', 'delete_note', 'list_scenarios', 'look_at_scenario'],
 }
 
 export const toolsFor = (level: Level) =>
@@ -110,6 +113,11 @@ export async function runChatTool(name: string, args: unknown, at: { scene: Scen
         const text = describeMoves(a.character, a.moves)
         trail.looked.push(`${a.character} frame data${a.moves?.length ? `: ${a.moves.join(', ')}` : ''}`)
         return text
+      }
+      case 'read_skill': {
+        const skill = skillNamed(inputs.read_skill.parse(args).name)!
+        trail.looked.push(`how to think about ${skill.title.toLowerCase()}`)
+        return skill.text
       }
       case 'save_note': {
         const { text, source, scenario_ids = [] } = inputs.save_note.parse(args)

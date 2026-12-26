@@ -3,7 +3,8 @@ import type { Scene } from "@/vite-env";
 import { PINK } from "@/theme/tokens";
 import { HITBOX, HITSTUN, THEM } from "./colors";
 import { isWithin, stateAt } from "./frameCount";
-import { hitstunLeft, reachOf } from "./hitstun";
+import { hitstunLeft } from "./hitstun";
+import { reachOf } from "./outline";
 import { STAGES, type StageShape } from "./stages";
 
 const YOU = PINK;

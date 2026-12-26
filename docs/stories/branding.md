@@ -1,6 +1,6 @@
 # A name and an icon you can picture
 
-**Status:** far off, same priority as tech debt. Ideas only. No names checked for whether they're taken.
+**Status:** parked. All four directions below were drawn and turned down. The next try shouldn't be an animal drawn by AI.
 
 "A horse who can drive" works because you see it right away. It's an ordinary animal doing one thing it shouldn't be able
 to, said with a straight face. "Wii Memcard Manager" tells you what the app does, and you picture nothing.
@@ -26,8 +26,6 @@ I tell a friend at a tournament. *Worked when:* they remember it the next day, b
 | **A moth with a lamp** | Goes back to the same thing over and over, which is what practicing a scenario is | A moth lit from below. Glows in our pink and violet | A little moody |
 | **A dog carrying a letter** | It fetches the moment from your game and brings it to the Wii | A dog in profile, a memory card in its mouth | Dogs that fetch are everywhere |
 | **An elephant with a tiny suitcase** | Never forgets, packed into very little space | Big shape, small square | The most expected of the four |
-
-I'd start with the goldfish. It's the only one where the joke is also what the app does.
 
 ## To decide
 

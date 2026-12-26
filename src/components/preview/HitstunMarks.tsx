@@ -1,10 +1,9 @@
-import type { Scene, SceneSprite } from "@/vite-env";
+import type { Scene } from "@/vite-env";
 import { PINK_TEXT } from "@/theme/tokens";
-import { reachOf } from "./outline";
 import { MIDDLE, type Ahead, type DiRange } from "./hitstun";
 import type { Point } from "./marks";
 import { HITSTUN, THEM } from "./colors";
-import { Label } from "./StageMarks";
+import { StageText } from "./StageText";
 
 const way = (points: Point[]) => `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}`;
 
@@ -44,26 +43,13 @@ export function WhereTo({ scene, ahead, scale }: { scene: Scene; ahead: Ahead[];
   });
 }
 
-/** What it says about it, over the characters so it can be read. */
-export function WhereToLabels({ scene, at, ahead, scale }: { scene: Scene; at: number; ahead: Ahead[]; scale: number }) {
-  const headOf = (sprite: SceneSprite | null | undefined) => (sprite && scene.outlines[sprite.o] && reachOf(scene.outlines[sprite.o], sprite.t)?.[1]) || -Infinity;
-  return ahead.map(({ launch, then, label, range }, i) => {
-    const xs = range?.flat().map(([x]) => x) ?? [];
-    const now = scene.frames[at]?.sprites.filter((s) => s.you === (launch.who === "you")) ?? [];
-    const top = range && Math.max(...range.flat().map(([, y]) => y), headOf(then), ...now.map(headOf));
-    return (
-      <g key={i} data-testid="where-to-labels">
-        {top !== null && (
-          <Label at={[(Math.min(...xs) + Math.max(...xs)) / 2, top + 4.5 * scale]} color={HITSTUN} scale={scale}>
-            {`Where DI could send ${launch.who === "you" ? "you" : "them"}`}
-          </Label>
-        )}
-        {then && (
-          <Label at={[then.x, then.y - 6 * scale]} color={launch.who === "you" ? PINK_TEXT : THEM} scale={scale}>
-            {label}
-          </Label>
-        )}
-      </g>
-    );
+/** Names the range at whichever end of it is further from them. */
+export function WhereToLabels({ ahead, scale }: { ahead: Ahead[]; scale: number }) {
+  return ahead.map(({ then, range }, i) => {
+    if (!range || !then) return null;
+    const ends = [range[0].at(-1)!, range.at(-1)!.at(-1)!];
+    const away = ([x, y]: Point) => Math.hypot(x - then.x, y - then.y - MIDDLE);
+    const [x, y] = away(ends[0]) > away(ends[1]) ? ends[0] : ends[1];
+    return <StageText key={i} testId="di-label" x={x} y={y - 6 * scale} size={5} color={HITSTUN} scale={scale}>DI</StageText>;
   });
 }

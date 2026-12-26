@@ -22,6 +22,8 @@ const SAME_FLIGHT = new Set<string>([...FREE_IN_AIR].filter((n) => n !== 'Double
 const MOST_FRAMES = 60
 /** Outlines aren't exactly what the game checks, so anything this near either way is too close to say. */
 const SURE = 1
+/** Less than this into them is a hand or a foot. Still nearly always a hit, but there was no room to spare. */
+const SOLID = 2.5
 
 const sideOf = (who: Who) => (who === 'you' ? 0 : 1)
 const other = (who: Who): Who => (who === 'you' ? 'them' : 'you')
@@ -77,7 +79,7 @@ function flightOf(scene: Scene, who: Who, move: Move, at: number, last: number) 
 }
 
 /** Exported for checking it against moves that did happen. */
-export function tryMove(scene: Scene, who: Who, move: Move, at: number): { verdict: Verdict; on: number } {
+export function tryMove(scene: Scene, who: Who, move: Move, at: number): NonNullable<Cell> {
   const data = moveData(ckindOf(scene, who)).moves.find((m) => m.name.toLowerCase() === move.toLowerCase())
   const last = lastSure(scene, who, move, at)
   if (!data?.hits.length) return { verdict: 'unknown', on: at }
@@ -101,7 +103,7 @@ export function tryMove(scene: Scene, who: Who, move: Move, at: number): { verdi
     })
   })
   if (shield !== undefined && (touches === undefined || shield <= touches)) return { verdict: 'shield', on: shield }
-  if (deepest >= SURE) return { verdict: 'hits', on: touches! }
+  if (deepest >= SURE) return { verdict: 'hits', on: touches!, ...(deepest < SOLID && { isBarely: true as const }) }
   if (deepest > -SURE) return { verdict: 'close', on: nearestOn }
   return { verdict: last - at + 1 >= data.hits[data.hits.length - 1][1] ? 'misses' : 'unknown', on: nearestOn }
 }
@@ -131,18 +133,18 @@ export function describeTries({ from, rows }: Tries): string {
       const runs: { a: number; b: number; cell: Cell; first: number; last: number }[] = []
       cells.forEach((cell, i) => {
         const run = runs[runs.length - 1]
-        if (run && run.cell?.verdict === cell?.verdict) Object.assign(run, { b: i, last: cell?.on ?? 0 })
+        if (run && run.cell?.verdict === cell?.verdict && run.cell?.isBarely === cell?.isBarely) Object.assign(run, { b: i, last: cell?.on ?? 0 })
         else runs.push({ a: i, b: i, cell, first: cell?.on ?? 0, last: cell?.on ?? 0 })
       })
       const range = (a: number, b: number) => (a === b ? `${a + 1}` : `${Math.min(a, b) + 1}-${Math.max(a, b) + 1}`)
-      return `${move}: ${runs.map((r) => `pressed on ${range(from + r.a, from + r.b)} ${r.cell ? SAYS[r.cell.verdict](range(r.first, r.last)) : "couldn't, still in something"}`).join('; ')}`
+      return `${move}: ${runs.map((r) => `pressed on ${range(from + r.a, from + r.b)} ${r.cell?.isBarely ? 'barely ' : ''}${r.cell ? SAYS[r.cell.verdict](range(r.first, r.last)) : "couldn't, still in something"}`).join('; ')}`
     })
     .join('\n')
 }
 
 /** What to draw for one of them, up to where it lands or comes closest. */
 export async function ghostOf(scene: Scene, art: Pick<ArtStore, 'load'>, who: Who, move: Move, at: number): Promise<Ghost> {
-  const { verdict, on } = tryMove(scene, who, move, at)
+  const { verdict, on, isBarely } = tryMove(scene, who, move, at)
   const ckind = ckindOf(scene, who)
   const { scale } = characters[ckind]
   const name = animationName(ckind, ACTIONS[move])
@@ -152,5 +154,5 @@ export async function ghostOf(scene: Scene, art: Pick<ArtStore, 'load'>, who: Wh
     t: `translate(${pose.x} ${pose.y}) scale(${scale * pose.facing} ${scale}) scale(.1 -.1) translate(-500 -500)`,
     hitboxes,
   }))
-  return { who, move, from: at, outlines: outlines.slice(0, on - at + 2), frames, verdict, on }
+  return { who, move, from: at, outlines: outlines.slice(0, on - at + 2), frames, verdict, on, ...(isBarely && { isBarely }) }
 }

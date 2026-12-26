@@ -31,7 +31,7 @@ export type Question = {
   signal?: AbortSignal
   onLook?: (what: string) => void
 }
-export type Answer = Pick<Turn, 'answer' | 'looked' | 'unchecked' | 'cost' | 'isOnPlan' | 'notes'>
+export type Answer = Pick<Turn, 'answer' | 'looked' | 'unchecked' | 'cost' | 'isOnPlan' | 'notes' | 'tried' | 'offer'>
 
 const costOf = (u: Anthropic.Usage) =>
   (u.input_tokens * PRICE.input + u.output_tokens * PRICE.output + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead) / 1e6
@@ -103,7 +103,7 @@ export async function askClaude(q: Question): Promise<Answer> {
     }
     // Pointing isn't worth a number from nowhere.
     if (draft && !draft.unchecked.length && unchecked.length) ({ answer, unchecked } = draft)
-    return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost, notes: trail.notes }
+    return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost, notes: trail.notes, ...(trail.tried && { tried: trail.tried }), ...(trail.offer && { offer: trail.offer }) }
   }
   throw new Error("Claude didn't get to an answer. Try asking something smaller.")
 }

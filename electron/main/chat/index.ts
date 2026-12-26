@@ -83,7 +83,7 @@ async function ask(gciPath: string, question: string, frame: number, onLook: (wh
     const scene = await readClip(gciPath)
     if (!scene) return { ok: false, error: "This one's replay is gone, so there's nothing to go by." }
     const { level, answers } = await store.readSettings()
-    const notes = level === 'clip' ? '' : store.describeNotes(await store.readNotes())
+    const notes = store.describeNotes(await store.readNotes(), level)
     const ask = async (q: Omit<Question, 'client'>) => (answers === 'plan' ? askClaudeCode(q, runner()) : askClaude({ ...q, client: connect(await store.readKey()) }))
     const found = await during('Asking Claude', async () =>
       ask({ scene, name: recording.name, level, notes, earlier: await store.readTurns(recording.id), question, frame, reach, signal: mine.signal, onLook }),
@@ -143,8 +143,32 @@ async function markWrong(gciPath: string, turnId: string, why: string | null): P
   if (why !== null && before) {
     if (before.notes.length) await store.deleteNotes(before.notes.map((n) => n.id))
     const scene = await readClip(gciPath)
+    if (why && scene) await store.saveAskAgain({ ...askAgain(before, recording.name), correction: why }, scene)
     await store.keepWrong({ at: new Date().toISOString(), scenario: recording.name, why, ...before, clip: scene && describeClip(scene) })
   }
+  if (why === null) await store.removeAskAgain(turnId)
+  await store.saveTurns(recording.id, turns)
+  return turns
+}
+
+const askAgain = (t: Turn, clip: string) => ({ id: t.id, date: new Date().toISOString().slice(0, 10), clip, question: t.question, frame: t.frame ?? 1, was: t.answer })
+
+/** Saves what it offered to remember, in his words if he changed them, or puts the offer away. */
+async function answerOffer(gciPath: string, turnId: string, text: string | null): Promise<Turn[]> {
+  const recording = await recordingAt(gciPath)
+  const turns = await store.readTurns(recording.id)
+  const at = turns.findIndex((t) => t.id === turnId)
+  const offer = turns[at]?.offer
+  if (!offer) return turns
+  if (text !== null) {
+    await store.addNote(text, [], { about: offer.about, from: { clip: recording.name, frame: turns[at].frame } })
+    // The answer that was wrong is the last one from before he said so.
+    const wrong = offer.isCorrection ? turns.slice(0, at).findLast((t) => !t.offer) : undefined
+    const scene = wrong && (await readClip(gciPath))
+    if (scene) await store.saveAskAgain({ ...askAgain(wrong, recording.name), correction: text }, scene)
+  }
+  track('flow', text === null ? 'Chat: turned down remembering' : text === offer.text ? 'Chat: remembered' : 'Chat: remembered in other words')
+  turns[at] = { ...turns[at], offer: { ...offer, text: text ?? offer.text, said: text === null ? 'no' : 'remember' } }
   await store.saveTurns(recording.id, turns)
   return turns
 }
@@ -163,6 +187,7 @@ export function registerChatIpc() {
   ipcMain.handle('chat:settings', () => store.readSettings())
   ipcMain.handle('chat:setSettings', (_e, change: Partial<store.ChatSettings>) => store.saveSettings(change))
   ipcMain.handle('chat:markWrong', (_e, gciPath: string, turnId: string, why: string | null) => markWrong(gciPath, turnId, why))
+  ipcMain.handle('chat:answerOffer', (_e, gciPath: string, turnId: string, text: string | null) => answerOffer(gciPath, turnId, text))
   ipcMain.handle('chat:clear', async (_e, gciPath: string) => store.clearTurns((await recordingAt(gciPath)).id))
   ipcMain.handle('chat:notes', (): Promise<Note[]> => store.readNotes())
   ipcMain.handle('chat:editNote', async (_e, id: string, text: string) => {

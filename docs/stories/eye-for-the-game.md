@@ -1,6 +1,6 @@
 # An eye for the game
 
-**Status:** stories and first looks. Not built.
+**Status:** built, except 11 and 12.
 
 The point of having Claude in here is that it gets better at seeing Melee, not only at reading a clip.
 
@@ -41,23 +41,39 @@ fAir would have reached.
 
 **12. How often does that work?** *Worked when:* it finds the same spot in my other games and counts.
 
-## Can it be done?
+## How far to trust it
 
-Tried on falcon PS 0.16, with what the app already has: hitboxes from libmelee, the outlines, and the replay.
+Every move that was really pressed in 8 games was tried the same way, and compared with what the game did:
 
-- **Your real dAir:** pressed on 212. The game has it hitting on 218, and so does this.
-- **Reverse fAir:** pressed on 211-214 it goes 1 to 2 units into his hand. Earlier, nothing. All its hitboxes are in front of you, so they have to be
-  right on top of you.
-- **bAir:** solid on every frame from 204 to 212, and out as early as 210.
+| It says | Times | It really hit | |
+|---|---|---|---|
+| hits | 234 | 213 | 91% |
+| barely hits | 95 | 76 | 80% |
+| too close to say | 93 | 51 | a coin flip |
+| misses | 382 | 0 | never wrong |
 
-What it doesn't know: the outline isn't exactly the hurtboxes, so anything under 2 units is called a clip and not a hit. There's no damage or
-knockback in the app yet, so it says whether it hits and not where it sends them. One clip checked so far.
+- When it hits, it's on the right frame about 4 times in 5, and within one frame 9 times in 10.
+- Hits on shield: 78 of 83 found.
+- Not in the table: 137 where the clip went another way first, like getting hit or landing. Then it says it can't tell.
+- **Left out:** grabs and specials. Grabs came out wrong more often than right.
+- The outlines aren't exactly the hurtboxes, which is where most of the wrong ones come from.
+- It says whether it hits, not where it sends them. There's no damage or knockback in the app yet.
 
-## Order
+In falcon PS 0.16: the real dAir pressed on 212 hits on 218, and it says so. Reverse fAir barely hits on 211 and 212. bAir hits on every frame from
+204 to 212.
 
-1. Remembering (1-4), and the questions to ask again (10). The app already has a set of those, so it's adding to it.
-2. Trying moves (5-9).
+## Decided
+
+- **Remembering is a button, at every level.** Claude offers one sentence, and only Remember saves it.
+- **About the game or about you.** What you teach it about the game goes along with every question. How you play is only used on "your notes" and up.
+- **Every correction is a question.** Remember on a correction, or marking an answer wrong with a reason, keeps the question, its clip and what you said,
+  on this computer. `npm run test:chat -- askAgain` asks them all again, on Claude Code or an API key, and a second Claude checks each answer against what you said.
+- **A what if can't pass for what happened:** striped with a white edge, the real one faded, and named "What if".
+- **The chart is a timeline,** so you can drag along it.
+
+## Left
+
+1. Asking about clips it was never corrected on (11).
+2. Finding the same spot in other games (12).
 3. Where it sends them, from FightCore's numbers.
-4. Finding the same spot in other games (12).
-
-Sorting notes by situation can wait. There are few enough for Claude to read them all.
+4. Trying moves from the Claude app.

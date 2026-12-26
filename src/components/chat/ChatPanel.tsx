@@ -93,7 +93,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
     <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box ref={logRef} role="log" aria-label="Chat about this scenario" sx={{ flex: 1, minHeight: 0, overflowY: "auto", mr: "-6px", pr: "6px", ml: "-4px", pl: "4px", display: "flex", flexDirection: "column", gap: "16px", scrollbarWidth: "thin", scrollbarColor: `${LINE} transparent` }}>
         {chat.turns.map((turn) => (
-          <ChatTurnView key={turn.id} turn={turn} scene={scene} pointer={pointer} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onNotes={() => setIsNotesOpen(true)} />
+          <ChatTurnView key={turn.id} turn={turn} scene={scene} pointer={pointer} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onAnswerOffer={(text) => void c.answerOffer(turn.id, text)} onNotes={() => setIsNotesOpen(true)} />
         ))}
         {isPendingHere && (
           <>

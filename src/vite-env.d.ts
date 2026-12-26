@@ -277,6 +277,8 @@ export type ActivityApi = {
 export type PreviewApi = {
   /** `still`: just the first moment, without looking for its movement. */
   get: (gciPath: string, still?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
+  /** What a move would have looked like, pressed on a frame, from 0. Null when it can't be tried. */
+  whatIf: (gciPath: string, who: "you" | "them", move: string, at: number) => Promise<import("./components/preview/tries").Ghost | null>
   /** Shows the spinner until endExport. */
   beginExport: () => Promise<void>
   /** Puts the video in Downloads, or nothing when making it didn't work. */
@@ -300,9 +302,11 @@ export type ChatTurn = {
   cost: number
   isOnPlan?: boolean
   notes: { id: string; text: string }[]
+  tried?: import("./components/preview/tries").Tries
+  offer?: { text: string; about: "game" | "play"; isCorrection: boolean; said?: "remember" | "no" }
   wrong?: string
 }
-export type ChatNote = { id: string; text: string; date: string; clips: string[] }
+export type ChatNote = { id: string; text: string; date: string; clips: string[]; about?: "game" | "play"; from?: { clip: string; frame?: number } }
 /** Whether Claude Code is here and signed in, for answers on your plan. */
 export type PlanStatus = "missing" | "signedOut" | "ready"
 export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; plan: PlanStatus | null; level: ChatLevel; settings: ChatSettings }
@@ -327,6 +331,8 @@ export type ChatApi = {
   setSettings: (change: Partial<ChatSettings>) => Promise<ChatSettings>
   /** Null takes it back. */
   markWrong: (gciPath: string, turnId: string, why: string | null) => Promise<ChatTurn[]>
+  /** Null turns it down. */
+  answerOffer: (gciPath: string, turnId: string, text: string | null) => Promise<ChatTurn[]>
   clear: (gciPath: string) => Promise<void>
   notes: () => Promise<ChatNote[]>
   editNote: (id: string, text: string) => Promise<ChatNote[]>

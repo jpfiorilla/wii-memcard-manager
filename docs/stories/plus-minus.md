@@ -19,7 +19,12 @@ before you.
 
 **6. Same move, different number.** *Worked when:* a late or early hit shows its own number, because it's counted from this clip and not from a chart.
 
-**7. Ask Claude.** *Worked when:* it uses the same number the player shows.
+**7. How long did I have to follow up?** I hit them and want to know if anything would have been true. *Worked when:* I see how many frames were left from
+when I could act to when they could.
+
+**8. Was my follow-up true?** *Worked when:* it says so, and by how many frames it was late or had to spare.
+
+**9. Ask Claude.** *Worked when:* it uses the same number the player shows.
 
 ## The one in the designs
 
@@ -36,3 +41,17 @@ The app already knows the first frame each of you can act (`freeAt` in `electron
 - **C. Whose turn.** A strip along the timeline in the color of whoever can act while the other can't.
 
 **The proposal is some of each:** B while it plays, A when paused, and C always, without its own numbers.
+
+## Hitstun is the same thing (December 26, 2026)
+
+The smoke behind someone who got sent looked good and said nothing you could use, so it goes. The app is for getting better: the clearest,
+most useful thing wins over the best looking one. Being in hitstun is being minus, so one design covers both.
+
+- **Countdown, while it plays.** Frames left over each of you until you can act. The lower number goes first.
+- **Where they'll be, while it plays.** The outline of them on the first frame they can act shows from the moment they're hit, not only when paused.
+- **The window, when paused.** Both bars, the frames you had, and when your next move came out: "fAir 4 late", or "bAir true, 4 to spare".
+
+In the pictures: `peach BF 0.52`, fAir hits on 220. You can act on 243 and she can on 264, so you had 21 frames. Your next fAir came out on 267 and
+had to be out by 263. `luigi YS 0.20`: upTilt, then a bAir that hit on 304, when he couldn't act until 309.
+
+**The proposal is all three**, for hits, shields and whiffs.

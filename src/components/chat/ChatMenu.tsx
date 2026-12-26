@@ -81,7 +81,7 @@ export function ChatMenu({ settings, hasTurns, hasKey, onChange, onNotes, onClea
           aria-expanded={isOpen}
           data-track="Chat: settings"
           onClick={() => setIsOpen(true)}
-          sx={{ alignSelf: "flex-start", height: 28, ml: "-6px", mb: "-4px", px: "6px", gap: "6px", borderRadius: "6px", fontSize: SIZE.small, color: QUIET, "&:hover": { bgcolor: HOVER }, ...FOCUS }}
+          sx={{ alignSelf: "flex-start", height: 28, ml: "-6px", mb: "-4px", px: "6px", gap: "6px", borderRadius: "6px", fontSize: SIZE.aside, color: QUIET, "&:hover": { bgcolor: HOVER }, ...FOCUS }}
         >
           <ShownIcon sx={{ fontSize: 16 }} />
           {shown}

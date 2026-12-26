@@ -1,6 +1,6 @@
 # Seeing hitstun
 
-**Status:** built, all four parts.
+**Status:** built. The smoke came out again, see the end.
 
 Hitstun is the most important thing on the screen during a punish, and right now it's a word and a small bar in the corner.
 Your eyes are on the characters, so it should be on the characters.
@@ -77,4 +77,8 @@ Gravity and fall speed for every character are from SmashWiki.
 
 - **The DI range is in.** It has important information.
 - **All four parts, and the arc and DI range only when stopped on a frame.** While it plays they'd give away what's next.
-- **No button for it.** Like invulnerability, it's part of the picture. Exported videos have the color and the smoke.
+- **No button for it.** Like invulnerability, it's part of the picture. Exported videos have the color.
+
+## Changed (December 26, 2026)
+
+- **The smoke is gone.** It looked good and said nothing you could use. What replaces it is in the plus and minus stories.

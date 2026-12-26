@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
+import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { PreviewBox, type PlayerLink } from "@/components/preview/PreviewBox";
@@ -65,11 +66,13 @@ type PlayerProps = {
   deletes: number;
   isClip: boolean;
   onDelete: () => void;
+  /** For missed punishes, which can be made into scenarios. */
+  onToCard: (() => void) | null;
   onUndo: () => void;
 };
 
 /** The picked scenario or clip, big, with everything you do to one right under it. */
-export function Player({ recording, link, undoName, onMenu, onRename, deletes, isClip, onDelete, onUndo }: PlayerProps) {
+export function Player({ recording, link, undoName, onMenu, onRename, deletes, isClip, onDelete, onToCard, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label={isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -93,6 +96,14 @@ export function Player({ recording, link, undoName, onMenu, onRename, deletes, i
               Undo delete
             </ButtonBase>
           </Tooltip>
+        )}
+        {onToCard && (
+          <Tip lines={[{ label: "Practice it on your Wii" }]} note="It starts 2 seconds before the hit on shield">
+            <ButtonBase data-track="Put missed punish on card" onClick={onToCard} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
+              <SdCardOutlinedIcon sx={{ fontSize: 20 }} />
+              Put {deletes > 1 ? `${deletes} ` : ""}on the card
+            </ButtonBase>
+          </Tip>
         )}
         <Tip lines={[{ label: isClip ? "Delete this clip" : "Move to the Trash", hotkeys: ["delete"] }]}>
           <span>

@@ -3,6 +3,7 @@ import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import RemoveIcon from "@mui/icons-material/Remove";
+import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import { Keycaps } from "@/components/controls/Tip";
@@ -25,6 +26,8 @@ type RecordingMenuProps = {
   onSetInPlaylist: (id: string, recordings: CardRecording[], isIn: boolean) => void;
   onNewPlaylist: (recordings: CardRecording[]) => void;
   onWho: (recordings: CardRecording[]) => void;
+  /** Makes scenarios of missed punishes. */
+  onToCard: (recordings: CardRecording[]) => void;
   onExport: (recording: CardRecording) => void;
   /** What part of a scenario would be exported, or null for all of it. */
   partOf: (recording: CardRecording) => Part | null;
@@ -33,7 +36,7 @@ type RecordingMenuProps = {
 const icon = { width: 20, display: "grid", placeItems: "center", flex: "none" };
 
 /** Everything you can do to the selected scenarios or clips. */
-export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onExport, partOf }: RecordingMenuProps) {
+export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onToCard, onExport, partOf }: RecordingMenuProps) {
   if (!target) return null;
   const { recordings } = target;
   const part = partOf(recordings[0]);
@@ -97,6 +100,12 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
       slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 300 } }, list: { "aria-label": many ? `${many} ${playlists ? "scenarios" : "clips"}` : recordings[0].name } }}
     >
       {forScenarios}
+      {recordings.every((r) => r.punish) && (
+        <MenuItem data-track="Right-click menu > Put on card" onClick={pick(() => onToCard(recordings))}>
+          <SdCardOutlinedIcon sx={{ fontSize: 20 }} />
+          Put {many ? `${many} ` : ""}on the card
+        </MenuItem>
+      )}
       {!many && (
         <MenuItem data-track="Right-click menu > Export MP4" onClick={pick(() => onExport(recordings[0]))}>
           <FileUploadOutlinedIcon sx={{ fontSize: 20 }} />

@@ -1,4 +1,4 @@
-/** Turns your D-pad right presses in a finished game into clips. */
+/** Turns a finished game into clips: one for each of your D-pad right presses, and one for each punish you missed. */
 import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -7,57 +7,112 @@ import { stageShort } from '../assistant/stages'
 import type { Config } from '../clipper/config'
 import { localTime } from '../clipper/localTime'
 import { findMe } from '../clipper/savestates'
+import type { ArtStore } from '../preview/art'
 import { inputsFromFrames, motionBetween } from '../preview/motion'
-import { pressesIn, spansOf, type Span } from './find'
+import { buildScene } from '../preview/scene'
+import { missedIn } from '../../../src/components/preview/punishes'
+import { FIRST, pressesIn, spansOf, type Span } from './find'
 import { shortName } from './names'
-import { addClip, isKnown, setLookedAt, type Clip } from './store'
+import { addClip, isKnown, setLookedAt, setPunished, trimPunishes, type Clip } from './store'
+
+/** What there is before the hit on shield, and after the last chance to punish it. */
+const BEFORE = 180
+const AFTER = 90
 
 /** Same one each time, so looking through a replay again doesn't make it twice. */
-const idOf = (replay: string, { press }: Span) => crypto.createHash('sha1').update(`${path.basename(replay)}:${press}`).digest('hex').slice(0, 16)
+const idOf = (replay: string, what: string) => crypto.createHash('sha1').update(`${path.basename(replay)}:${what}`).digest('hex').slice(0, 16)
+
+type Wanted = Span & { id: string; punish?: Clip['punish'] }
+
+/** Everything about a game with you in it, ready to cut clips out of. Null when it isn't one. */
+async function openGame(replay: string, config: Config) {
+  const me = await findMe(replay, 'dpad-right', config)
+  if ('error' in me) {
+    console.log(`[clips] nothing from ${path.basename(replay)} (${me.error})`)
+    return null
+  }
+  const game = new SlippiGame(replay)
+  const settings = game.getSettings()
+  const frames = game.getFrames()
+  const them = settings?.players.find((p) => p.playerIndex !== me.playerIndex)
+  const you = settings?.players.find((p) => p.playerIndex === me.playerIndex)
+  if (!settings || !them || !you) return null
+  const startedAt = me.startAt ? Date.parse(me.startAt) : (await fs.stat(replay)).mtimeMs
+  const day = (me.startAt && localTime(me.startAt)?.slice(0, 10)) || undefined
+  const partOf = (from: number, length: number) => {
+    const motion = motionBetween(frames, me.playerIndex, them.playerIndex, from, length)
+    if (!motion) return null
+    const base = { stage: settings.stageId ?? 0, hmn: motion.frames[0].hmn[0].ckind, cpu: motion.frames[0].cpu[0].ckind, hmnCostume: you.characterColor ?? 0, cpuCostume: them.characterColor ?? 0 }
+    return { base, motion }
+  }
+  const add = async ({ id, ...span }: Wanted): Promise<Clip | null> => {
+    if (await isKnown(id)) return null
+    const length = span.to - span.from + 1
+    const part = partOf(span.from, length)
+    if (!part) return null
+    const seconds = Math.max(0, Math.floor(span.press / 60))
+    const clip: Clip = {
+      ...span,
+      id,
+      name: [shortName(part.base.cpu), stageShort(part.base.stage), `${Math.floor(seconds / 60)}.${String(seconds % 60).padStart(2, '0')}`, day].filter(Boolean).join(' '),
+      replay,
+      at: startedAt + Math.round((span.press / 60) * 1000),
+      opponent: part.base.cpu,
+      opponentCostume: them.characterColor ?? 0,
+      ...(me.against && { against: me.against }),
+    }
+    await addClip(clip, {
+      ...part,
+      inputs: { hmn: inputsFromFrames(frames, me.playerIndex, span.from, length), cpu: inputsFromFrames(frames, them.playerIndex, span.from, length) },
+    })
+    return clip
+  }
+  return { me: me.playerIndex, last: Math.max(...Object.keys(frames).map(Number)), partOf, add }
+}
+
+async function addAll(game: NonNullable<Awaited<ReturnType<typeof openGame>>>, wanted: Wanted[]) {
+  const made: Clip[] = []
+  for (const w of wanted) {
+    const clip = await game.add(w)
+    if (clip) made.push(clip)
+  }
+  return made
+}
 
 /** The clips it made. */
 export async function makeClips(replay: string, config: Config): Promise<Clip[]> {
   const slp = await fs.readFile(replay)
   const presses = pressesIn(slp)
-  const made: Clip[] = []
-  if (presses.right.length) {
-    const me = await findMe(replay, 'dpad-right', config)
-    const spans = 'error' in me ? [] : spansOf(presses, me.playerIndex)
-    if ('error' in me) console.log(`[clips] nothing from ${path.basename(replay)} (${me.error})`)
-    else if (spans.length) {
-      const game = new SlippiGame(replay)
-      const settings = game.getSettings()
-      const frames = game.getFrames()
-      const them = settings?.players.find((p) => p.playerIndex !== me.playerIndex)
-      const you = settings?.players.find((p) => p.playerIndex === me.playerIndex)
-      const playedAt = me.startAt ? localTime(me.startAt) : null
-      for (const span of spans) {
-        const id = idOf(replay, span)
-        if (!settings || !them || !you || (await isKnown(id))) continue
-        const length = span.to - span.from + 1
-        const motion = motionBetween(frames, me.playerIndex, them.playerIndex, span.from, length)
-        if (!motion) continue
-        const [hmn, cpu] = [motion.frames[0].hmn[0].ckind, motion.frames[0].cpu[0].ckind]
-        const seconds = Math.max(0, Math.floor(span.press / 60))
-        const clip: Clip = {
-          ...span,
-          id,
-          name: [shortName(cpu), stageShort(settings.stageId ?? 0), `${Math.floor(seconds / 60)}.${String(seconds % 60).padStart(2, '0')}`, playedAt?.slice(0, 10)].filter(Boolean).join(' '),
-          replay,
-          at: (me.startAt ? Date.parse(me.startAt) : (await fs.stat(replay)).mtimeMs) + Math.round((span.press / 60) * 1000),
-          opponent: cpu,
-          opponentCostume: them.characterColor ?? 0,
-          ...(me.against && { against: me.against }),
-        }
-        await addClip(clip, {
-          base: { stage: settings.stageId ?? 0, hmn, cpu, hmnCostume: you.characterColor ?? 0, cpuCostume: them.characterColor ?? 0 },
-          motion,
-          inputs: { hmn: inputsFromFrames(frames, me.playerIndex, span.from, length), cpu: inputsFromFrames(frames, them.playerIndex, span.from, length) },
-        })
-        made.push(clip)
-      }
-    }
-  }
+  const game = presses.right.length ? await openGame(replay, config) : null
+  const made = game ? await addAll(game, spansOf(presses, game.me).map((span) => ({ ...span, id: idOf(replay, `${span.press}`) }))) : []
   await setLookedAt(replay, slp.length)
+  return made
+}
+
+/** The ones you missed, from the whole game. What they missed is only marked on the timeline. */
+export async function makePunishes(replay: string, config: Config, art: Pick<ArtStore, 'load'>): Promise<Clip[]> {
+  const { size } = await fs.stat(replay)
+  const game = await openGame(replay, config)
+  const whole = game?.partOf(FIRST, game.last - FIRST + 1)
+  const made: Clip[] = []
+  if (game && whole) {
+    const { punishes } = await buildScene(whole.base, whole.motion.frames, art, null, whole.motion.around)
+    const wanted = missedIn(punishes)
+      .filter((p) => p.who === 'you')
+      .map((p): Wanted => {
+        const [hit, free, until] = [p.from, p.free, p.until].map((f) => f + FIRST)
+        const from = Math.max(FIRST, hit - BEFORE)
+        return {
+          id: idOf(replay, `punish ${hit}`),
+          from,
+          to: Math.min(game.last, until + AFTER),
+          press: free,
+          punish: { move: p.moves[0].move, plus: p.until - p.free, at: free - from, hit, until },
+        }
+      })
+    made.push(...(await addAll(game, wanted)))
+    await trimPunishes()
+  }
+  await setPunished(replay, size)
   return made
 }

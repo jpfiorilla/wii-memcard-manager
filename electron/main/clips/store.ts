@@ -21,12 +21,16 @@ export type Clip = Span & {
   opponentCostume: number
   against?: PlayerNames
   isDeleted?: true
+  /** Found by the app instead of kept by you: one you could have punished. `at` is in the clip, from 0, on the first frame you could act. */
+  punish?: { move: string; plus: number; at: number; hit: number; until: number }
 }
 export type ClipMotion = { base: Pick<Scene, 'stage' | 'hmn' | 'cpu' | 'hmnCostume' | 'cpuCostume'>; motion: Motion; inputs: Inputs }
 type Kept = {
   clips: Clip[]
   /** Size of each replay when it was looked through. */
   looked: Record<string, number>
+  /** The same, for missed punishes. */
+  punished?: Record<string, number>
 }
 
 const dir = () => path.join(app.getPath('userData'), 'clips')
@@ -54,12 +58,28 @@ async function change(edit: (now: Kept) => void) {
   await saving
 }
 
-export const readClips = async () => (await load()).clips.filter((c) => !c.isDeleted).sort((a, b) => b.at - a.at)
+/** Yours first, then the missed punishes. Newest first in each. */
+export const readClips = async () => (await load()).clips.filter((c) => !c.isDeleted).sort((a, b) => Number(Boolean(a.punish)) - Number(Boolean(b.punish)) || b.at - a.at)
 export const clipWith = async (id: string) => (await load()).clips.find((c) => c.id === id && !c.isDeleted)
 /** Deleted ones too. */
 export const isKnown = async (id: string) => (await load()).clips.some((c) => c.id === id)
 export const wasLookedAt = async (replay: string, size: number) => (await load()).looked[replay] === size
 export const setLookedAt = (replay: string, size: number) => change((now) => void (now.looked[replay] = size))
+
+export const wasPunished = async (replay: string, size: number) => (await load()).punished?.[replay] === size
+export const setPunished = (replay: string, size: number) => change((now) => void ((now.punished ??= {})[replay] = size))
+
+/** There's one or two a game, so only the newest are kept. */
+export const MOST_PUNISHES = 50
+export const hasEnoughPunishes = async () => (await load()).clips.filter((c) => c.punish).length >= MOST_PUNISHES
+
+/** Drops the ones past that. */
+export async function trimPunishes() {
+  const old = new Set((await load()).clips.filter((c) => c.punish).sort((a, b) => b.at - a.at).slice(MOST_PUNISHES).map((c) => c.id))
+  if (!old.size) return
+  await change((now) => void (now.clips = now.clips.filter((c) => !old.has(c.id))))
+  for (const id of old) await fs.rm(motionFile(id), { force: true })
+}
 
 export async function addClip(clip: Clip, motion: ClipMotion) {
   await write(motionFile(clip.id), motion)

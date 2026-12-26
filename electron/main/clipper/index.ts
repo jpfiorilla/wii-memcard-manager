@@ -19,7 +19,7 @@ import { makeSavestates } from './savestates'
 import { registerBatchSavestatesIpc } from './batchSavestates'
 import { track } from '../usage'
 import { beginActivity, during } from '../activity'
-import { catchUp, clipsFrom } from '../clips'
+import { catchUp, clipsFrom, punishesFrom } from '../clips'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
 
@@ -86,10 +86,11 @@ function start() {
   }
 }
 
-/** D-pad right presses in a finished game become clips. */
+/** D-pad right presses in a finished game become clips, and so do the punishes you missed. */
 async function clipsFor(replay: string) {
   if (!config) return
   const made = await clipsFrom(replay, config)
+  void punishesFrom(replay, config)
   if (made.length) void showMemcardNotification(`${made.length} clip${made.length === 1 ? '' : 's'} saved`, made.map((c) => c.name).join(', '))
 }
 
@@ -131,6 +132,9 @@ export function clipperState() {
     mirror: status,
   }
 }
+
+/** Null until it's set up. */
+export const clipperConfig = () => config
 
 export function registerClipperIpc() {
   registerBatchSavestatesIpc(

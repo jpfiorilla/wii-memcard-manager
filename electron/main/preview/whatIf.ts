@@ -15,20 +15,20 @@ import type { Scene, SceneSprite } from './scene'
 type Point = [x: number, y: number]
 export type Who = 'you' | 'them'
 
-const ACTIONS: Record<Move, number> = { nAir: 65, fAir: 66, bAir: 67, upAir: 68, dAir: 69, jab: 44, fTilt: 53, upTilt: 56, dTilt: 57, fSmash: 60, upSmash: 63, dSmash: 64 }
+export const ACTIONS: Record<Move, number> = { nAir: 65, fAir: 66, bAir: 67, upAir: 68, dAir: 69, jab: 44, fTilt: 53, upTilt: 56, dTilt: 57, fSmash: 60, upSmash: 63, dSmash: 64 }
 /** What can go on during an aerial without changing where it goes. */
 const SAME_FLIGHT = new Set<string>([...FREE_IN_AIR].filter((n) => n !== 'Double jump').concat(AERIALS))
 /** Longer than any of these moves. */
 const MOST_FRAMES = 60
 /** Outlines aren't exactly what the game checks, so anything this near either way is too close to say. */
-const SURE = 1
+export const SURE = 1
 /** Less than this into them is a hand or a foot. Still nearly always a hit, but there was no room to spare. */
 const SOLID = 2.5
 
 const sideOf = (who: Who) => (who === 'you' ? 0 : 1)
 const other = (who: Who): Who => (who === 'you' ? 'them' : 'you')
 const ckindOf = (scene: Scene, who: Who) => (who === 'you' ? scene.hmn : scene.cpu)
-const spriteOf = (scene: Scene, who: Who, at: number): SceneSprite | undefined => scene.frames[at]?.sprites.find((s) => s.you === (who === 'you') && !s.follower && !s.isGone)
+export const spriteOf = (scene: Scene, who: Who, at: number): SceneSprite | undefined => scene.frames[at]?.sprites.find((s) => s.you === (who === 'you') && !s.follower && !s.isGone)
 const startsHit = (s: FrameState) => (s.kind === 'hitstun' && s.counts[0] === 0) || s.kind === 'shieldstun' || s.name === 'Grabbed' || s.name === 'Dead'
 
 /** The last frame the replay still says where both would be. After that something happened that wouldn't have, or they went another way. */
@@ -37,6 +37,20 @@ function lastSure(scene: Scene, who: Who, move: Move, at: number): number {
   for (const states of scene.states ?? []) for (const s of states) if (s.from > at && startsHit(s)) last = Math.min(last, s.from)
   if (isAerial(move)) for (const s of scene.states?.[sideOf(who)] ?? []) if (s.from > at && !startsHit(s) && !SAME_FLIGHT.has(s.name)) last = Math.min(last, s.from - 1)
   return last
+}
+
+/** Marth, Roy, Link and Young Link: the outlines have their sword in them, and even the trail it leaves. */
+const SWORDS = new Set([6, 9, 21, 23])
+/** About where the rest of them is, from the middle and up from the ground. */
+const BODY = { across: 9, up: 17, down: 2 }
+
+/** From a point to someone, 0 inside them. */
+export function distanceTo(scene: Scene, who: Who, shape: Point[], them: SceneSprite, [x, y]: Point): number {
+  const away = distance(shape, [x, y])
+  if (!SWORDS.has(ckindOf(scene, who))) return away
+  const aside = Math.max(0, Math.abs(x - them.x) - BODY.across)
+  const over = Math.max(0, y - them.y - BODY.up, them.y - BODY.down - y)
+  return Math.max(away, Math.hypot(aside, over))
 }
 
 /** From a point to a shape, 0 inside it. */
@@ -56,10 +70,10 @@ function distance(shape: Point[], [x, y]: Point): number {
 
 /** The game checks everything between where a hitbox was and where it is now. */
 const SWEEP = [0.25, 0.5, 0.75, 1]
-const sweep = (box: Hitbox, before?: Hitbox): Point[] => (before ? SWEEP.map((k): Point => [before[0] + (box[0] - before[0]) * k, before[1] + (box[1] - before[1]) * k]) : [[box[0], box[1]]])
+export const sweep = (box: Hitbox, before?: Hitbox): Point[] => (before ? SWEEP.map((k): Point => [before[0] + (box[0] - before[0]) * k, before[1] + (box[1] - before[1]) * k]) : [[box[0], box[1]]])
 
 /** On the frame someone gets hit they're already drawn getting hit, so that's the pose from the frame before, where they are now. */
-function shapeOn(scene: Scene, who: Who, at: number, now: SceneSprite): Point[] {
+export function shapeOn(scene: Scene, who: Who, at: number, now: SceneSprite): Point[] {
   const isHit = scene.states?.[sideOf(who)].some((s) => s.from === at && startsHit(s))
   const before = isHit ? spriteOf(scene, who, at - 1) : undefined
   if (!before || before.o < 0) return shapeOf(scene.outlines[now.o], now.t)
@@ -95,7 +109,7 @@ export function tryMove(scene: Scene, who: Who, move: Move, at: number): NonNull
     const before = flight[n - 1]?.hitboxes
     hitboxes.forEach((box, i) => {
       for (const p of sweep(box, before?.length === hitboxes.length ? before[i] : undefined)) {
-        const depth = box[2] - distance(shape, p)
+        const depth = box[2] - distanceTo(scene, other(who), shape, them, p)
         if (depth > 0) touches ??= at + n
         if (depth > deepest) [deepest, nearestOn] = [depth, at + n]
         if (them.shield && Math.hypot(p[0] - them.shield[0], p[1] - them.shield[1]) < box[2] + them.shield[2]) shield ??= at + n

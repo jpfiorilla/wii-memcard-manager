@@ -107,6 +107,7 @@ contextBridge.exposeInMainWorld('clips', {
   rename: (path: string, name: string) => ipcRenderer.invoke('clips:rename', path, name),
   remove: (paths: string[]) => ipcRenderer.invoke('clips:delete', paths),
   restore: (paths: string[]) => ipcRenderer.invoke('clips:restore', paths),
+  toCard: (paths: string[]) => ipcRenderer.invoke('clips:toCard', paths),
   onChanged: (callback: () => void) => {
     const listener = () => callback()
     ipcRenderer.on('clips:changed', listener)

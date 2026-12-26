@@ -1,16 +1,21 @@
 /**
- * Clips: press D-pad right in a game, and what just happened is kept. They play in the window like scenarios do, but never
- * go on the memory card.
+ * Clips: press D-pad right in a game, and what just happened is kept. The punishes you missed are found by themselves. They
+ * play in the window like scenarios do, and a missed punish can be made into one.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { BrowserWindow, ipcMain } from 'electron'
 import type { Config } from '../clipper/config'
+import { makeSavestates } from '../clipper/savestates'
 import { listReplays } from '../clipper/watcher'
+import { playlistsChanged } from '../memcard/broadcast'
+import { scheduleAutoBatch } from '../memcard/build'
+import { artStore } from '../preview'
 import { track } from '../usage'
+import { readUserSettings } from '../userSettings'
 import { asRecording, clipIdOf } from './ids'
-import { makeClips } from './make'
-import { dropDeleted, readClips, renameClip, setDeleted, wasLookedAt, type Clip } from './store'
+import { makeClips, makePunishes } from './make'
+import { clipWith, dropDeleted, hasEnoughPunishes, readClips, renameClip, setDeleted, wasLookedAt, wasPunished, type Clip } from './store'
 
 function changed() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('clips:changed')
@@ -19,15 +24,19 @@ function changed() {
 /** One replay at a time, so the same one is never looked through twice at once. */
 let last: Promise<unknown> = Promise.resolve()
 
-/** The clips in a finished game. Never throws. */
-export function clipsFrom(replay: string, config: Config): Promise<Clip[]> {
+type Look = { wasDone: (replay: string, size: number) => Promise<boolean>; make: (replay: string, config: Config) => Promise<Clip[]>; done: string }
+const CLIPS: Look = { wasDone: wasLookedAt, make: makeClips, done: 'D-pad right clips made' }
+const PUNISHES: Look = { wasDone: wasPunished, make: (replay, config) => makePunishes(replay, config, artStore()), done: 'Missed punishes found' }
+
+/** Never throws. */
+function lookFor({ wasDone, make, done }: Look, replay: string, config: Config): Promise<Clip[]> {
   const mine = last.then(async () => {
     try {
       const { size } = await fs.stat(replay)
-      if (await wasLookedAt(replay, size)) return []
-      const made = await makeClips(replay, config)
+      if (await wasDone(replay, size)) return []
+      const made = await make(replay, config)
       if (made.length) {
-        track('flow', 'D-pad right clips made', `${made.length}`)
+        track('flow', done, `${made.length}`)
         console.log(`[clips] ${made.map((c) => c.name).join(', ')} from ${path.basename(replay)}`)
         changed()
       }
@@ -41,22 +50,73 @@ export function clipsFrom(replay: string, config: Config): Promise<Clip[]> {
   return mine
 }
 
+/** The clips you kept in a finished game. */
+export const clipsFrom = (replay: string, config: Config) => lookFor(CLIPS, replay, config)
+/** What you could have punished in it. */
+export const punishesFrom = (replay: string, config: Config) => lookFor(PUNISHES, replay, config)
+
+/** Going through a whole game holds up the window for a moment, so there's room to breathe between two. */
+const BETWEEN_MS = 1500
+
 /** Games from before there were clips, or played while the app was closed. */
 export async function catchUp(config: Config) {
   await dropDeleted()
   const settledBefore = Date.now() - config.stalledSeconds * 1000
+  const settled: { replay: string; size: number }[] = []
   // Newest first, since those are the ones you'd look for.
   for (const replay of listReplays(config.watchDir).reverse()) {
     const st = await fs.stat(replay).catch(() => null)
-    if (st && st.mtimeMs < settledBefore) await clipsFrom(replay, config)
+    if (!st || st.mtimeMs >= settledBefore) continue
+    settled.push({ replay, size: st.size })
+    await clipsFrom(replay, config)
   }
+  for (const { replay, size } of settled) {
+    if (await hasEnoughPunishes()) return
+    if (await wasPunished(replay, size)) continue
+    await new Promise((resolve) => setTimeout(resolve, BETWEEN_MS))
+    await punishesFrom(replay, config)
+  }
+}
+
+/** A scenario starts this long before the hit on shield, and goes on this long after they could act again. */
+const LEAD = 120
+const TAIL = 60
+
+/** Makes scenarios of missed punishes, which the folder watch puts on the card. */
+async function toCard(paths: string[], config: Config | null): Promise<{ made: number; error?: string }> {
+  const { gciFolder } = await readUserSettings()
+  if (!config) return { made: 0, error: 'Auto-Improover is not set up' }
+  if (!gciFolder) return { made: 0, error: 'Pick a scenarios folder first' }
+  let made = 0
+  let error: string | undefined
+  for (const id of idsIn(paths)) {
+    const clip = await clipWith(id)
+    if (!clip?.punish) continue
+    const { hit, until } = clip.punish
+    try {
+      await fs.access(clip.replay).catch(() => Promise.reject(new Error('The replay is gone')))
+      const { results, skipped } = await makeSavestates(clip.replay, gciFolder, config, { at: Math.min(until + TAIL, clip.to), frames: until + TAIL - (hit - LEAD), named: clip.press })
+      made += results.filter((r) => r.file).length
+      error ??= results.find((r) => r.error)?.error ?? skipped
+    } catch (e) {
+      error ??= e instanceof Error ? e.message : String(e)
+    }
+  }
+  if (made) {
+    track('flow', 'Missed punishes put on the card', `${made}`)
+    // The watch isn't always told about files in a synced folder.
+    scheduleAutoBatch(gciFolder)
+    playlistsChanged()
+  }
+  return { made, ...(error && { error }) }
 }
 
 const idsIn = (paths: string[]) => paths.flatMap((p) => clipIdOf(p) ?? [])
 
-export function registerClipsIpc() {
+export function registerClipsIpc(getConfig: () => Config | null) {
   ipcMain.handle('clips:list', async () => (await readClips()).map(asRecording))
   ipcMain.handle('clips:rename', (_e, at: string, name: string) => renameClip(clipIdOf(at) ?? '', String(name).trim()).then(changed))
   ipcMain.handle('clips:delete', (_e, paths: string[]) => setDeleted(idsIn(paths), true).then(changed))
+  ipcMain.handle('clips:toCard', (_e, paths: string[]) => toCard(paths, getConfig()))
   ipcMain.handle('clips:restore', (_e, paths: string[]) => setDeleted(idsIn(paths), false).then(changed))
 }

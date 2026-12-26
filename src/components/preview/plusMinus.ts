@@ -3,6 +3,7 @@
  * docs/stories/plus-minus.md.
  */
 import type { FrameState, Scene } from "@/vite-env";
+import { punishAt } from "./punishes";
 import { isAerial } from "./tries";
 
 /** No end to wait for, but nothing they can do about it either. */
@@ -63,6 +64,22 @@ function exchangesOf(scene: Scene): Exchange[] {
   return exchanges;
 }
 
+export type PlusOnShield = { from: number; who: "you" | "them"; /** The first frame they can act on, and the first one the other can. */ free: number; until: number; /** Where something happened that wouldn't have if they'd done something else. */ knownTo: number };
+
+/** Every hit on a shield that left whoever shielded it plus. */
+export function shieldsOf(scene: Scene): PlusOnShield[] {
+  const all = exchangesOf(scene);
+  return all.flatMap(({ from, free }, i): PlusOnShield[] => {
+    const side = scene.states!.findIndex((states) => states.some((s) => s.kind === "shieldstun" && s.from === from));
+    if (side < 0 || !free || free[side] >= free[1 - side]) return [];
+    const grabbed = scene.states!.flatMap((states) => states.filter((s) => s.name === "Grabbed" && s.from > from).map((s) => s.from));
+    const knownTo = Math.min(scene.frames.length, all[i + 1]?.from ?? Infinity, ...grabbed);
+    // Still being hit. It's the last one that counts.
+    const isHitAgain = scene.states![side].some((s) => s.kind === "shieldstun" && s.from === knownTo);
+    return isHitAgain || knownTo <= free[side] ? [] : [{ from, who: side ? "them" : "you", free: free[side], until: free[1 - side], knownTo }];
+  });
+}
+
 /** You, then them: how many frames each has on the other after the hit on that frame. */
 export function plusOn(scene: Scene, from: number): [number, number] | null {
   const free = exchangesOf(scene).find((e) => e.from === from)?.free;
@@ -81,7 +98,11 @@ export function plusMinusAt(scene: Scene, at: number): [number, number] | null {
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-export type PlusTag = { text: string; who: "you" | "them"; x: number; y: number };
+export type PlusTag = { text: string; who: "you" | "them"; x: number; y: number; /** What would have hit from there. */ move?: string; /** On a shield, and nothing is fast enough or reaches. */ isTooLate?: true };
+export const TOO_LATE_OPACITY = 0.4;
+export const MOVE_SIZE = 6;
+/** About how wide a letter is, for its size. */
+const LETTER = 0.58;
 export const PLUS_SIZE = 8;
 /** Clear of a head or a shield. */
 const ABOVE = 23;
@@ -106,21 +127,30 @@ function isUnder(scene: Scene, at: number, you: boolean): boolean {
 
 /**
  * The number over whoever can act first, in game units, inside what the camera sees. Only one, since the other is the same
- * with a minus: on both it read as if they were stuck equally long. `scale` keeps its size on screen.
+ * with a minus: on both it read as if they were stuck equally long. After a hit on shield it fades once there's nothing to
+ * punish it with, and when paused it names what there is. `scale` keeps its size on screen.
  */
-export function plusTag(scene: Scene, at: number, camera: string, scale: number): PlusTag | null {
+export function plusTag(scene: Scene, at: number, camera: string, scale: number, isPaused = false): PlusTag | null {
   const plus = plusMinusAt(scene, at);
   // Even, so nobody is first.
   if (!plus?.[0]) return null;
   const you = plus[0] > 0;
   const s = spriteOf(scene, you, at);
   if (!s) return null;
+  const text = signed(Math.abs(plus[0]));
+  const from = exchangesOf(scene).findLast((e) => e.from <= at)?.from;
+  const punish = scene.punishes?.find((p) => p.from === from);
+  const move = punish && punishAt(punish, at)?.move;
   const [left, top, width] = camera.split(" ").map(Number);
   const edge = PLUS_SIZE * scale;
+  const half = isPaused && move ? ((text.length * PLUS_SIZE + (move.length + 1) * MOVE_SIZE) * LETTER * scale) / 2 : 0;
+  const side = Math.max(edge, half + 2 * scale);
   return {
-    text: signed(Math.abs(plus[0])),
+    text,
+    ...(isPaused && move && { move }),
+    ...(punish && !move && { isTooLate: true as const }),
     who: you ? "you" : "them",
-    x: Math.max(left + edge, Math.min(left + width - edge, s.x)),
+    x: Math.max(left + side, Math.min(left + width - side, s.x)),
     y: isUnder(scene, at, you) ? s.y - BELOW * scale : Math.min(s.y + ABOVE, -top - edge),
   };
 }

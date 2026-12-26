@@ -14,7 +14,7 @@ const AFTER = 3 * 60
 /** Most presses of right are a thumb rolling off down, which always comes within a few frames. */
 const ROLL = 10
 /** Everyone is on the stage by then, just before "Go". */
-const FIRST = -39
+export const FIRST = -39
 
 const EVENT_SIZES = 0x35
 const PRE_FRAME = 0x37

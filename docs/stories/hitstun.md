@@ -1,6 +1,6 @@
 # Seeing hitstun
 
-**Status:** stories and designs. Not built.
+**Status:** built, all four parts.
 
 Hitstun is the most important thing on the screen during a punish, and right now it's a word and a small bar in the corner.
 Your eyes are on the characters, so it should be on the characters.
@@ -68,16 +68,13 @@ The cone answers a different question, "what if they'd DI'd differently", and th
 **Can the DI range be trusted?** Yes, with limits. Played forward from the launch, Melee's knockback and gravity land within
 0.3 units of where they really went on all 17 long launches in the test clips. It starts from where hitlag left them, so the
 SDI and ASDI they did are in it, and other SDI and ASDI aren't. It doesn't know about landing on a platform or hitting a wall.
-It needs every character's gravity and fall speed, which the app doesn't have yet.
+Gravity and fall speed for every character
+are from SmashWiki. When the way they really went doesn't match, because a platform or a wall got in the way, the range isn't shown.
 
 **Same orange everywhere.** It's the color the word "Hitstun" and hitboxes that connect already have.
 
 ## Decided (December 25, 2026)
 
 - **The DI range is in.** It has important information.
-
-## To decide
-
-1. **All four?** I'd say yes.
-2. **Arc and DI range only while paused?** I'd say yes. At full speed they give away what happens next, and there's no time to
-   read them.
+- **All four parts, and the arc and DI range only when stopped on a frame.** While it plays they'd give away what's next.
+- **No button for it.** Like invulnerability, it's part of the picture. Exported videos have the color and the smoke.

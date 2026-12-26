@@ -305,6 +305,7 @@ function withLedge(states: FrameState[], all: FighterPose[]): FrameState[] {
   })
 }
 
+/**
  * The game lands airdodges and everything that leaves you helpless the same way. A good wavedash is in the ground on the
  * frame of the airdodge, so it comes right after a jump and there's no airdodge to see.
  */

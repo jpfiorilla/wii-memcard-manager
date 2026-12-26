@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { statesOf, withConnections } from '../electron/main/preview/frameStates'
 import type { FighterPose } from '../electron/main/preview/readSavestate'
-import { countOf, isHitting, ledgeInvulLeft, lineAt, percentShake } from '../src/components/preview/frameCount'
-  })
+import { countOf, frameOf, isHitting, ledgeInvulLeft, lineAt, percentShake } from '../src/components/preview/frameCount'
 
-import { countOf, frameOf, isHitting, percentShake } from '../src/components/preview/frameCount'
 
 const MARTH = 9
 const [WAIT, UP_TILT, F_SMASH, LANDING_UP_AIR, FLY, LIGHT_HIT, TUMBLE, SHIELDSTUN, TECH_ROLL, F_THROW] = [14, 56, 60, 73, 88, 85, 38, 181, 201, 219]

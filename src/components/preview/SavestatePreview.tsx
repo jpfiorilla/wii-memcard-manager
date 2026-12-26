@@ -10,15 +10,19 @@ import { PINK, PINK_TEXT, SIZE } from "@/theme/tokens";
 import { Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
-import { ScenePicture, HITBOX, THEM } from "./ScenePicture";
+import { HITBOX, THEM } from "./colors";
+import { ScenePicture } from "./ScenePicture";
 import { cameraFor, coveredBy } from "./camera";
-import { Marks } from "./StageMarks";
-import { cameraWith, drawingsFor, type Mark } from "./marks";
+import { Marks, USUAL_WIDTH } from "./StageMarks";
+import { cameraWith, roomyCamera, drawingsFor, type Mark } from "./marks";
 import { FrameDataButton } from "./FrameDataButton";
 import { FrameLanes, FrameStrip } from "./FrameDataView";
 import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
+import { aheadAt, roomFor } from "./hitstun";
+import { WhereTo, WhereToLabels } from "./HitstunMarks";
+import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { partBetween, type Part } from "./part";
 import type { PlayerState } from "@/lastState";
@@ -310,7 +314,11 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
   const drawings = useMemo(() => (mark ? drawingsFor(scene, mark, at) : []), [scene, mark, at]);
   /** Makes room for all of it from the start, so the camera doesn't chase it. */
   const whole = useMemo(() => (mark ? drawingsFor(scene, mark) : []), [scene, mark]);
-  const view = cameraWith(camera[at], [...whole, ...drawings]);
+  /** Only stopped on a frame. While it plays it would give away what's next, and there's no time to read it. */
+  const ahead = useMemo(() => (!isStill && isHeld && !isScrubbing && !mark ? aheadAt(scene, at) : []), [scene, at, isStill, isHeld, isScrubbing, mark]);
+  const wide = ahead.length ? roomyCamera(camera[at], roomFor(ahead)) : null;
+  const view = useEasedCamera(cameraWith(camera[at], [...whole, ...drawings]), wide);
+  const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
   // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
@@ -351,7 +359,8 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")}>
+      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
+        {ahead.length > 0 && <WhereToLabels scene={scene} at={at} ahead={ahead} scale={scale} />}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (

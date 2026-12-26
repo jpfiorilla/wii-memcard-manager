@@ -11,6 +11,8 @@ type StageButtonProps = {
   /** What the tooltip says it does, when that changes. */
   does?: string;
   hotkey: HotkeyId;
+  /** Something else it does, on a line of its own. */
+  also?: { label: string; hotkeys: HotkeyId[] };
   note?: string;
   track: string;
   isOn?: boolean;
@@ -25,9 +27,9 @@ type StageButtonProps = {
 };
 
 /** A round-cornered button on top of the stage. */
-export function StageButton({ label, does = label, hotkey, note, track, isOn, isUnavailable, onClick, onContextMenu, onHold, onStep, children }: StageButtonProps) {
+export function StageButton({ label, does = label, hotkey, also, note, track, isOn, isUnavailable, onClick, onContextMenu, onHold, onStep, children }: StageButtonProps) {
   return (
-    <Tip placement="top" lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }]} note={note}>
+    <Tip placement="top" lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }, ...(also && !isUnavailable ? [also] : [])]} note={note}>
       <ButtonBase
         aria-label={label}
         aria-pressed={isOn}

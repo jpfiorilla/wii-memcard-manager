@@ -18,6 +18,13 @@ export function countOf(s: FrameState, frame: number): FrameCount {
 
 export const isWithin = (frame: number, ranges?: [number, number][]) => Boolean(ranges?.some(([from, to]) => frame >= from && frame < to));
 
+/** The frame a move was on `done` of the way along its line, or the nearest one it got to. */
+export function frameOf(s: FrameState, done: number): number {
+  const count = Math.ceil(done * Math.max(s.length ?? 0, s.iasa ?? 0));
+  const i = s.counts.findIndex((n) => n >= count);
+  return i < 0 ? s.to - 1 : s.from + i;
+}
+
 /** Whether a hitbox is out. */
 export function isHitting(s: FrameState, frame: number): boolean {
   const n = s.counts[frame - s.from];

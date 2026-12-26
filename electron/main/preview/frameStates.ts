@@ -81,7 +81,7 @@ const NAMES: [RegExp, string][] = [
   [/^LandingAirB/, 'bAir land'],
   [/^LandingAirHi/, 'upAir land'],
   [/^LandingAirLw/, 'dAir land'],
-  [/^LandingFallSpecial/, 'Waveland'],
+  [/^LandingFallSpecial/, 'Landing lag'],
   [/^Landing/, 'Land'],
   [/^DamageFall/, 'Tumble'],
   [/^DamageSong|^FuraFura|^DamageIce|^DamageBind|^Bury/, 'Stunned'],
@@ -142,7 +142,7 @@ const DAMAGE_FLY: [number, number] = [87, 91]
 const SHIELDSTUN = 181
 const LANDING_AERIAL: [number, number] = [70, 74]
 const LANDING_DAIR = 74
-const WAVELAND = 43
+const LANDING_SPECIAL = 43
 const JUMPSQUAT = 24
 const SMASHES: [number, number] = [58, 64]
 const LANDING_LENGTH = 30
@@ -239,7 +239,7 @@ function timingOf(run: FighterPose[]): Timing {
   }
   // Link's dAir landing is twice as long as the others.
   if (isIn(action, LANDING_AERIAL)) return timed(ckind === LINK && action === LANDING_DAIR ? LANDING_LENGTH * 2 : LANDING_LENGTH)
-  if (action === WAVELAND) return timed(LANDING_LENGTH)
+  if (action === LANDING_SPECIAL) return timed(LANDING_LENGTH)
   if (action === JUMPSQUAT) return { name, kind: 'move', counts: countFrames(run), length: JUMPSQUATS[ckind] }
 
   const throwLength = THROW_LENGTHS[ckind]?.[action]
@@ -276,6 +276,17 @@ function rangesWhere(run: FighterPose[], is: (p: FighterPose, i: number) => bool
   return out
 }
 
+/**
+ * The game lands airdodges and everything that leaves you helpless the same way. A good wavedash is in the ground on the
+ * frame of the airdodge, so it comes right after a jump and there's no airdodge to see.
+ */
+function landingName(before: FrameState[]): string {
+  const last = before[before.length - 1]
+  const from = last?.name === 'Helpless' ? before[before.length - 2] : last
+  if (!from) return 'Landing lag'
+  return last.name === 'Helpless' || /B$/.test(from.name) ? `${from.name} land` : 'Waveland'
+}
+
 /** `lead` and `tail` are the frames around the scenario that its first and last states also cover. */
 export function statesOf(poses: FighterPose[], lead: FighterPose[] = [], tail: FighterPose[] = []): FrameState[] {
   const all = [...lead, ...poses, ...tail]
@@ -284,7 +295,7 @@ export function statesOf(poses: FighterPose[], lead: FighterPose[] = [], tail: F
     to = from + 1
     while (to < all.length && isSameState(all[to - 1], all[to])) to++
     const run = all.slice(from, to)
-    const timing = timingOf(run)
+    const timing = { ...timingOf(run), ...(run[0].action === LANDING_SPECIAL && { name: landingName(states) }) }
     const shift = (ranges: Range[]) => ranges.map(([a, b]): Range => [a + from, b + from])
     const invul = shift(rangesWhere(run, (p) => Boolean(p.invul)))
     const charging = isIn(run[0].action, SMASHES) ? shift(rangesWhere(run, (p, i) => i > 0 && !p.lag && !run[i - 1].lag && p.animFrame === run[i - 1].animFrame)) : []

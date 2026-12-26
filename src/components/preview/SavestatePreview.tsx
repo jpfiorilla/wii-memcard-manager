@@ -37,7 +37,7 @@ import { useInputSounds } from "./useInputSounds";
 import { FPS, useLoop } from "./useLoop";
 import { savedPart, useRhythm } from "./useRhythm";
 import { useScrub, type ScrubProps } from "./useScrub";
-import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
+import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -152,6 +152,14 @@ function MetronomeIcon() {
   );
 }
 
+/** A plus over a minus, corner to corner. */
+const PlusMinusIcon = () => (
+  <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
+    <path d="M6.5 2.5v8M2.5 6.5h8M11.5 16h8" />
+    <path d="M17.5 3 4.5 19" strokeWidth={1.3} opacity={0.6} />
+  </svg>
+);
+
 /** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
 const PERCENT_WIDTH = 120;
 
@@ -209,7 +217,7 @@ const FADES = {
   "&:not(.awake):not(:has(:focus-visible, [aria-expanded=true]))": {
     "& .controls": { opacity: 0 },
     // As wide as the buttons on that side, and the gap beside them.
-    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-192px", [NARROW]: { ml: 0 } },
+    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-240px", [NARROW]: { ml: 0 } },
   },
   [NARROW]: { "& .frame-buttons": { display: "none" } },
 };
@@ -228,6 +236,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
+  const [showsPlus, togglePlus] = useSavedToggle(SHOWS_PLUS);
   const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
   const [frameDataMode, setFrameDataMode] = useFrameDataMode();
   const { isAwake, awakeProps } = useAwake();
@@ -294,7 +303,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
   const wide = ahead.length ? roomyCamera(camera[at], roomFor(ahead)) : null;
   const view = useEasedCamera(cameraWith(camera[at], [...whole, ...drawings]), wide);
   const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
-  const plus = isStill || mark ? null : plusTag(scene, at, view, scale, isHeld && !isScrubbing);
+  const plus = isStill || mark || !showsPlus ? null : plusTag(scene, at, view, scale, isHeld && !isScrubbing);
   const missed = useMemo(() => missedIn(scene.punishes), [scene]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
@@ -340,7 +349,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs }, rhythm: { down: toggleRhythm } }),
     ...(!hasRhythm && part && { wholeClip: { down: () => setPart(null) } }),
-    ...(!isStill && states && { frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
+    ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
 
   return (
@@ -482,6 +491,9 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
               onClick={toggleRhythm}
             >
               <MetronomeIcon />
+            </StageButton>
+            <StageButton tipSide={tipSide} label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
+              <PlusMinusIcon />
             </StageButton>
             <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
           </Box>

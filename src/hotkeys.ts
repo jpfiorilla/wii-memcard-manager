@@ -35,6 +35,7 @@ export const HOTKEYS = {
   nudgeBack: { keys: ["["], cap: "[" },
   nudgeForward: { keys: ["]"], cap: "]" },
   wholeClip: { keys: ["Escape"], cap: "Esc" },
+  plusMinus: { keys: ["p"], cap: "P" },
   frameData: { keys: ["f"], cap: "F" },
   frameDataMode: { keys: ["f"], cap: "Shift F", withShift: true },
   previous: { keys: ["ArrowUp"], cap: "↑" },

@@ -15,7 +15,7 @@ they've worked out about showing it, and what of that is worth having here. The 
   enough to punish is "safe". ([Capcom](https://game.capcom.com/cfn/sfv/column/131611?lang=en))
 - **You can feel it without reading it.** Street Fighter V makes you glow blue or red. ([PC Gamer](https://pcgamer.com/street-fighter-5-arcade-edition-update-adds-colour-coded-training-mode))
   Tekken 7 does too, darker past 10 frames, and has a mode with no numbers at all. ([Bandai Namco](https://en.bandainamcoent.eu/node/6403))
-- **Replays point out what you missed.** Tekken 7 stops on moments you could have punished and says with what. Tekken 8 lets you try it again from
+- **Replays point out what you missed.** Tekken 7 marks moments you could have punished and says with what. Tekken 8 lets you try it again from
   there. ([Bandai Namco](https://en.bandainamcoent.eu/node/6403), [GamingBolt](https://gamingbolt.com/tekken-8-overhauls-my-replay-and-tips-allows-for-real-time-practice))
 - **Gaps are a weapon.** A frame trap leaves a gap on purpose, so whoever attacks in it gets hit. Street Fighter 6 shows how long each gap was.
   ([HackerNoon](https://hackernoon.com/5-must-know-fighting-game-terms-zmz35rs), [Infil](https://words.infil.net/w03-sf6beta-p6.html))

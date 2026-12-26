@@ -10,6 +10,8 @@ import { Controller } from "./Controller";
 import { THEM } from "./colors";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
+import { PLUS_SIZE, plusTags } from "./plusMinus";
+import { USUAL_WIDTH } from "./StageMarks";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
 import { STAGES } from "./stages";
@@ -71,6 +73,27 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
   ctx.fillText(text, left + PERCENT.icon + gap + shake[0], y + height / 2 + 1 + shake[1]);
 }
 
+/** In the canvas's own font, which a picture made of SVG doesn't have. */
+const plusFont = (size: number) => `700 ${size}px "DM Sans", system-ui, sans-serif`;
+
+function drawPlusMinus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camera: string) {
+  const [left, top, width] = camera.split(" ").map(Number);
+  const zoom = WIDTH / width;
+  const scale = Math.max(1, width / USUAL_WIDTH);
+  ctx.font = plusFont(PLUS_SIZE * scale * zoom);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 1.8 * scale * zoom;
+  ctx.strokeStyle = "#0b0716";
+  for (const { text, who, x, y } of plusTags(scene, at, camera, scale)) {
+    const spot = [(x - left) * zoom, (-y - top) * zoom] as const;
+    ctx.strokeText(text, ...spot);
+    ctx.fillStyle = who === "you" ? PINK_TEXT : THEM;
+    ctx.fillText(text, ...spot);
+  }
+}
+
 type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; part?: Part | null };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
@@ -116,6 +139,7 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
+      drawPlusMinus(ctx, scene, at, cameras[at]);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {
         const y = HEIGHT - ABOVE_PERCENTS - (frameDataHeight && frameDataHeight + GAP) - CONTROLLER.height;

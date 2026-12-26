@@ -1,6 +1,6 @@
 /**
  * What Claude can point at. It only says what to look at ("height you 61"), and where that is comes from the replay, so
- * a drawing can't end up in the wrong place. Drawn by Marks.tsx.
+ * a drawing can't end up in the wrong place. Drawn by StageMarks.tsx.
  */
 import type { Scene } from "@/vite-env";
 import type { Part } from "./part";

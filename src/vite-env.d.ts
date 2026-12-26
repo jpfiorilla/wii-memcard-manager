@@ -254,6 +254,7 @@ export type FrameState = {
   charging?: [from: number, to: number][]
   connected?: [from: number, to: number][]
   lCanceled?: boolean
+  ledge?: [from: number, to: number]
 }
 export type Scene = {
   stage: number

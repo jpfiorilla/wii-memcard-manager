@@ -9,5 +9,5 @@ How Melee works, for reading the list:
 - Out of shield you can jump, grab, roll, spotdodge, or up smash and up B out of the jump. Dropping shield takes 15 frames. Nothing works in shieldstun.
 - Teching needs a press in the 20 frames before hitting the ground, and not another in the 40 before that. A tech roll or tech in place is invul early and open at the end.
 - A dash needs the stick to go from the middle to the side within 2 frames. Holding it already when you land gives a walk.
-- Letting go of the ledge keeps what's left of its invul.
+- Grabbing the ledge gives 37 frames of invul (Link 33). The first frame off it is 9 (Link 5), and letting go keeps what's left, so 29 at best. Every frame after 9 is one less to act with. Staying longer is for ledge hogging at the end of an edgeguard.
 - Stick and C-stick go from -80 to 80, right and up are positive. Triggers go to 140. x 0 is the middle of the stage, y 0 is its floor, and right is positive. Marth's jumpsquat is 4 frames, and wavedash landing is 10 for everyone.

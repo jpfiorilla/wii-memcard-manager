@@ -146,9 +146,28 @@ grades to match your ratings, and we check it against you now and then.
 
 ## Whose Claude
 
+Picked in the menu under the box.
+
 | | How | Cost | Catch |
 |---|---|---|---|
-| **Claude app** | #24 already connects it. Add the clip tools | Your plan | Not in our window, so frames can't be clicked |
-| **Chat tab** | An API key from the Claude Console, kept in the Mac's keychain | My guess is around 10 cents a question on Opus, half that on Sonnet | Paid apart from your plan |
+| **The Claude app** (to start with) | Connect it once. A question typed in Chat opens there with the clip's id, and you press send. It looks at the clip through `electron/mcp`, and can take the player to a frame | Your plan | The conversation is in another window |
+| **Here** | An API key from the Claude Console, kept in the keychain | About 5 to 10 cents a question | Paid apart from your plan. Max, Ultra and Team plans come with some API credit each month |
 
-Anthropic doesn't let other apps sign in with a Claude plan, so the tab needs a key.
+[Anthropic doesn't let an app offer Claude sign-in or plan usage](https://code.claude.com/docs/en/legal-and-compliance) to
+the people who use it without approval, so answering here needs a key.
+
+### Your own Claude Code
+
+If you use Claude Code yourself, you can switch it on for your own computer, and answers show up here on your plan. The app
+doesn't offer it, and it's off for everyone who hasn't done this:
+
+1. Install [Claude Code](https://claude.com/claude-code) and sign in with `claude auth login`.
+2. `mkdir -p ~/"Library/Application Support/Wii Memcard Manager/chat" && touch ~/"Library/Application Support/Wii Memcard Manager/chat/own-claude-code"`
+3. Open Chat. Delete that file to switch it off.
+
+The app runs Claude Code as it comes, without any of its file or terminal tools, and never sees the sign-in. It gets the same
+tools as an API key would for that question, and answers are checked the same way. Before this could be offered to everyone,
+Anthropic would have to approve it.
+
+The Claude app gets its tools from the running app, so updating Wii Memcard Manager doesn't mean connecting it again.
+Versions connected before 1.11.0 need it once more.

@@ -1,11 +1,19 @@
+import fs from 'node:fs'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { askClaude, explain } from '../electron/main/chat/ask'
+import { askClaudeCode } from '../electron/main/chat/claudeCode'
 import { knownNumbers, uncheckedNumbers } from '../electron/main/chat/check'
 import { describeClip, eventsOf, lookAt, startersFor } from '../electron/main/chat/events'
+import { describeSession, runInSession } from '../electron/main/chat/session'
 import { newTrail, runChatTool, toolsFor, type Reach } from '../electron/main/chat/tools'
 import type { Level } from '../electron/main/chat/types'
+import type { FrameState } from '../electron/main/preview/frameStates'
 import type { Scene } from '../electron/main/preview/scene'
+import { DESCRIBE } from '../electron/mcp/tools'
 import { piecesOf } from '../src/components/chat/pieces'
 import { exchange } from './clip'
 
@@ -55,7 +63,17 @@ describe('what happened in a clip', () => {
   })
 
   it('starts with questions the clip can answer', () => {
-    expect(startersFor(scene)).toEqual(["How'd they shield my upAir?", 'Was upAir into upTilt ever true?'])
+    expect(startersFor(scene)).toEqual(['What should Marth have done?', "How'd they shield my upAir?"])
+    expect(startersFor({ ...scene, cpu: scene.hmn })[0]).toBe('What should my Marth have done?')
+  })
+
+  it('asks about what started it, not the combo that came from it', () => {
+    const state = (name: string, kind: FrameState['kind'], from: number, to: number, more: Partial<FrameState> = {}): FrameState => ({ name, kind, from, to, counts: Array.from({ length: to - from }, (_, i) => i), ...more })
+    const you = [state('Shield', 'open', 0, 20), state('Grabbed', 'open', 20, 40), state('Hitstun', 'hitstun', 40, 60, { length: 30 }), state('Hitstun', 'hitstun', 60, 90, { length: 40 })]
+    const them = [state('Grab', 'move', 10, 40), state('upAir', 'move', 55, 90, { hits: [[5, 8]], connected: [[60, 64]] })]
+    const combo = { ...scene, states: [you, them] as Scene['states'] }
+    expect(eventsOf(combo).find((e) => e.what.startsWith('upAir'))?.what).toMatch(/true, they were still in hitstun/)
+    expect(startersFor(combo)).toEqual(['What should Marth have done?', "How'd they get that grab?"])
   })
 })
 
@@ -68,6 +86,14 @@ describe('checking an answer', () => {
   it('catches what came from nowhere', () => {
     expect(uncheckedNumbers('fAir comes out on frame 4 and kills at 95%.', known, 215)).toEqual([4, 95])
     expect(uncheckedNumbers('Look at [150].', known, 215)).toEqual([150])
+  })
+  it("leaves what words point at out of it, since the app checks that", () => {
+    expect(uncheckedNumbers('You [never got close](gap up 171) on [113].', known, 215)).toEqual([])
+  })
+  it('turns words that point at something into buttons, when the clip has it', () => {
+    const pieces = (text: string) => piecesOf(text, 215, (m) => m.does === 'gap')
+    expect(pieces('You [never got close](gap up 61) on [61].')).toEqual(['You ', { words: 'never got close', mark: { does: 'gap', way: 'up', at: 60 } }, ' on ', { from: 60, to: 61 }, '.'])
+    expect(pieces('[Up here](height you 61), [there](the moon).')).toEqual(['Up here', ', ', 'there', '.'])
   })
   it('turns bracketed frames into places in the clip', () => {
     expect(piecesOf('Go to [113], or [90-109]. Not [900].', 215)).toEqual(['Go to ', { from: 112, to: 113 }, ', or ', { from: 89, to: 109 }, '. Not ', '900', '.'])
@@ -137,6 +163,38 @@ describe('asking', () => {
 
     const stuck = pretend(say('It took 987 frames.'), say('It took 987 frames.'))
     expect(await askClaude(q(stuck.client))).toMatchObject({ unchecked: [987] })
+  })
+
+  it('answers from Claude Code with the same checks', async () => {
+    const sessions = new Map<string, unknown>()
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmm-chat-'))
+    const socket = process.platform === 'win32' ? `\\\\.\\pipe\\wmm-test-${process.pid}` : path.join(dir, 's')
+    // The app's side of the socket, without the app.
+    const app = net.createServer((c) =>
+      c.setEncoding('utf8').on('data', async (line: string) => {
+        const { tool, args, chat } = JSON.parse(line)
+        sessions.set(chat, tool)
+        const result = tool === DESCRIBE ? describeSession(chat) : await runInSession(chat, tool, args)
+        c.end(JSON.stringify({ ok: true, result }) + '\n')
+      }),
+    )
+    await new Promise<void>((r) => app.listen(socket, r))
+    const runner = {
+      bin: process.execPath,
+      flags: [path.resolve('test/claude-code-stand-in.mjs')],
+      env: process.env,
+      cwd: dir,
+      server: { command: process.execPath, args: [path.resolve('test/claude-code-server.mjs')], env: { SOCKET: socket } },
+    }
+    const { client: _, ...plain } = q(null as never)
+    const a = await askClaudeCode(plain, runner)
+    expect(a).toMatchObject({ answer: 'They shielded on [110] and your upAir hit on [113].', looked: ['what happened in this clip', 'frames 105 to 118'], unchecked: [], isOnPlan: true, cost: 0 })
+    expect(await askClaudeCode({ ...plain, question: 'made up' }, runner)).toMatchObject({ unchecked: [] })
+    await expect(askClaudeCode({ ...plain, question: 'limit' }, runner)).rejects.toThrow(/resets at 8pm/)
+    await expect(askClaudeCode({ ...plain, question: 'signed out' }, runner)).rejects.toThrow(/signed out/)
+    // Over as soon as it's answered.
+    for (const token of sessions.keys()) expect(() => describeSession(token)).toThrow(/over/)
+    app.close()
   })
 
   it('says what went wrong in plain words', async () => {

@@ -43,11 +43,13 @@ it('Shift and Command clicks select several, and deleting them can be undone', a
   await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(25), 10_000)
 })
 
-it('Command L goes to Chat and back, and nothing is sent without a key', async () => {
+it('Command L goes to Chat and back, and starts with connecting the Claude app', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   const open = () => app.page.getByRole('tab', { selected: true }).textContent()
   await app.page.keyboard.press(`${mod}+l`)
   expect(await open()).toBe('Chat')
+  await app.page.getByRole('button', { name: 'Connect Claude' }).waitFor()
+  await app.page.getByText('Use an API key instead').click()
   await app.page.getByLabel('Claude API key').waitFor()
   expect(await app.pageScrolls()).toBe(false)
   await app.page.getByLabel('Claude API key').click()
@@ -112,4 +114,9 @@ it('alts only show with a main, and are optional', async () => {
 it('a still has nothing to export, and says so', async () => {
   await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+e' : 'Control+e')
   await app.page.getByText('Nothing to export').waitFor()
+})
+
+it("restarting to update doesn't wait for itself", async () => {
+  // Gets past the check for unfinished work, and only stops because there's nothing downloaded here.
+  await vi.waitFor(async () => expect(await app.page.evaluate(() => window.updates.install())).toEqual({ ok: false, error: "There's no update ready" }))
 })

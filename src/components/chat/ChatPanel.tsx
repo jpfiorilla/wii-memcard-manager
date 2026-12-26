@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, ButtonBase, CircularProgress, Tooltip, Typography } from "@mui/material";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import StopIcon from "@mui/icons-material/StopRounded";
-import type { Part } from "@/components/preview/part";
 import { useScene } from "@/components/preview/useScene";
 import type { CardRecording } from "@/vite-env";
 import { CONTROL, FOCUS, HOVER, LINE, PINK, QUIET, RADIUS, RAISED, SIZE, TEXT, VOID } from "@/theme/tokens";
+import type { Pointer } from "./AnswerText";
 import { ChatMenu } from "./ChatMenu";
+import { ConnectApp } from "./ConnectApp";
 import { ChatTurnView, QuestionBubble } from "./ChatTurnView";
 import { KeySetup } from "./KeySetup";
 import { NotesDialog } from "./NotesDialog";
+import { PlanSetup } from "./PlanSetup";
 import type { Chat } from "./useChat";
 
 const QUESTION_MAX = 1000;
@@ -20,14 +22,11 @@ const drafts = new Map<string, string>();
 type ChatPanelProps = {
   recording: CardRecording;
   chat: Chat;
-  /** The frame in the player, from 0. */
-  frameRef: RefObject<number>;
-  goTo: Part | null;
-  onGoTo: (part: Part) => void;
+  pointer: Pointer;
 };
 
 /** The chat about the scenario in the player. Never says anything until you do. */
-export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPanelProps) {
+export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
   const [draft, setDraftNow] = useState(() => drafts.get(recording.id) ?? "");
   const setDraft = (text: string) => {
     drafts.set(recording.id, text);
@@ -37,26 +36,36 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
   const logRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const result = useScene(recording);
-  const frameCount = result && "scene" in result ? result.scene.frames.length : 0;
+  const scene = result && "scene" in result ? result.scene : null;
   const { chat, pending, error } = c;
   const isPendingHere = pending?.recordingId === recording.id;
   const turnCount = chat?.turns.length ?? 0;
-  const canAsk = Boolean(chat?.hasKey && chat.hasClip);
+  const isApp = chat?.settings.answers === "app";
+  const isPlan = chat?.settings.answers === "plan";
+  const isSetUp = Boolean(chat && (isApp ? chat.settings.hasApp : isPlan ? chat.plan === "ready" : chat.hasKey));
+  const canAsk = Boolean(isSetUp && chat?.hasClip);
 
   // The newest is what you came for.
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [turnCount, isPendingHere, error, recording.id]);
+  }, [turnCount, isPendingHere, error, c.isOpenInApp, recording.id]);
   useEffect(() => {
     if (canAsk) boxRef.current?.focus();
   }, [canAsk]);
 
   if (!chat) return null;
-  if (!chat.hasKey) return <KeySetup onDone={() => void c.refresh()} />;
+  if (!isSetUp && isPlan) return <PlanSetup isMissing={chat.plan === "missing"} onCheck={c.refresh} onUseApp={() => void c.change({ answers: "app" })} />;
+  if (!isSetUp) {
+    return isApp ? (
+      <ConnectApp onAlready={() => void c.change({ hasApp: true })} onUseKey={() => void c.change({ answers: "key" })} />
+    ) : (
+      <KeySetup onDone={() => void c.refresh()} onUseApp={() => void c.change({ answers: "app" })} />
+    );
+  }
   if (!chat.hasClip) {
     return (
-      <Typography sx={{ m: "auto", maxWidth: 240, textAlign: "center", color: QUIET, fontSize: SIZE.body, lineHeight: "20px", textWrap: "balance" }}>
+      <Typography sx={{ m: "auto", maxWidth: 240, textAlign: "center", color: QUIET, fontSize: SIZE.reading, lineHeight: "24px", textWrap: "balance" }}>
         There's nothing to talk about without the replay this one came from.
       </Typography>
     );
@@ -66,28 +75,33 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
     const q = question.trim();
     if (!q || pending) return;
     setDraft("");
-    void c.ask(q, (frameRef.current ?? 0) + 1);
+    void c.ask(q, (pointer.frameRef.current ?? 0) + 1);
   };
 
   return (
     <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box ref={logRef} role="log" aria-label="Chat about this scenario" sx={{ flex: 1, minHeight: 0, overflowY: "auto", mr: "-6px", pr: "6px", ml: "-4px", pl: "4px", display: "flex", flexDirection: "column", gap: "16px", scrollbarWidth: "thin", scrollbarColor: `${LINE} transparent` }}>
         {chat.turns.map((turn) => (
-          <ChatTurnView key={turn.id} turn={turn} frameCount={frameCount} goTo={goTo} onGoTo={onGoTo} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onNotes={() => setIsNotesOpen(true)} />
+          <ChatTurnView key={turn.id} turn={turn} scene={scene} pointer={pointer} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onNotes={() => setIsNotesOpen(true)} />
         ))}
         {isPendingHere && (
           <>
             <QuestionBubble>{pending.question}</QuestionBubble>
-            <Box role="status" sx={{ display: "flex", alignItems: "center", gap: "8px", color: QUIET, fontSize: SIZE.small, lineHeight: "18px" }}>
+            <Box role="status" sx={{ display: "flex", alignItems: "center", gap: "8px", color: QUIET, fontSize: SIZE.body, lineHeight: "20px" }}>
               <CircularProgress size={14} color="inherit" />
               {pending.looked ? `Looking at ${pending.looked}` : "Thinking"}
             </Box>
           </>
         )}
+        {isApp && c.isOpenInApp && !error && (
+          <Typography role="status" sx={{ mt: turnCount ? 0 : "auto", fontSize: SIZE.reading, lineHeight: "24px", color: QUIET, textWrap: "pretty" }}>
+            Your question is in the Claude app. Press send there.
+          </Typography>
+        )}
         {error && !isPendingHere && (
           <>
             <QuestionBubble>{error.question}</QuestionBubble>
-            <Box role="alert" sx={{ fontSize: SIZE.body, lineHeight: "20px", color: "error.light" }}>
+            <Box role="alert" sx={{ fontSize: SIZE.reading, lineHeight: "24px", color: "error.light" }}>
               {error.text}{" "}
               <ButtonBase data-track="Chat: ask again" onClick={() => ask(error.question)} sx={{ font: "inherit", fontWeight: 600, color: TEXT, borderRadius: "4px", "&:hover": { textDecoration: "underline" }, ...FOCUS }}>
                 Ask again
@@ -104,7 +118,7 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
               key={q}
               data-track="Chat: starter question"
               onClick={() => ask(q)}
-              sx={{ justifyContent: "flex-start", textAlign: "left", px: "12px", py: "8px", borderRadius: RADIUS.control, border: `1px solid ${LINE}`, fontSize: SIZE.body, lineHeight: "20px", "&:hover": { bgcolor: HOVER }, ...FOCUS }}
+              sx={{ justifyContent: "flex-start", textAlign: "left", px: "12px", py: "8px", borderRadius: RADIUS.control, border: `1px solid ${LINE}`, fontSize: SIZE.reading, lineHeight: "24px", "&:hover": { bgcolor: HOVER }, ...FOCUS }}
             >
               {q}
             </ButtonBase>
@@ -136,9 +150,9 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
               e.preventDefault();
               ask(draft);
             }}
-            sx={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: CONTROL - 2, maxHeight: 118, pl: "12px", pr: 0, py: "9px", resize: "none", fieldSizing: "content", border: 0, outline: 0, bgcolor: "transparent", color: TEXT, font: "inherit", fontSize: SIZE.body, lineHeight: "20px", "&::placeholder": { color: QUIET, opacity: 1 } }}
+            sx={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: CONTROL - 2, maxHeight: 134, pl: "12px", pr: 0, py: "7px", resize: "none", fieldSizing: "content", border: 0, outline: 0, bgcolor: "transparent", color: TEXT, font: "inherit", fontSize: SIZE.reading, lineHeight: "24px", "&::placeholder": { color: QUIET, opacity: 1 } }}
           />
-          <Tooltip describeChild placement="top" title={isPendingHere ? "Stop" : pending ? "Still answering about another scenario" : "Ask"}>
+          <Tooltip describeChild placement="top" title={isPendingHere ? "Stop" : pending ? "Still answering about another scenario" : isApp ? "Open it in the Claude app" : "Ask"}>
             <span>
               <ButtonBase
                 type={isPendingHere ? "button" : "submit"}
@@ -154,9 +168,10 @@ export function ChatPanel({ recording, chat: c, frameRef, goTo, onGoTo }: ChatPa
           </Tooltip>
         </Box>
         <ChatMenu
-          level={chat.level}
+          settings={chat.settings}
+          hasKey={chat.hasKey}
           hasTurns={turnCount > 0}
-          onLevel={(level) => void c.setLevel(level)}
+          onChange={(next) => void c.change(next)}
           onNotes={() => setIsNotesOpen(true)}
           onClear={() => void c.clear()}
           onRemoveKey={() => void window.chat.removeKey().then(c.refresh)}

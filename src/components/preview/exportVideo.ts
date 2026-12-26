@@ -8,6 +8,7 @@ import type { Scene } from "@/vite-env";
 import { cameraFor, coveredBy } from "./camera";
 import { Controller } from "./Controller";
 import { ScenePicture, THEM } from "./ScenePicture";
+import type { Part } from "./part";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
 import { STAGES } from "./stages";
@@ -69,10 +70,10 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
   ctx.fillText(text, left + PERCENT.icon + gap + shake[0], y + height / 2 + 1 + shake[1]);
 }
 
-type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null };
+type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; part?: Part | null };
 
-/** The whole clip as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData }: Extras): Promise<Uint8Array> {
+/** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
+export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, part }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -82,11 +83,14 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData }:
   const { states } = scene;
   const shown = states ? frameData : null;
   const frameDataHeight = shown === "clip" ? LANES_HEIGHT : shown ? STRIP.height : 0;
+  // Framed like the player, which goes by the whole clip either way.
   const cameras = cameraFor(scene.frames, WIDTH / HEIGHT, coveredBy(inputs && Boolean(scene.frames[0].inputs), shown));
+
+  const { from, to } = part ?? { from: 0, to: scene.frames.length };
 
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
-  const bitrate = Math.min(BITRATE, (MAX_BYTES * 8 * FPS) / scene.frames.length);
+  const bitrate = Math.min(BITRATE, (MAX_BYTES * 8 * FPS) / (to - from));
   const video = new CanvasSource(canvas, { codec: "avc", bitrate });
   output.addVideoTrack(video, { frameRate: FPS });
 
@@ -94,7 +98,8 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData }:
   const root = createRoot(holder);
   try {
     await output.start();
-    for (const [at, frame] of scene.frames.entries()) {
+    for (let at = from; at < to; at++) {
+      const frame = scene.frames[at];
       const held = (inputs && frame.inputs) || [];
       flushSync(() =>
         root.render(
@@ -125,7 +130,7 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData }:
       }
       drawPercent(ctx, PERCENT.margin, you, frame.percents[0], PINK_TEXT, percentShake(scene.frames, at, 0));
       drawPercent(ctx, WIDTH - PERCENT.margin - PERCENT.width, them, frame.percents[1], THEM, percentShake(scene.frames, at, 1));
-      await video.add(at / FPS, 1 / FPS);
+      await video.add((at - from) / FPS, 1 / FPS);
     }
     await output.finalize();
   } catch (e) {

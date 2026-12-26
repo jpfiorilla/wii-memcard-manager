@@ -1,23 +1,52 @@
+import type { RefObject } from "react";
 import { ButtonBase, Typography } from "@mui/material";
+import { canDraw, partFor, type Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
+import type { Scene } from "@/vite-env";
 import { FOCUS, PINK, RAISED, SIZE, TEXT } from "@/theme/tokens";
+import { PointingWords } from "./PointingWords";
 import { piecesOf } from "./pieces";
+
+/** How answers move the player, and where they've sent it. */
+export type Pointer = {
+  /** The frames the player was sent to, while it's still there. */
+  goTo: Part | null;
+  /** What's drawn there. */
+  mark: Mark | null;
+  onGoTo: (part: Part, mark?: Mark) => void;
+  /** Back to just the clip. */
+  onLeave: () => void;
+  /** The frame in the player, from 0. */
+  frameRef: RefObject<number>;
+};
 
 type AnswerTextProps = {
   text: string;
-  frameCount: number;
-  /** The frames the player was sent to, while it's still there. */
-  goTo: Part | null;
-  onGoTo: (part: Part) => void;
+  /** Null until it's loaded. */
+  scene: Scene | null;
+  pointer: Pointer;
 };
 
-/** An answer, with its frames as buttons: one goes there and waits, a range plays that part. */
-export function AnswerText({ text, frameCount, goTo, onGoTo }: AnswerTextProps) {
+const isSame = (a: Mark | null, b: Mark) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * An answer, with its frames as buttons: one goes there and waits, a range plays that part. Words that point at
+ * something go to where it is and draw it, until they're clicked again or the player moves on.
+ */
+export function AnswerText({ text, scene, pointer: { goTo, mark, onGoTo, onLeave, frameRef } }: AnswerTextProps) {
   return text.split(/\n+/).map((paragraph, i) => (
-    <Typography key={i} sx={{ fontSize: SIZE.body, lineHeight: "20px", textWrap: "pretty", overflowWrap: "anywhere" }}>
-      {piecesOf(paragraph, frameCount).map((piece, k) => {
+    <Typography key={i} sx={{ fontSize: SIZE.reading, lineHeight: "25px", textWrap: "pretty", overflowWrap: "anywhere" }}>
+      {piecesOf(paragraph, scene?.frames.length ?? 0, (m) => scene !== null && canDraw(scene, m)).map((piece, k) => {
         if (typeof piece === "string") return piece;
-        const isOn = goTo?.from === piece.from && goTo.to === piece.to;
+        if ("mark" in piece) {
+          const isDrawn = isSame(mark, piece.mark);
+          return (
+            <PointingWords key={k} isOn={isDrawn} onToggle={() => (isDrawn ? onLeave() : onGoTo(partFor(piece.mark, frameRef.current ?? 0), piece.mark))}>
+              {piece.words}
+            </PointingWords>
+          );
+        }
+        const isOn = !mark && goTo?.from === piece.from && goTo.to === piece.to;
         const isPart = piece.to - piece.from > 1;
         const label = isPart ? `${piece.from + 1}-${piece.to}` : `${piece.from + 1}`;
         return (
@@ -31,7 +60,7 @@ export function AnswerText({ text, frameCount, goTo, onGoTo }: AnswerTextProps) 
               mx: "1px",
               px: "6px",
               verticalAlign: "baseline",
-              font: '600 13px/18px "DM Sans", system-ui, sans-serif',
+              font: '600 15px/20px "DM Sans", system-ui, sans-serif',
               fontVariantNumeric: "tabular-nums",
               color: TEXT,
               bgcolor: isOn ? "rgba(255, 61, 154, 0.28)" : RAISED,

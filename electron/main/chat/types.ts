@@ -12,6 +12,8 @@ export type Turn = {
   unchecked: number[]
   /** In US dollars, from what the API said it used. */
   cost: number
+  /** Answered on his Claude plan, so it cost nothing extra. */
+  isOnPlan?: boolean
   /** Notes saved while answering. */
   notes: { id: string; text: string }[]
   /** Set when he marks it wrong: what he said about it, which can be nothing. */

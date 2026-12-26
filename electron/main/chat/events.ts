@@ -41,7 +41,7 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
 
   /** For a hit on them: whether they could have done anything since the last one. */
   const wasItTrue = (hit: number): string | null => {
-    const before = theirs.filter((s) => s.kind === 'hitstun' && s.from < hit && s.counts[0] === 0).pop()
+    const before = theirs.filter((s) => s.kind === 'hitstun' && s.from < hit && (s.counts[0] === 0 || s.from === 0)).pop()
     if (!before) return null
     for (const s of theirs.filter((t) => t.from >= before.from && t.from < hit)) {
       const out = s.kind === 'open' && !HELPLESS.has(s.name) ? s.from : s.name === 'Jumpsquat' ? null : freeAt(s)
@@ -154,22 +154,33 @@ export function lookAt(scene: Scene, from: number, to: number): string {
   return rows.join('\n')
 }
 
-/** Close enough together to be one punish. */
-const isSoon = (a: ClipEvent | undefined, b: ClipEvent) => a !== undefined && b.frame - a.frame < 90
+/** Few enough frames late that it could have been true. */
+const NEAR_MISS = 12
 
-/** Questions this clip can answer, the most useful first. */
+/**
+ * The one that always fits, then questions about what happened in this clip, the most useful first. Only about moments
+ * someone had a choice in: a hit that was true off the last one isn't a question, but what started it is.
+ */
 export function startersFor(scene: Scene): string[] {
-  const out: string[] = []
   const events = eventsOf(scene)
   const nameOf = (e: ClipEvent) => e.what.split(',')[0]
-  const hits = events.filter((e) => e.who === 'You' && / hits on /.test(e.what))
-  const dropped = hits.findIndex((e, i) => /not true/.test(e.what) && isSoon(hits[i - 1], e))
+  const isHit = (e: ClipEvent) => / hits on /.test(e.what)
+  const hits = events.filter((e) => e.who === 'You' && isHit(e))
+  const out: string[] = []
+
   const shielded = events.find((e) => e.who === 'You' && /hits shield/.test(e.what))
   if (shielded && hits.some((h) => h.frame < shielded.frame)) out.push(`How'd they shield my ${nameOf(shielded)}?`)
-  if (dropped > 0) out.push(`Was ${nameOf(hits[dropped - 1])} into ${nameOf(hits[dropped])} ever true?`)
-  else if (hits.length > 1 && isSoon(hits[0], hits[1])) out.push(`Was ${nameOf(hits[0])} into ${nameOf(hits[1])} true?`)
-  const got = events.find((e) => e.who === 'Them' && / hits on /.test(e.what))
-  if (got) out.push(`How'd they get that ${nameOf(got)}?`)
-  if (hits.length && out.length < 2) out.push('When could they first act?')
-  return out.slice(0, 2)
+
+  const late = hits.findIndex((e, i) => {
+    const miss = / hits on (\d+), not true, they could act from (\d+)/.exec(e.what)
+    return i > 0 && miss !== null && Number(miss[1]) - Number(miss[2]) <= NEAR_MISS
+  })
+  if (late > 0) out.push(`Could I have made ${nameOf(hits[late - 1])} into ${nameOf(hits[late])} true?`)
+
+  // Being grabbed or hit out of nothing, not what they got from it.
+  const start = events.find((e) => (e.who === 'You' ? nameOf(e) === 'Grabbed' && e.frame > 1 : isHit(e) && !/they were still in/.test(e.what)))
+  if (start) out.push(`How'd they get that ${start.who === 'You' ? 'grab' : nameOf(start).replace(/^[A-Z]/, (c) => c.toLowerCase())}?`)
+
+  const you = ckindName(scene.hmn)
+  return [`What should ${scene.hmn === scene.cpu ? `my ${you}` : you} have done?`, ...out.slice(0, 2)]
 }

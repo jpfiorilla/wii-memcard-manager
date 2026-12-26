@@ -3,17 +3,16 @@ import { Box, Button, ButtonBase, Tooltip, Typography } from "@mui/material";
 import CheckIcon from "@mui/icons-material/CheckRounded";
 import FlagOutlinedIcon from "@mui/icons-material/OutlinedFlag";
 import FlagIcon from "@mui/icons-material/Flag";
-import type { Part } from "@/components/preview/part";
-import type { ChatTurn } from "@/vite-env";
+import type { ChatTurn, Scene } from "@/vite-env";
 import { CONTROL, FOCUS, HOVER, LINE, QUIET, RADIUS, RAISED, SIZE, TEXT, VOID } from "@/theme/tokens";
-import { AnswerText } from "./AnswerText";
+import { AnswerText, type Pointer } from "./AnswerText";
 
 const GREEN = "#5fe39a";
 const AMBER = "#ffc145";
 
 export function QuestionBubble({ children }: { children: string }) {
   return (
-    <Box sx={{ alignSelf: "flex-end", maxWidth: "88%", px: "12px", py: "8px", borderRadius: "12px 12px 4px 12px", bgcolor: RAISED, fontSize: SIZE.body, lineHeight: "20px", overflowWrap: "anywhere" }}>{children}</Box>
+    <Box sx={{ alignSelf: "flex-end", maxWidth: "88%", px: "12px", py: "8px", borderRadius: "12px 12px 4px 12px", bgcolor: RAISED, fontSize: SIZE.reading, lineHeight: "24px", overflowWrap: "anywhere" }}>{children}</Box>
   );
 }
 
@@ -21,15 +20,14 @@ const cents = (cost: number) => (cost < 0.01 ? "Less than a cent" : `About ${Mat
 
 type ChatTurnViewProps = {
   turn: ChatTurn;
-  frameCount: number;
-  goTo: Part | null;
-  onGoTo: (part: Part) => void;
+  scene: Scene | null;
+  pointer: Pointer;
   onMarkWrong: (why: string | null) => void;
   onNotes: () => void;
 };
 
 /** A question and its answer: what it looked at, the answer, and a flag for when it's wrong. */
-export function ChatTurnView({ turn, frameCount, goTo, onGoTo, onMarkWrong, onNotes }: ChatTurnViewProps) {
+export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onNotes }: ChatTurnViewProps) {
   const [why, setWhy] = useState<string | null>(null);
   const isWrong = turn.wrong !== undefined;
   const isSure = turn.unchecked.length === 0;
@@ -37,7 +35,7 @@ export function ChatTurnView({ turn, frameCount, goTo, onGoTo, onMarkWrong, onNo
     <>
       <QuestionBubble>{turn.question}</QuestionBubble>
       <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.small, lineHeight: "18px", color: QUIET }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.body, lineHeight: "20px", color: QUIET }}>
           <Tooltip
             describeChild
             placement="top-start"
@@ -46,7 +44,7 @@ export function ChatTurnView({ turn, frameCount, goTo, onGoTo, onMarkWrong, onNo
                 {turn.looked.map((l) => (
                   <span key={l}>{l[0].toUpperCase() + l.slice(1)}</span>
                 ))}
-                <Box component="span" sx={{ color: QUIET }}>{cents(turn.cost)}</Box>
+                <Box component="span" sx={{ color: QUIET }}>{turn.isOnPlan ? "On your Claude plan" : cents(turn.cost)}</Box>
               </Box>
             }
           >
@@ -93,12 +91,12 @@ export function ChatTurnView({ turn, frameCount, goTo, onGoTo, onMarkWrong, onNo
           </Box>
         )}
         <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", opacity: isWrong ? 0.55 : 1 }}>
-          <AnswerText text={turn.answer} frameCount={frameCount} goTo={goTo} onGoTo={onGoTo} />
+          <AnswerText text={turn.answer} scene={scene} pointer={pointer} />
         </Box>
-        {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.small, lineHeight: "18px", color: AMBER }}>{turn.wrong}</Typography>}
+        {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.body, lineHeight: "20px", color: AMBER }}>{turn.wrong}</Typography>}
         {turn.notes.map((n) => (
           <Tooltip key={n.id} describeChild placement="top-start" title="See your notes">
-            <ButtonBase data-track="Chat: open notes from an answer" onClick={onNotes} sx={{ alignSelf: "flex-start", textAlign: "left", fontSize: SIZE.small, lineHeight: "18px", color: QUIET, borderRadius: "4px", "&:hover": { color: TEXT }, ...FOCUS }}>
+            <ButtonBase data-track="Chat: open notes from an answer" onClick={onNotes} sx={{ alignSelf: "flex-start", textAlign: "left", fontSize: SIZE.body, lineHeight: "20px", color: QUIET, borderRadius: "4px", "&:hover": { color: TEXT }, ...FOCUS }}>
               Noted: {n.text}
             </ButtonBase>
           </Tooltip>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { describeTools } from '../electron/mcp/tools'
 import { matchesStage } from '../electron/main/assistant/stages'
 import { ckindFromName, ckindName } from '../electron/main/gcmemcard/tmceExportHeader'
 
@@ -19,4 +20,13 @@ describe('names an AI app might use', () => {
       true, true, true, true, false,
     ])
   })
+})
+
+it('tells an AI app what each tool takes, and which ones only look', () => {
+  const { tools } = describeTools()
+  const named = (name: string) => tools.find((t) => t.name === name)!
+  expect(named('look_at_frames').inputSchema).toMatchObject({ type: 'object', required: ['id', 'from', 'to'] })
+  expect(tools.filter((t) => !(t.annotations as { readOnlyHint: boolean }).readOnlyHint).map((t) => t.name)).toEqual([
+    'add_note', 'rename_scenarios', 'delete_scenarios', 'restore_scenarios', 'save_playlist', 'delete_playlist', 'put_on_card',
+  ])
 })

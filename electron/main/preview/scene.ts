@@ -5,6 +5,7 @@ import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
+import { rulerFor, type Ruler } from './ruler'
 
 export type SceneSprite = {
   /** Index into Scene.outlines; -1 when there is no art for the move. */
@@ -15,6 +16,8 @@ export type SceneSprite = {
   x: number
   y: number
   follower?: boolean
+  /** Can't be hit. Only known from a replay. */
+  invul?: true
   /** Shield bubble: centre x, centre y, radius. */
   shield?: [number, number, number]
   hitboxes?: Hitbox[]
@@ -34,6 +37,8 @@ export type Scene = {
   frames: SceneFrame[]
   /** What each of them is doing, when it came from a replay that says. */
   states?: [hmn: FrameState[], cpu: FrameState[]]
+  /** To compare distances with. */
+  ruler?: Ruler
 }
 
 const NOTHING_PRESSED: ControllerInput = [0, 0, 0, 0, 0, 0]
@@ -42,7 +47,7 @@ const SHIELD_ANIMATIONS = new Set(['GuardOn', 'Guard', 'GuardReflect', 'GuardDam
 const BLASTOFF_ACTIONS = new Set([355, 356])
 const SPACIES = new Set([2, 20])
 const FULL_SHIELD = 60
-const RING_FRAMES = 7
+const RING_FRAMES = 18
 
 const followsFacing = (anim: string) => anim.includes('Jump') || anim === 'SpecialHi' || anim === 'SpecialAirHi'
 
@@ -127,6 +132,7 @@ export async function buildScene(
         y: p.y,
       }
       if (p.follower) sprite.follower = true
+      if (p.invul) sprite.invul = true
       if (SHIELD_ANIMATIONS.has(anim)) {
         const size = c.shieldSize * (((p.shield ?? FULL_SHIELD) / FULL_SHIELD) * 0.85 + 0.15)
         sprite.shield = [p.x + c.shieldOffset[0] * p.facing, p.y + c.shieldOffset[1], size]
@@ -146,10 +152,12 @@ export async function buildScene(
     }
     return frame
   })
-  if (!around) return { ...base, outlines, frames: out }
+  const ruler = out.length > 1 ? await rulerFor(base.hmn, art) : null
+  const scene: Scene = { ...base, outlines, frames: out, ...(ruler && { ruler }) }
+  if (!around) return scene
   const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
     const poses = frames.map((f) => f[side][0])
     return { poses, states: statesOf(poses, around[side].lead, around[side].tail) }
   })
-  return { ...base, outlines, frames: out, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
+  return { ...scene, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
 }

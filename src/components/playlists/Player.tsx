@@ -21,45 +21,41 @@ function NameField({ name, onRename }: { name: string; onRename: (name: string) 
     if (next && next !== name) onRename(next);
   };
   return (
-    <Tooltip describeChild title={draft === null ? "Also its name in TM:CE" : ""}>
-      <Box sx={{ flex: 1, minWidth: 0, position: "relative", display: "flex", alignItems: "center" }}>
-        <Box
-          component="input"
-          aria-label="Name"
-          value={draft ?? name}
-          maxLength={NAME_MAX}
-          spellCheck={false}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value.replace(UNTYPABLE, ""))}
-          onBlur={commit}
-          onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-            if (e.key === "Escape") setDraft(null);
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          sx={{
-            width: "100%",
-            height: CONTROL,
-            boxSizing: "border-box",
-            pl: "12px",
-            pr: "40px",
-            border: `1px solid ${LINE}`,
-            borderRadius: RADIUS.control,
-            bgcolor: FIELD,
-            color: "text.primary",
-            font: `700 ${SIZE.big}px "DM Sans", system-ui, sans-serif`,
-            textOverflow: "ellipsis",
-            ...FOCUS,
-          }}
-        />
-        <EditOutlinedIcon sx={{ position: "absolute", right: 12, fontSize: 20, color: "text.secondary", pointerEvents: "none" }} />
-      </Box>
-    </Tooltip>
+    <Box sx={{ flex: 1, minWidth: 0, position: "relative", display: "flex", alignItems: "center" }}>
+      <Box
+        component="input"
+        aria-label="Name"
+        value={draft ?? name}
+        maxLength={NAME_MAX}
+        spellCheck={false}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value.replace(UNTYPABLE, ""))}
+        onBlur={commit}
+        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+          if (e.key === "Escape") setDraft(null);
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        sx={{
+          width: "100%",
+          height: CONTROL,
+          boxSizing: "border-box",
+          pl: "12px",
+          pr: "40px",
+          border: `1px solid ${LINE}`,
+          borderRadius: RADIUS.control,
+          bgcolor: FIELD,
+          color: "text.primary",
+          font: `700 ${SIZE.big}px "DM Sans", system-ui, sans-serif`,
+          textOverflow: "ellipsis",
+          ...FOCUS,
+        }}
+      />
+      <EditOutlinedIcon sx={{ position: "absolute", right: 12, fontSize: 20, color: "text.secondary", pointerEvents: "none" }} />
+    </Box>
   );
 }
 
 type PlayerProps = {
   recording: CardRecording | null;
-  /** A still in the list is playing, and only one clip moves at a time. */
-  isPaused: boolean;
   link: PlayerLink;
   /** Name of the last deleted one that can still be brought back. */
   undoName: string | null;
@@ -72,7 +68,7 @@ type PlayerProps = {
 };
 
 /** The picked savestate, big, with everything you do to one right under it. */
-export function Player({ recording, isPaused, link, undoName, onMenu, onRename, deletes, onDelete, onUndo }: PlayerProps) {
+export function Player({ recording, link, undoName, onMenu, onRename, deletes, onDelete, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label="Scenario" data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -82,7 +78,7 @@ export function Player({ recording, isPaused, link, undoName, onMenu, onRename, 
         sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", borderRadius: RADIUS.panel, bgcolor: STAGE, border: `1px solid ${LINE}` }}
       >
         {recording ? (
-          <PreviewBox recording={recording} isPaused={isPaused} link={link} />
+          <PreviewBox recording={recording} link={link} />
         ) : (
           <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>No scenarios in this playlist yet</Typography>
         )}

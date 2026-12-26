@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Box } from "@mui/material";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { useChat } from "@/components/chat/useChat";
+import type { Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
@@ -38,8 +39,10 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const [tab, setTab] = useState<SideTab>("scenarios");
   const [cardView, setCardView] = useCardView();
   /** Where an answer sent the player, until they go somewhere else. */
-  const [sent, setSent] = useState<{ path: string; part: Part } | null>(null);
+  const [sent, setSent] = useState<{ path: string; part: Part; mark?: Mark } | null>(null);
   const frameRef = useRef(0);
+  /** Picked on the timeline of the one in the player. */
+  const [part, setPart] = useState<Part | null>(null);
   const exportVideo = useExportVideo();
   const card = view.card;
   const paths = card.map((r) => r.path);
@@ -51,8 +54,21 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
 
   const chat = useChat(selected, tab === "chat");
-  const goTo = sent && sent.path === selected?.path ? sent.part : null;
+  const isThere = sent !== null && sent.path === selected?.path;
+  const goTo = isThere ? sent.part : null;
+  const mark = (isThere && sent.mark) || null;
+  const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
   const leave = useCallback(() => setSent(null), []);
+  // The Claude app wants to show something.
+  useEffect(
+    () =>
+      window.chat.onShow(({ path, from, to }) => {
+        setPicked(only(path));
+        setHovered(null);
+        setSent({ path, part: { from, to } });
+      }),
+    [],
+  );
   const openTab = (next: SideTab) => {
     setTab(next);
     setHovered(null);
@@ -96,15 +112,14 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     next: { down: () => startMoving(1), up: stopMoving },
     delete: { down: () => remove(chosen) },
     chat: { down: () => openTab(tab === "chat" ? "scenarios" : "chat") },
-    exportVideo: { down: () => selected && void exportVideo(selected) },
+    exportVideo: { down: () => selected && void exportVideo(selected, part) },
   });
 
   return (
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        isPaused={hoveredPath !== null}
-        link={{ goTo, onLeave: leave, frameRef }}
+        link={{ goTo, mark, onLeave: leave, frameRef, onPart: setPart }}
         undoName={undoName}
         onRename={(name) => void rename(name)}
         deletes={chosen.length}
@@ -129,7 +144,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
             onMenu={openMenu}
           />
         ) : (
-          selected && <ChatPanel key={selected.id} recording={selected} chat={chat} frameRef={frameRef} goTo={goTo} onGoTo={(part) => setSent({ path: selected.path, part })} />
+          selected && <ChatPanel key={selected.id} recording={selected} chat={chat} pointer={{ goTo, mark, onGoTo: (part, mark) => setSent({ path: selected.path, part, mark }), onLeave: leave, frameRef }} />
         )}
       </SidePanel>
       <RecordingMenu
@@ -140,7 +155,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onSetInPlaylist={onSetInPlaylist}
         onNewPlaylist={onNewPlaylist}
         onWho={setAsking}
-        onExport={(recording) => void exportVideo(recording)}
+        partOf={partOf}
+        onExport={(recording) => void exportVideo(recording, partOf(recording))}
       />
       {asking && <OpponentDialog recordings={asking} onClose={() => setAsking(null)} onSave={(tag) => onSetOpponentTag(asking, tag)} />}
     </Box>

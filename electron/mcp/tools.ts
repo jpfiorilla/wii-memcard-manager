@@ -16,7 +16,7 @@ const ids = z.array(z.string()).min(1).max(200)
 const playlist = z.string().describe('A playlist id from list_playlists')
 
 export const INSTRUCTIONS = `Wii Memcard Manager keeps Melee practice scenarios (Training Mode Community Edition savestates, .gci files) and puts one playlist of them on a Wii memory card.
-Call them "scenarios". Start with list_scenarios. Every scenario starts a few seconds before the moment it was saved for. list_scenarios only has its starting positions and percents; look_at_scenario says what happens in it, frame by frame. Don't claim to know more than the data and the user say, and don't give Melee frame data from memory.
+Call them "scenarios". Start with list_scenarios. Every scenario starts a few seconds before the moment it was saved for. list_scenarios only has its starting positions and percents; look_at_scenario says what happens in it, move by move, and look_at_frames goes closer. Show them the moment you mean with show_in_player. Don't claim to know more than the data and the user say, and don't give Melee frame data from memory.
 When the user talks about their own play, a matchup or a habit, call read_notes: it has what they worked out with Claude inside the app. When they tell you something about their play that would help later, add_note it in their words. The user decides in the app's settings whether you can use notes and whether you can change anything; if a tool says it's off, tell them where to turn it on.
 Names appear in TM:CE's list on the Wii: at most 31 characters, only letters, digits, spaces and - , . ! % ^ ( ). Write dates as YYYY-MM-DD.
 Before renaming or deleting several, show the user the list and wait for a yes. Deleted scenarios go to the Trash and restore_scenarios brings them back until the app is closed.`
@@ -26,6 +26,24 @@ export const TOOLS = {
     title: 'Look at a scenario',
     description: 'Everything that happens in one scenario: each move, hit, shield, landing and percent, by frame. "You" is the user.',
     input: { id: z.string() },
+    annotations: { readOnlyHint: true },
+  },
+  look_at_frames: {
+    title: 'Look frame by frame',
+    description: 'Part of a scenario frame by frame: what each player is doing and how far into it, where they are, their percent and what they press. At most 60 frames at a time.',
+    input: { id: z.string(), from: z.number().int().min(1), to: z.number().int().min(1) },
+    annotations: { readOnlyHint: true },
+  },
+  frame_data: {
+    title: 'Frame data',
+    description: "A Melee character's jumpsquat, and for each move: how many frames it lasts, the first frame they can act on (iasa), and the frames its hitboxes are out. No damage or knockback, and no specials.",
+    input: { character: z.string(), moves: z.array(z.string()).max(12).optional().describe('Such as "upAir". Leave out for all of them.') },
+    annotations: { readOnlyHint: true },
+  },
+  show_in_player: {
+    title: 'Show it in the player',
+    description: "Take the player in the user's Wii Memcard Manager window to a frame of a scenario and wait there, or play part of it on a loop when you give `to`. Do this for the moment your answer is about, so they see it.",
+    input: { id: z.string(), from: z.number().int().min(1), to: z.number().int().min(1).optional() },
     annotations: { readOnlyHint: true },
   },
   read_notes: {
@@ -110,6 +128,18 @@ export const TOOLS = {
 
 export type ToolName = keyof typeof TOOLS
 export type ToolArgs<N extends ToolName> = z.infer<z.ZodObject<(typeof TOOLS)[N]['input']>>
+
+export type ToolsDescription = { instructions: string; tools: { name: string; title: string; description: string; inputSchema: { type: 'object' }; annotations: object }[] }
+/** Asked for instead of a tool: what there is, and hello. */
+export const DESCRIBE = '__describe'
+export const describeTools = (): ToolsDescription => ({
+  instructions: INSTRUCTIONS,
+  tools: Object.entries(TOOLS).map(([name, t]) => {
+    const { $schema: _, ...inputSchema } = z.toJSONSchema(z.object(t.input as z.ZodRawShape))
+    return { name, title: t.title, description: t.description, inputSchema: inputSchema as { type: 'object' }, annotations: { ...t.annotations, openWorldHint: false } }
+  }),
+})
+
 /** One line of JSON each way over the socket. */
-export type ToolRequest = { tool: ToolName; args: unknown }
+export type ToolRequest = { tool: string; args: unknown; chat?: string }
 export type ToolReply = { ok: true; result: unknown } | { ok: false; error: string }

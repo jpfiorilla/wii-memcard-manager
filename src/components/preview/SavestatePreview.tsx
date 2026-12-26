@@ -25,6 +25,8 @@ import { aheadAt, roomFor } from "./hitstun";
 import { WhereTo, WhereToLabels } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
+import { PlusTags } from "./PlusTags";
+import { plusTags } from "./plusMinus";
 import type { Part } from "./part";
 import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
@@ -303,7 +305,8 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
-        {ahead.length > 0 && <WhereToLabels scene={scene} at={at} ahead={ahead} scale={scale} />}
+        {ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
+        {!isStill && !mark && <PlusTags tags={plusTags(scene, at, view, scale)} scale={scale} />}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (

@@ -12,7 +12,7 @@ const AMBER = "#ffc145";
 
 export function QuestionBubble({ children }: { children: string }) {
   return (
-    <Box sx={{ alignSelf: "flex-end", maxWidth: "88%", px: "12px", py: "8px", borderRadius: "12px 12px 4px 12px", bgcolor: RAISED, fontSize: SIZE.reading, lineHeight: "24px", overflowWrap: "anywhere" }}>{children}</Box>
+    <Box sx={{ alignSelf: "flex-end", maxWidth: "88%", px: "12px", py: "8px", borderRadius: "12px 12px 4px 12px", bgcolor: RAISED, fontSize: SIZE.reading, lineHeight: "29px", overflowWrap: "anywhere" }}>{children}</Box>
   );
 }
 
@@ -35,7 +35,7 @@ export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onNotes }: Cha
     <>
       <QuestionBubble>{turn.question}</QuestionBubble>
       <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.body, lineHeight: "20px", color: QUIET }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.aside, lineHeight: "23px", color: QUIET }}>
           <Tooltip
             describeChild
             placement="top-start"
@@ -93,10 +93,10 @@ export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onNotes }: Cha
         <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", opacity: isWrong ? 0.55 : 1 }}>
           <AnswerText text={turn.answer} askedOn={turn.frame} scene={scene} pointer={pointer} />
         </Box>
-        {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.body, lineHeight: "20px", color: AMBER }}>{turn.wrong}</Typography>}
+        {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.aside, lineHeight: "23px", color: AMBER }}>{turn.wrong}</Typography>}
         {turn.notes.map((n) => (
           <Tooltip key={n.id} describeChild placement="top-start" title="See your notes">
-            <ButtonBase data-track="Chat: open notes from an answer" onClick={onNotes} sx={{ alignSelf: "flex-start", textAlign: "left", fontSize: SIZE.body, lineHeight: "20px", color: QUIET, borderRadius: "4px", "&:hover": { color: TEXT }, ...FOCUS }}>
+            <ButtonBase data-track="Chat: open notes from an answer" onClick={onNotes} sx={{ alignSelf: "flex-start", textAlign: "left", fontSize: SIZE.aside, lineHeight: "23px", color: QUIET, borderRadius: "4px", "&:hover": { color: TEXT }, ...FOCUS }}>
               Noted: {n.text}
             </ButtonBase>
           </Tooltip>

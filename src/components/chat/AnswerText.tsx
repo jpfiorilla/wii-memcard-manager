@@ -37,7 +37,7 @@ const isSame = (a: Mark | null, b: Mark) => JSON.stringify(a) === JSON.stringify
  */
 export function AnswerText({ text, askedOn, scene, pointer: { goTo, mark, onGoTo, onLeave, frameRef } }: AnswerTextProps) {
   return text.split(/\n+/).map((paragraph, i) => (
-    <Typography key={i} sx={{ fontSize: SIZE.reading, lineHeight: "25px", textWrap: "pretty", overflowWrap: "anywhere" }}>
+    <Typography key={i} sx={{ fontSize: SIZE.reading, lineHeight: "29px", textWrap: "pretty", overflowWrap: "anywhere" }}>
       {piecesOf(paragraph, scene?.frames.length ?? 0, (m) => scene !== null && canDraw(scene, m), askedOn && askedOn - 1).map((piece, k) => {
         if (typeof piece === "string") return piece;
         if ("mark" in piece) {
@@ -62,7 +62,7 @@ export function AnswerText({ text, askedOn, scene, pointer: { goTo, mark, onGoTo
               mx: "1px",
               px: "6px",
               verticalAlign: "baseline",
-              font: '600 15px/20px "DM Sans", system-ui, sans-serif',
+              font: '600 17px/24px "DM Sans", system-ui, sans-serif',
               fontVariantNumeric: "tabular-nums",
               color: TEXT,
               bgcolor: isOn ? "rgba(255, 61, 154, 0.28)" : RAISED,

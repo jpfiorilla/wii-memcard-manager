@@ -44,7 +44,7 @@ export function CardList({ card, cardView, selected, chosen, hoveredPath, onHove
   const hasMany = chosen.length > 1;
 
   useEffect(() => () => clearTimeout(timer.current), []);
-  useEffect(() => selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path, cardView]);
+  useEffect(() => void selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path, cardView]);
 
   const hover = (path: string | null) => {
     clearTimeout(timer.current);

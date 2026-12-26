@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "afterSign": "scripts/afterSignAdhoc.cjs",
+  "afterPack": "scripts/signAdhoc.cjs",
   "appId": "com.jpfiorilla.wii-memcard-manager",
   "asar": true,
   "directories": {
@@ -34,6 +34,7 @@
     }
   ],
   "mac": {
+    "identity": null,
     "artifactName": "${productName}_${version}.${ext}",
     "target": [
       {

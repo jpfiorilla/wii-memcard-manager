@@ -139,7 +139,19 @@ You'd need your own Melee ISO, which Slippi Launcher already knows about.
 
 **Do auto-found combos go in Clips too?** I'd say yes, marked as found rather than pressed.
 
+## What your games say
+
+We read all 364 replays on your MacBook, December 6 to 25.
+
+- **You pressed right on purpose twice,** both on December 25: Fox on Battlefield (the 7:54 game) and Mario on Fountain (the 8:01 game). Both came
+  about a second after an edgeguard took the stock.
+- **20 seconds back covers both.** The Fox stock starts about 6 seconds before the press, the Mario one about 16.
+- **15 other times your thumb rolled.** Right went down within 7 frames of down, on a press you meant as down. Without a rule, each of those would
+  be a junk clip.
+- Your opponents pressed it 3 times. Those don't count.
+
 ## Decided
+- **Right within 10 frames of down is only down.** To get both a scenario and a clip, press them one after the other.
 
 - **Clips get their own tab,** beside Scenarios and Chat, and preview the way scenarios do.
 - **You never need Clippi.** The app does what it does, and can open and save its files.

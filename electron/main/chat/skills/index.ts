@@ -6,7 +6,9 @@ const files = import.meta.glob<string>('./*.md', { query: '?raw', import: 'defau
 
 export type Skill = { name: string; title: string; useFor: string; text: string }
 
-export const SKILLS: Skill[] = Object.entries(files).map(([file, text]) => {
+export const SKILLS: Skill[] = Object.entries(files).map(([file, raw]) => {
+  // Git on Windows can check them out with its own line endings.
+  const text = raw.replace(/\r\n/g, '\n')
   const [, title, useFor] = /^# (.+)\nUse for: (.+)\n/.exec(text) ?? []
   if (!title) throw new Error(`${file} needs a title, then "Use for:".`)
   return { name: file.replace(/^\.\/|\.md$/g, ''), title, useFor, text }

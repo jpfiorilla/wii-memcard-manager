@@ -76,28 +76,6 @@ export function launchesOf(scene: Scene): Launch[] {
   return launches;
 }
 
-/** Frames a puff lasts, and how often there's one. */
-const PUFF = { lasts: 34, every: 2 };
-export type Puff = { at: Point; size: number; opacity: number };
-
-/** The trail behind whoever got sent. Harder hits leave more of it, and it hangs around for a bit after. */
-export function smokeAt(scene: Scene, at: number): Puff[] {
-  return launchesOf(scene).flatMap(({ who, go, to, length }) => {
-    if (at < go || at > to + PUFF.lasts) return [];
-    const hard = Math.min(1.7, length / 40);
-    const puffs: Puff[] = [];
-    for (let k = go; k < Math.min(at, to); k += PUFF.every) {
-      const age = at - k;
-      const s = spriteOf(scene, who, k);
-      if (!s || age >= PUFF.lasts) continue;
-      const [x, y] = middle(s);
-      // Each a little off the line, always the same way.
-      puffs.push({ at: [x + Math.sin(k * 2.4) * 1.3, y + Math.cos(k * 1.7) * 1.3], size: (2.2 + Math.min(age, 14) * 0.17) * hard, opacity: 0.62 * (1 - age / PUFF.lasts) });
-    }
-    return puffs;
-  });
-}
-
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const degreesOf = (x: number, y: number) => (Math.atan2(y, x) * 180) / Math.PI;
 

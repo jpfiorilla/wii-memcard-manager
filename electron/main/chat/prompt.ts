@@ -1,4 +1,5 @@
 /** What Claude is told before every question. Changes here need the questions in test/chat-questions.ts run again. */
+import howMeleeWorks from './how-melee-works.md?raw'
 import { skillList } from './skills'
 import type { Level } from './types'
 
@@ -42,19 +43,8 @@ Always, without reading anything:
 - Prefer an answer that's safe when it's wrong over one that only works when it's right.
 - Marth out of a dash or run: a grab is a JC grab, almost never a dash grab. Jump, then grab a frame later, so it's out on the 8th frame counting the jump, where a dash grab is out on the 10th. Suggest and count the JC grab, and call it that. In the list it's Jumpsquat, then Grab.`
 
-const HOW_THE_GAME_WORKS = `How Melee works, for reading the list:
-- 60 frames a second. "can act from N" is the first frame they could do something: IASA, the end of the move, or the end of hitstun. Hitlag is already counted in every frame number here.
-- Hitlag freezes both players on a hit. Counts marked "held" are in it.
-- Hitstun is 0.4 frames for each unit of knockback, rounded down. 80 or more knockback, which is 32 or more frames of hitstun, is tumble. In tumble you can jump, attack, use a special or wiggle out, but not airdodge right away. Landing in tumble without a tech is a knockdown.
-- Landing in hitstun that isn't tumble cancels the rest of it into a normal landing, usually 4 frames. That's why ASDI down and crouch cancel beat weak hits. Crouch cancel only works from a crouch: two thirds of the knockback.
-- DI is read on the last frame of hitlag. Holding straight across the launch angle bends it most, about 18 degrees at most. SDI is a new stick input during hitlag, 6 units each. ASDI is 3 units when hitlag ends, and the C-stick comes first for it.
-- A "true" hit landed while they were still in hitstun from the one before. If they could act in between, it wasn't true, whatever they did with it.
-- An L-cancel halves landing lag. The list says whether each aerial landing was L-canceled.
-- Out of shield you can jump, grab, roll, spotdodge, or up smash and up B out of the jump. Dropping shield takes 15 frames. Nothing works in shieldstun.
-- Teching needs a press in the 20 frames before hitting the ground, and not another in the 40 before that. A tech roll or tech in place is invul early and open at the end.
-- A dash needs the stick to go from the middle to the side within 2 frames. Holding it already when you land gives a walk.
-- Letting go of the ledge keeps what's left of its invul.
-- Stick and C-stick go from -80 to 80, right and up are positive. Triggers go to 140. x 0 is the middle of the stage, y 0 is its floor, and right is positive. Marth's jumpsquat is 4 frames, and wavedash landing is 10 for everyone.`
+// Git on Windows can check it out with its own line endings.
+const HOW_THE_GAME_WORKS = howMeleeWorks.replace(/\r\n/g, '\n').trimEnd()
 
 const LEVELS: Record<Level, string> = {
   clip: "You can only look at this clip. If the answer needs their other clips or something from another day, say that they can let you look at more from the menu under the box. Don't try to remember anything for later.",

@@ -156,10 +156,22 @@ describe('asking', () => {
   const look = (from: number, to: number) => ({ content: [{ type: 'tool_use', id: 't', name: 'look', input: { from, to } }], stop_reason: 'tool_use' }) as unknown as Reply
   const q = (client: Anthropic) => ({ client, scene, name: 'roy BF', level: 'clip' as const, notes: '', earlier: [], question: 'How?', frame: 90, reach })
 
+  it('sends back an answer that never points at the moves it names, once', async () => {
+    const plain = 'Your upAir hit on [113].'
+    const linked = '[Your upAir](move you 113) hit on [113].'
+    const { client, sent } = pretend(look(105, 118), say(plain), say(linked))
+    expect((await askClaude(q(client))).answer).toBe(linked)
+    expect(JSON.stringify(sent[2].messages.at(-1))).toMatch(/"upAir\\*" without pointing at it/)
+    const stubborn = pretend(look(105, 118), say('Your up air hit on [113].'), say(plain))
+    expect((await askClaude(q(stubborn.client))).answer).toBe(plain)
+    const worse = pretend(look(105, 118), say(plain), say(`${linked} That's 987 frames.`))
+    expect((await askClaude(q(worse.client))).answer).toBe(plain)
+  })
+
   it('looks closer, then answers', async () => {
-    const { client, sent } = pretend(look(105, 118), say('They shielded on [110] and your upAir hit on [113].'))
+    const { client, sent } = pretend(look(105, 118), say('They shielded on [110] and [your upAir](move you 113) hit on [113].'))
     const a = await askClaude(q(client))
-    expect(a).toMatchObject({ answer: 'They shielded on [110] and your upAir hit on [113].', looked: ['what happened in this clip', 'frames 105 to 118'], unchecked: [] })
+    expect(a).toMatchObject({ answer: 'They shielded on [110] and [your upAir](move you 113) hit on [113].', looked: ['what happened in this clip', 'frames 105 to 118'], unchecked: [] })
     expect(a.cost).toBeCloseTo(0.048)
     expect(JSON.stringify(sent[1].messages.at(-1))).toMatch(/113 \| You: upAir/)
   })

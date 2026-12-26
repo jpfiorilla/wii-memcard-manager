@@ -25,10 +25,13 @@ import { aheadAt, roomFor } from "./hitstun";
 import { WhereTo, WhereToLabels } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
+import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
 import type { Part } from "./part";
 import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
+import { useInputSounds } from "./useInputSounds";
 import { FPS, useLoop } from "./useLoop";
+import { savedPart, useRhythm } from "./useRhythm";
 import { useScrub, type ScrubProps } from "./useScrub";
 import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
@@ -40,6 +43,9 @@ const STILL_HOLD_START_MS = 100;
 const POINTING = { speed: 0.5, gapMs: 1500 };
 /** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
 const STILL_EASE = 20;
+
+/** How much of the picture's height the rhythm rows cover, on top of the controllers. */
+const RHYTHM_COVER = 0.24;
 
 /** The clip's cameras, starting from how the still was framed. */
 function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
@@ -134,6 +140,14 @@ function HitboxIcon() {
   );
 }
 
+function MetronomeIcon() {
+  return (
+    <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M9 3h6l4 18H5zM7.2 14h9.600M12 14l5.500-8" />
+    </svg>
+  );
+}
+
 /** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
 const PERCENT_WIDTH = 120;
 
@@ -143,7 +157,7 @@ function Percent({ ckind, costume, value, color, shake }: PercentProps) {
   return (
     <Box
       data-testid="percent"
-      sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+      sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, "@container (max-width: 640px)": { width: 92 }, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
     >
       <CharacterIcon ckind={ckind} costume={costume} size={26} />
       <span style={{ transform: `translate(${shake[0]}px, ${shake[1]}px)` }}>{value}%</span>
@@ -155,6 +169,8 @@ type SavestatePreviewProps = {
   scene: Scene;
   /** "still" is a list thumbnail: no percents, and nothing to click. */
   size: "still" | "large";
+  /** The save's own id, to keep its rhythm. */
+  id?: string;
   /** Somewhere to go from outside: one frame waits there, a part goes round until they do something else. */
   goTo?: Part | null;
   /** What an answer is pointing at there. */
@@ -189,16 +205,19 @@ const FADES = {
   "&:not(.awake):not(:has(:focus-visible, [aria-expanded=true]))": {
     "& .controls": { opacity: 0 },
     // As wide as the buttons on that side, and the gap beside them.
-    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-144px", [NARROW]: { ml: 0 } },
+    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-192px", [NARROW]: { ml: 0 } },
   },
   [NARROW]: { "& .frame-buttons": { display: "none" } },
 };
+
+/** How much of the picture's height the rhythm rows take, with the gap above them. */
+const RHYTHM_COVERS = RHYTHM_HEIGHT + 8;
 
 /**
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, id, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
@@ -210,8 +229,11 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
-  const [part, setPartOnly] = useState(resume?.part ?? null);
-  const [at, jump] = useLoop(scene.frames.length, isHeld || isScrubbing, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
+  const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
+  const hasRhythm = !isStill && isRhythmOn && hasInputs;
+  const [part, setPartOnly] = useState<Part | null>(() => (resume ? resume.part : hasRhythm ? savedPart(id) : null));
+  const isStopped = isHeld || isScrubbing;
+  const [at, jump, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
   /** On their own, so it's no longer where they were sent. */
   const setPart = (next: Part | null) => {
     onLeave?.();
@@ -220,7 +242,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const seek = (to: number) => {
     if (!goTo) return jump(to);
     setPart(null);
-    jump(to, true);
+    return jump(to, true);
   };
   useEffect(() => {
     if (frameRef) frameRef.current = at;
@@ -250,9 +272,15 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   useEffect(() => {
     if (goTo && goTo !== resumed.current && goTo.to - goTo.from === 1) jumpRef.current(goTo.from, true);
   }, [goTo]);
+  const rhythm = useRhythm(isStill ? undefined : id, scene);
+  // The stick is half of all inputs and drowns out the presses, so it's silent until it's wanted.
+  const [hearsStick, toggleStick] = useSavedToggle("rhythm.hearsStick");
+  const [mutesPresses, togglePresses] = useSavedToggle("rhythm.mutesPresses");
+  const isMuted = { stick: !hearsStick, press: mutesPresses };
+  const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), clock, hasRhythm && !isStopped);
   const frame = scene.frames[at];
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
-  const clear = coveredBy(showsInputs && hasInputs, frameData);
+  const clear = Math.min(0.55, coveredBy(showsInputs && hasInputs, frameData) + (hasRhythm ? RHYTHM_COVER : 0));
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
   const drawings = useMemo(() => (ghost ? drawingsForGhost(scene, ghost, at) : mark ? drawingsFor(scene, mark, at) : []), [scene, mark, ghost, at]);
   /** Makes room for all of it from the start, so the camera doesn't chase it. */
@@ -267,6 +295,9 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
   const showsFrame = isHeld || isScrubbing || isAwake || part !== null;
 
+  // Above would cover the rhythm rows.
+  const tipSide = hasRhythm ? "bottom" : "top";
+
   const playPause = () => {
     // Carrying on from the frame they were sent to is leaving it; stopping partway through a part isn't.
     if (!part) onLeave?.();
@@ -275,8 +306,8 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const step = (by: 1 | -1) => {
     setIsHeld(true);
     // What's drawn stays, so they can watch themselves come up to it.
-    if (mark) jump(at + by, true);
-    else seek(at + by);
+    const next = mark ? jump(at + by, true) : seek(at + by);
+    if (hasRhythm && next !== at) playFrame(next);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
   const skip = (by: 1 | -1) => seek(at + by * SKIP_SECONDS * FPS);
@@ -294,9 +325,9 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
       skipBack: { down: () => startSkipping(-1), up: stopSkipping },
       skipForward: { down: () => startSkipping(1), up: stopSkipping },
     }),
-    ...(part && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
-    ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
+    ...(!isStill && hasInputs && { inputs: { down: toggleInputs }, rhythm: { down: toggleRhythm } }),
+    ...(!hasRhythm && part && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && states && { frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
 
@@ -328,7 +359,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
         </ButtonBase>
       )}
       {!isStill && (
-        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: hasRhythm ? 60 + RHYTHM_COVERS : 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
           {showsInputs && frame.inputs && (
             <Box sx={{ display: "flex", justifyContent: "space-between" }}>
               {frame.inputs.map((input, i) => (
@@ -351,27 +382,43 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
           )}
         </Box>
       )}
+      {hasRhythm && (
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60 }}>
+          <RhythmRows
+            notes={rhythm.notes}
+            edits={rhythm.edits}
+            onChange={(edits) => rhythm.change(edits, part)}
+            at={at}
+            count={scene.frames.length}
+            part={part}
+            onPart={setPart}
+            isMuted={isMuted}
+            onMute={(row) => (row === "stick" ? toggleStick() : togglePresses())}
+            onShow={(frame) => isStopped && seek(frame)}
+          />
+        </Box>
+      )}
       {!isStill && (
         <Box
           {...KEEPS_AWAKE}
           onMouseDown={unfocus}
           className={isAwake || isScrubbing ? "awake" : undefined}
-          sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" }, ...FADES }}
+          sx={{ position: "absolute", left: 12, right: 12, bottom: 12, containerType: "inline-size", display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" }, ...FADES }}
         >
           <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)} />
           {isLoop && (
             <>
               <Box className="controls frame-buttons" sx={{ display: "flex", gap: "8px" }}>
-                <StageButton label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
+                <StageButton tipSide={tipSide} label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
                   <ChevronLeftIcon />
                 </StageButton>
-                <StageButton label="Frame advance" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
+                <StageButton tipSide={tipSide} label="Frame advance" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
                   <ChevronRightIcon />
                 </StageButton>
               </Box>
               <Box className="timeline" sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
                 <Tip
-                  placement="top"
+                  placement={tipSide}
                   isHidden={isScrubbing}
                   lines={[
                     { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
@@ -388,10 +435,11 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
           )}
           {!isLoop && <Box sx={{ flex: 1 }} />}
           <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
-            <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
+            <StageButton tipSide={tipSide} label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
               <HitboxIcon />
             </StageButton>
             <StageButton
+              tipSide={tipSide}
               label="Show controller inputs"
               does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
               hotkey="inputs"
@@ -401,6 +449,19 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
               onClick={toggleInputs}
             >
               <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
+            </StageButton>
+            <StageButton
+              tipSide={tipSide}
+              label="Rhythm"
+              does={!hasInputs ? "No controller inputs recorded in this one" : isRhythmOn ? "Stop the rhythm" : "Hear your inputs as a rhythm"}
+              hotkey="rhythm"
+              note={hasInputs ? "Moving inputs changes the rhythm, not the scenario" : undefined}
+              track="Toggle rhythm"
+              isOn={hasRhythm}
+              isUnavailable={!hasInputs}
+              onClick={toggleRhythm}
+            >
+              <MetronomeIcon />
             </StageButton>
             <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
           </Box>

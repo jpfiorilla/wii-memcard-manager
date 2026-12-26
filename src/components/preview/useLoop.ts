@@ -1,5 +1,5 @@
 /** Which frame of a clip to show now, going round and round. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Part } from "./part";
 
 export const FPS = 60;
@@ -9,10 +9,17 @@ const HOLD_END_MS = 700;
 /** Between times round a part. */
 const PART_GAP_MS = 500;
 
+/** Where the loop is in time, for sound. */
+export type LoopClock = {
+  now: () => { startedAt: number; loopMs: number };
+  /** How long into the loop a frame comes, or null when it isn't in it. */
+  msOf: (frame: number) => number | null;
+};
+
 type Pace = { holdStartMs?: number; /** On the last frame of a part. */ gapMs?: number; /** 1 is the speed of the game. */ speed?: number };
 
 /**
- * The frame, and a way to jump to another. Pausing holds it there; it carries on from the same frame afterwards.
+ * The frame, a way to jump to another (it says where it ended up), and the clock. Pausing holds it there; it carries on from the same frame afterwards.
  * A part plays from its start, and leaving it carries on from where that was.
  * `startAt` is a frame to start on instead of the first.
  */
@@ -38,8 +45,10 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
     elapsed.current = lead + ((now.current - from + 0.5) / fps) * 1000;
     start.current = performance.now() - elapsed.current;
     setFrame(now.current);
+    return now.current;
   };
 
+  // A new part plays from its start. Leaving one carries on from where that was.
   const [shown, setShown] = useState({ from, to });
   if (shown.from !== from || shown.to !== to) {
     setShown({ from, to });
@@ -67,5 +76,13 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [count, isPaused, from, to, lead, loopMs, fps]);
-  return [frame, seek] as const;
+
+  const clock = useMemo<LoopClock>(
+    () => ({
+      now: () => ({ startedAt: start.current, loopMs }),
+      msOf: (f) => (f < from || f >= to ? null : lead + ((f - from) / fps) * 1000),
+    }),
+    [from, to, lead, loopMs, fps],
+  );
+  return [frame, seek, clock] as const;
 }

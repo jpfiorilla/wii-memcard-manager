@@ -11,7 +11,7 @@ export type PlayerLink = Pick<ComponentProps<typeof SavestatePreview>, "goTo" | 
 export function PreviewBox({ recording, link }: { recording: CardRecording; link?: PlayerLink }) {
   const result = useScene(recording);
   if (result && "scene" in result) {
-    return <SavestatePreview key={recording.path} scene={result.scene} size="large" {...link} />;
+    return <SavestatePreview key={recording.path} scene={result.scene} size="large" id={recording.id} {...link} />;
   }
   return (
     <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>

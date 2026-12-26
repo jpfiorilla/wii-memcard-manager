@@ -59,6 +59,8 @@ export type FrameState = {
   lCanceled?: boolean
   /** From grabbing the ledge until the invul it gives is over. They keep what's left when they let go. Can start before the clip does. */
   ledge?: Range
+  /** For a getup: where its invul ends, whether that's its own or the rest of the ledge's. */
+  invulTo?: number
 }
 
 /** What the game calls it -> what we do. The first match wins. */
@@ -285,7 +287,7 @@ function rangesWhere(run: FighterPose[], is: (p: FighterPose, i: number) => bool
 
 /**
  * Letting go of the ledge is like IASA: the first frame they can be off it, two after the grab is over. And what's
- * left of the invul stays with whatever they do next, unless it's a getup, which has its own.
+ * left of the invul stays with whatever they do next. Getups have invul of their own, and whichever ends later counts.
  */
 function withLedge(states: FrameState[], all: FighterPose[]): FrameState[] {
   let ledge: Range | undefined
@@ -300,8 +302,13 @@ function withLedge(states: FrameState[], all: FighterPose[]): FrameState[] {
       ledge = [s.from, to === all.length ? s.from + length : to]
       return { ...s, iasa: grab + 2, length, ledge }
     }
-    if (s.name.startsWith('Ledge') || (ledge && s.from >= ledge[1])) ledge = undefined
-    return ledge ? { ...s, ledge } : s
+    if (ledge && s.from >= ledge[1]) ledge = undefined
+    const kept = { ...s, ...(ledge && { ledge }) }
+    if (!s.name.startsWith('Ledge') || !all[s.from].invul) return kept
+    let to = s.from
+    while (to < all.length && all[to].invul) to++
+    // Cut off at either end, so there's no telling how long it is.
+    return s.from === 0 || to === all.length ? kept : { ...kept, invulTo: to }
   })
 }
 
@@ -347,7 +354,7 @@ export function statesOf(poses: FighterPose[], lead: FighterPose[] = [], tail: F
     const to = inside(s.to)
     if (to <= from) return []
     const start = from + lead.length - s.from
-    return [{ ...s, from, to, counts: s.counts.slice(start, start + to - from), ...(s.invul && { invul: clip(s.invul) }), ...(s.charging && { charging: clip(s.charging) }), ...(s.ledge && { ledge: s.ledge.map((n) => n - lead.length) as Range }) }]
+    return [{ ...s, from, to, counts: s.counts.slice(start, start + to - from), ...(s.invul && { invul: clip(s.invul) }), ...(s.charging && { charging: clip(s.charging) }), ...(s.ledge && { ledge: s.ledge.map((n) => n - lead.length) as Range }), ...(s.invulTo && { invulTo: s.invulTo - lead.length }) }]
   })
 }
 

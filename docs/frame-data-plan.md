@@ -153,4 +153,4 @@ aerials say which one, like "upAir land".
   only show a count.
 - Peach's grab, getup and knockdown are listed a frame too long.
 - Nana isn't shown.
-- MP4s include it when "Export what you see" is on.
+- MP4s include it when "Show hitboxes, inputs and frame data" is on (Settings, MP4 export).

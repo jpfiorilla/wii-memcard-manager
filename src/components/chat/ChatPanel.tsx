@@ -16,8 +16,17 @@ import type { Chat } from "./useChat";
 
 const QUESTION_MAX = 1000;
 
-/** What was being typed about each one, so looking at something else doesn't lose it. */
-const drafts = new Map<string, string>();
+const DRAFTS = "chat.drafts";
+/** What was being typed about each one, so neither looking at something else nor a restart loses it. */
+const drafts = new Map<string, string>(savedDrafts());
+
+function savedDrafts(): [string, string][] {
+  try {
+    return Object.entries(JSON.parse(localStorage.getItem(DRAFTS) ?? "{}"));
+  } catch {
+    return [];
+  }
+}
 
 type ChatPanelProps = {
   recording: CardRecording;
@@ -29,7 +38,9 @@ type ChatPanelProps = {
 export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
   const [draft, setDraftNow] = useState(() => drafts.get(recording.id) ?? "");
   const setDraft = (text: string) => {
-    drafts.set(recording.id, text);
+    if (text) drafts.set(recording.id, text);
+    else drafts.delete(recording.id);
+    localStorage.setItem(DRAFTS, JSON.stringify(Object.fromEntries(drafts)));
     setDraftNow(text);
   };
   const [isNotesOpen, setIsNotesOpen] = useState(false);

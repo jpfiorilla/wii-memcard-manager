@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Box } from "@mui/material";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { useChat } from "@/components/chat/useChat";
-import type { Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
@@ -11,6 +10,7 @@ import { RecordingMenu, type MenuTarget } from "./RecordingMenu";
 import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
 import { useExportVideo } from "@/hooks/useExportVideo";
 import { useHotkeys } from "@/hotkeys";
+import { keepState, lastState, type LastState, type Sent } from "@/lastState";
 import type { CardRecording } from "@/vite-env";
 import { SidePanel, type SideTab } from "./SidePanel";
 import { useCardView } from "./useCardView";
@@ -32,23 +32,27 @@ type CardScreenProps = {
 
 /** One savestate playing big beside everything on the card. */
 export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetInPlaylist, onNewPlaylist, onSetOpponentTag }: CardScreenProps) {
-  const [picked, setPicked] = useState(NOTHING);
+  const [picked, setPicked] = useState(lastState?.picked ?? NOTHING);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [asking, setAsking] = useState<CardRecording[] | null>(null);
-  const [tab, setTab] = useState<SideTab>("scenarios");
+  const [tab, setTab] = useState<SideTab>(lastState?.tab ?? "scenarios");
   const [cardView, setCardView] = useCardView();
   /** Where an answer sent the player, until they go somewhere else. */
-  const [sent, setSent] = useState<{ path: string; part: Part; mark?: Mark } | null>(null);
-  const frameRef = useRef(0);
+  const [sent, setSent] = useState<Sent | null>(lastState?.sent ?? null);
+  const frameRef = useRef(lastState?.player?.frame ?? 0);
+  const heldRef = useRef(lastState?.player?.isHeld ?? false);
+  /** How the player was last time, until something else is in it. */
+  const [resume, setResume] = useState(lastState?.player ?? null);
   /** Picked on the timeline of the one in the player. */
-  const [part, setPart] = useState<Part | null>(null);
+  const [part, setPart] = useState(lastState?.player?.part ?? null);
   const exportVideo = useExportVideo();
   const card = view.card;
   const paths = card.map((r) => r.path);
   const selection = onCard(picked, paths);
   const at = Math.max(0, paths.indexOf(selection.lead ?? ""));
   const selected = card[at] ?? null;
+  if (resume && selected && selected.path !== resume.path) setResume(null);
   const chosen = card.filter((r) => r === selected || selection.others.includes(r.path));
   // The list can change under the pointer: a new playlist, or one deleted on the Wii.
   const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
@@ -59,6 +63,17 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const mark = (isThere && sent.mark) || null;
   const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
   const leave = useCallback(() => setSent(null), []);
+  const stateNow = (): LastState => ({
+    picked: selection,
+    tab,
+    sent,
+    player: selected && { path: selected.path, frame: frameRef.current, isHeld: heldRef.current, part },
+  });
+  const stateRef = useRef(stateNow);
+  useEffect(() => {
+    stateRef.current = stateNow;
+  });
+  useEffect(() => keepState(() => stateRef.current()), []);
   // The Claude app wants to show something.
   useEffect(
     () =>
@@ -119,7 +134,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo, mark, onLeave: leave, frameRef, onPart: setPart }}
+        link={{ goTo, mark, onLeave: leave, frameRef, heldRef, resume, onPart: setPart }}
         undoName={undoName}
         onRename={(name) => void rename(name)}
         deletes={chosen.length}

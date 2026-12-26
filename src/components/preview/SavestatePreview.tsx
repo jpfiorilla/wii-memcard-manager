@@ -21,6 +21,7 @@ import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { partBetween, type Part } from "./part";
+import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
 import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
@@ -214,6 +215,10 @@ type SavestatePreviewProps = {
   onLeave?: () => void;
   /** Kept at the frame on screen, for whoever needs to know. */
   frameRef?: RefObject<number>;
+  /** Kept at whether it's paused. */
+  heldRef?: RefObject<boolean>;
+  /** How it was when the app was last open: it starts from there. */
+  resume?: PlayerState | null;
   /** The part that's picked on the timeline, or null for the whole clip. */
   onPart?: (part: Part | null) => void;
 };
@@ -243,10 +248,10 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeave, frameRef, heldRef, resume = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
-  const [isHeld, setIsHeld] = useState(false);
+  const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
@@ -255,8 +260,8 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
-  const [part, setPartOnly] = useState<Part | null>(null);
-  const [at, jump] = useLoop(scene.frames.length, isHeld || isScrubbing, part, isStill ? STILL_HOLD_START_MS : undefined);
+  const [part, setPartOnly] = useState(resume?.part ?? null);
+  const [at, jump] = useLoop(scene.frames.length, isHeld || isScrubbing, part, isStill ? STILL_HOLD_START_MS : undefined, resume?.frame);
   /** On their own, so it's no longer where they were sent. */
   const setPart = (next: Part | null) => {
     onLeave?.();
@@ -269,12 +274,14 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
   };
   useEffect(() => {
     if (frameRef) frameRef.current = at;
-  }, [frameRef, at]);
+    if (heldRef) heldRef.current = isHeld;
+  }, [frameRef, heldRef, at, isHeld]);
   useEffect(() => {
     onPart?.(part);
     return () => onPart?.(null);
   }, [onPart, part]);
-  const [sentTo, setSentTo] = useState<Part | null>(null);
+  // Already there, when it starts where it was.
+  const [sentTo, setSentTo] = useState<Part | null>(resume ? goTo : null);
   if (goTo !== sentTo) {
     setSentTo(goTo);
     if (goTo) {
@@ -283,12 +290,13 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
       setPartOnly(isRange ? goTo : null);
     }
   }
+  const resumed = useRef(resume ? goTo : null);
   const jumpRef = useRef(jump);
   useEffect(() => {
     jumpRef.current = jump;
   });
   useEffect(() => {
-    if (goTo && goTo.to - goTo.from === 1) jumpRef.current(goTo.from, true);
+    if (goTo && goTo !== resumed.current && goTo.to - goTo.from === 1) jumpRef.current(goTo.from, true);
   }, [goTo]);
   const frame = scene.frames[at];
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;

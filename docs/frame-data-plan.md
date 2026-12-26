@@ -128,7 +128,8 @@ specials.
 | Other | Item, Clank, Dead, Respawn |
 
 Specials say neutralB, sideB, upB and downB, except Fox and Falco, who have Shine and Laser. Landings from
-aerials say which one, like "upAir land".
+aerials say which one, like "upAir land". So do landings from specials that leave you helpless,
+like "upB land". It's only "Waveland" after airdodging into the ground.
 
 ## Where the numbers come from
 

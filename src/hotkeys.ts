@@ -32,6 +32,7 @@ export const HOTKEYS = {
   hitboxes: { keys: ["h"], cap: "H" },
   inputs: { keys: ["i"], cap: "I" },
   wholeClip: { keys: ["Escape"], cap: "Esc" },
+  plusMinus: { keys: ["p"], cap: "P" },
   frameData: { keys: ["f"], cap: "F" },
   frameDataMode: { keys: ["f"], cap: "Shift F", withShift: true },
   previous: { keys: ["ArrowUp"], cap: "↑" },

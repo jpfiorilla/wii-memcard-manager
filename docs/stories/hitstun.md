@@ -57,21 +57,27 @@ They landed, teched, or got hit again.
 | **A. Drain:** they fill with orange, and it drains as hitstun runs out | Always | 1, 2, 7, 8 |
 | **B. Smoke:** a trail behind them, bigger for harder hits | Tumble or more | 3, 9 |
 | **C. Arc:** dots to where they can act, a big one every 10 frames, and an outline of them there | Paused or stepping | 4, 5, 10 |
-| **D. A, B and C together** (my pick) | | |
-| **E. DI range:** the area DI could have sent them through | Paused, probably its own toggle | 6 |
+| **E. DI range:** everywhere DI could have sent them, ending in a curve where they'd be able to act | Paused or stepping | 6 |
+
+**The proposal is all four.** While it plays you get A and B. Pause and C and E come in too. (D in the pictures is A, B and C
+without the DI range, from before it was in.)
 
 **Does the arc have to be a cone?** No. This is a replay, so the rest of the way they went is known, and that's one line.
-The cone answers a different question, "what if they'd DI'd differently", and that's E.
+The cone answers a different question, "what if they'd DI'd differently", and that's E. It bends, because gravity does.
 
-**Can the DI range be trusted?** Mostly. Played forward from the launch, Melee's knockback and gravity land within 0.3 units
-of where they really went on 15 of the 17 long launches in the test clips. The other two are way off and need looking at
-first. It needs every character's gravity and fall speed, which the app doesn't have yet, and it leaves out platforms,
-walls, SDI and ASDI.
+**Can the DI range be trusted?** Yes, with limits. Played forward from the launch, Melee's knockback and gravity land within
+0.3 units of where they really went on all 17 long launches in the test clips. It starts from where hitlag left them, so the
+SDI and ASDI they did are in it, and other SDI and ASDI aren't. It doesn't know about landing on a platform or hitting a wall.
+It needs every character's gravity and fall speed, which the app doesn't have yet.
 
 **Same orange everywhere.** It's the color the word "Hitstun" and hitboxes that connect already have.
 
+## Decided (December 25, 2026)
+
+- **The DI range is in.** It has important information.
+
 ## To decide
 
-1. **All three, or fewer?** I'd build A, B and C.
-2. **Arc only while paused?** I'd say yes. At full speed it gives away what happens next and there's no time to read it.
-3. **DI range now or later?** I'd say later, once the misses are explained.
+1. **All four?** I'd say yes.
+2. **Arc and DI range only while paused?** I'd say yes. At full speed they give away what happens next, and there's no time to
+   read them.

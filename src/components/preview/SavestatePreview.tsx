@@ -292,6 +292,8 @@ export function SavestatePreview({ scene, size, goTo = null, onLeave, frameRef, 
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
+  // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
+  const showsFrame = isHeld || isScrubbing || isAwake || part !== null;
 
   const playPause = () => {
     // Carrying on from the frame they were sent to is leaving it; stopping partway through a part isn't.
@@ -335,11 +337,17 @@ export function SavestatePreview({ scene, size, goTo = null, onLeave, frameRef, 
           onClick={playPause}
           sx={{ position: "absolute", inset: 0, borderRadius: "13px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
         >
-          {isHeld && (
-            <Box data-testid="paused" sx={{ ...ON_STAGE, position: "absolute", top: 12, right: 12, width: 40, display: "grid", placeItems: "center" }}>
-              <PauseIcon sx={{ fontSize: 24 }} />
+          <Box
+            data-testid="frame-number"
+            sx={{ ...ON_STAGE, position: "absolute", top: 12, right: 12, px: "12px", display: "flex", alignItems: "center", gap: "8px", fontSize: SIZE.title, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums", transition: "opacity 200ms", opacity: showsFrame ? 1 : 0 }}
+          >
+            {isHeld && <PauseIcon data-testid="paused" sx={{ fontSize: 24, ml: "-4px" }} />}
+            {/* As wide as the last one, so it doesn't shift while it counts. */}
+            <Box component="span" sx={{ minWidth: `${String(scene.frames.length).length}ch`, textAlign: "right" }}>
+              {at + 1}
             </Box>
-          )}
+            <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary" }}>/ {scene.frames.length}</Box>
+          </Box>
         </ButtonBase>
       )}
       {!isStill && (

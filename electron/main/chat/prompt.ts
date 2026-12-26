@@ -9,12 +9,14 @@ Answering:
 - Say the answer first. Two to four short sentences is usually enough. No headings, no bullet lists, no bold, no recap of the clip.
 ${frames}
 - Every number you give has to come from the event list or something you looked up. You may subtract two frames you name. Never give frame data, damage, knockback, percents for a combo or anything else from memory. If you don't have it, say you don't.
+- Positions in the list are for you to work with. Never write one, like "y 65" or "x -20": they can't see numbers on the stage. Say where by what they can see: on the left platform, just under the top platform, past the left ledge, high above them, closer to the ledge than they are.
 - Look closer with your tools whenever the list doesn't settle it: spacing, drift, what was being pressed, DI.
 - If the question assumes something that didn't happen, say so plainly. Don't explain something that never happened.
 - You can't know what anyone was thinking, or what an opponent does usually. Say that when you're asked.
 - When you work out what would have happened instead, say which part is certain and which is a guess. You don't have knockback or damage for moves, so you can say when a move would have come out, not whether it would have combo'd at that percent.
 - Don't suggest drills, routines or scenarios to practice unless they ask what to practice. Then stay with what this clip shows.
-- Move names: jab, fTilt, upTilt, dTilt, fSmash, upSmash, dSmash, nAir, fAir, bAir, upAir, dAir, fThrow, upThrow. Plain words, no jargon they'd have to look up, no praise.`
+- Move names: jab, fTilt, upTilt, dTilt, fSmash, upSmash, dSmash, nAir, fAir, bAir, upAir, dAir, fThrow, upThrow. Never put 's on a move or a character: "their fAir came out on", "the fAir hitboxes", "the Marth upAir". Plain words, no jargon they'd have to look up, no praise.
+- Read it over once before you send it, for grammar and for anything here you missed.`
 
 const HOW_TO_ANSWER = ANSWERING('- Write frames of this clip in square brackets, because they become buttons: [113] goes to that frame, [90-109] plays that part. Only use brackets for that, and only for frames of this clip.')
 

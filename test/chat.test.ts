@@ -11,6 +11,7 @@ import { describeClip, eventsOf, lookAt, startersFor } from '../electron/main/ch
 import { describeSession, runInSession } from '../electron/main/chat/session'
 import { newTrail, runChatTool, toolsFor, type Reach } from '../electron/main/chat/tools'
 import type { Level } from '../electron/main/chat/types'
+import type { FrameState } from '../electron/main/preview/frameStates'
 import type { Scene } from '../electron/main/preview/scene'
 import { DESCRIBE } from '../electron/mcp/tools'
 import { piecesOf } from '../src/components/chat/pieces'
@@ -62,7 +63,17 @@ describe('what happened in a clip', () => {
   })
 
   it('starts with questions the clip can answer', () => {
-    expect(startersFor(scene)).toEqual(["How'd they shield my upAir?", 'Was upAir into upTilt ever true?'])
+    expect(startersFor(scene)).toEqual(['What should Marth have done?', "How'd they shield my upAir?"])
+    expect(startersFor({ ...scene, cpu: scene.hmn })[0]).toBe('What should my Marth have done?')
+  })
+
+  it('asks about what started it, not the combo that came from it', () => {
+    const state = (name: string, kind: FrameState['kind'], from: number, to: number, more: Partial<FrameState> = {}): FrameState => ({ name, kind, from, to, counts: Array.from({ length: to - from }, (_, i) => i), ...more })
+    const you = [state('Shield', 'open', 0, 20), state('Grabbed', 'open', 20, 40), state('Hitstun', 'hitstun', 40, 60, { length: 30 }), state('Hitstun', 'hitstun', 60, 90, { length: 40 })]
+    const them = [state('Grab', 'move', 10, 40), state('upAir', 'move', 55, 90, { hits: [[5, 8]], connected: [[60, 64]] })]
+    const combo = { ...scene, states: [you, them] as Scene['states'] }
+    expect(eventsOf(combo).find((e) => e.what.startsWith('upAir'))?.what).toMatch(/true, they were still in hitstun/)
+    expect(startersFor(combo)).toEqual(['What should Marth have done?', "How'd they get that grab?"])
   })
 })
 

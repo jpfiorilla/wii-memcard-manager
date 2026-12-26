@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
-import { Box, ButtonBase, Menu, MenuItem } from "@mui/material";
-import { Tip } from "@/components/controls/Tip";
-import { FOCUS, RADIUS, picked } from "@/theme/tokens";
+import { Box, Menu, MenuItem } from "@mui/material";
+import { RADIUS, picked } from "@/theme/tokens";
 import { StageButton } from "./StageButton";
 import type { FrameDataMode } from "./useSavedToggle";
 
@@ -37,7 +36,7 @@ type FrameDataButtonProps = {
   onPick: (mode: FrameDataMode) => void;
 };
 
-/** Turns frame data on and off. The corner, or a right-click, picks how it's shown. */
+/** Turns frame data on and off. A right-click, or its hotkey, picks how it's shown. */
 export function FrameDataButton({ mode, isOn, isUnavailable, onToggle, onPick }: FrameDataButtonProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -52,6 +51,7 @@ export function FrameDataButton({ mode, isOn, isUnavailable, onToggle, onPick }:
         label="Show frame data"
         does={isUnavailable ? "No frame data without its replay" : isOn ? "Hide frame data" : "Show frame data"}
         hotkey="frameData"
+        also={{ label: mode === "move" ? "Whole clip" : "Current move", hotkeys: ["frameDataMode"] }}
         track="Toggle frame data"
         isOn={isOn && !isUnavailable}
         isUnavailable={isUnavailable}
@@ -60,23 +60,6 @@ export function FrameDataButton({ mode, isOn, isUnavailable, onToggle, onPick }:
       >
         <ModeIcon mode={mode} />
       </StageButton>
-      {!isUnavailable && (
-        <Tip placement="top" lines={[{ label: "Current move or whole clip", hotkeys: ["frameDataMode"] }]}>
-          <ButtonBase
-            aria-label="Frame data modes"
-            aria-haspopup="menu"
-            aria-expanded={isOpen}
-            data-track="Frame data modes"
-            onClick={open}
-            onContextMenu={open}
-            sx={{ position: "absolute", right: 0, bottom: 0, width: 18, height: 18, borderRadius: "0 0 10px 0", opacity: 0.75, "&:hover": { opacity: 1 }, ...FOCUS }}
-          >
-            <svg width={18} height={18} viewBox="0 0 18 18" fill="currentColor" aria-hidden>
-              <path d="M13.5 7.5v6h-6z" />
-            </svg>
-          </ButtonBase>
-        </Tip>
-      )}
       <Menu
         open={isOpen}
         onClose={() => setIsOpen(false)}

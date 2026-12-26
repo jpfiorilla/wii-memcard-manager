@@ -1,7 +1,7 @@
 {
   "name": "wii-memcard-manager",
   "productName": "Wii Memcard Manager",
-  "version": "1.17.1",
+  "version": "1.17.2",
   "main": "dist-electron/main/index.js",
   "description": "Desktop tool for .gci / .raw workflows with Nintendont (TM:CE GTME.raw, etc.)",
   "author": "",
@@ -43,7 +43,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
-    "electron": "^41.1.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "playwright": "^1.58.2",

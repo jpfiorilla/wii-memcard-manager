@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { statesOf, withConnections } from '../electron/main/preview/frameStates'
 import type { FighterPose } from '../electron/main/preview/readSavestate'
-import { countOf, frameOf, isHitting, ledgeInvulLeft, lineAt, percentShake } from '../src/components/preview/frameCount'
+import { countOf, frameOf, isHitting, ledgeInvulLeft, ledgeInvulText, lineAt, percentShake } from '../src/components/preview/frameCount'
 
 
 const MARTH = 9
@@ -91,7 +91,7 @@ describe('statesOf', () => {
   })
 
   it('counts the ledge to the first frame off it, and keeps its invul after', () => {
-    const [CATCH, HANG, FALL, LEDGE_ATTACK, LINK] = [252, 253, 29, 256, 6]
+    const [CATCH, HANG, FALL, LINK] = [252, 253, 29, 6]
     const grab = (ckind: number, catching: number, hanging: number, after: number, action = FALL) =>
       [...run(WAIT, 0, 2), ...run(CATCH, 0, catching), ...run(HANG, 0, hanging), ...run(action, 0, after)].map((p, i) => ({ ...p, ckind, ...(i >= 2 && i < 2 + catching + 30 && { invul: true }) }))
 
@@ -110,8 +110,23 @@ describe('statesOf', () => {
     expect(statesOf(grab(LINK, 3, 1, 40))[1]).toMatchObject({ iasa: 5, length: 33 })
     // The clip ends before the invul does.
     expect(statesOf(grab(MARTH, 7, 1, 3))[2].ledge).toEqual([2, 39])
-    // Getups have their own.
-    expect(statesOf(grab(MARTH, 7, 3, 5, LEDGE_ATTACK))[2].ledge).toBeUndefined()
+    // 7 of the 37 are the grab itself.
+    expect([2, 8, 9, 38].map((f) => ledgeInvulText(f < 10 ? ledge : fall, f))).toEqual(['7 grab + 30', '1 grab + 30', '30 invul', '1 invul'])
+    expect(lineAt(statesOf(poses), 9)).toBeTruthy()
+  })
+
+  it('tells the invul a getup adds from what the ledge had left', () => {
+    const [CATCH, HANG, GETUP, LINGER] = [252, 253, 255, 32]
+    /** Off the ledge after `on` frames, with a getup that has 30 frames of its own. */
+    const getup = (on: number) => {
+      const invulTo = 2 + Math.max(37, on + 30)
+      return statesOf([...run(WAIT, 0, 2), ...run(CATCH, 0, 7), ...run(HANG, 0, on - 7), ...run(GETUP, 1, LINGER), ...run(WAIT, 0, 5)].map((p, i) => ({ ...p, ...(i >= 2 && i < invulTo && (i < 39 || i >= 2 + on) && { invul: true }) })))[2]
+    }
+    const early = getup(8)
+    expect(early).toMatchObject({ name: 'Ledge getup', from: 10, ledge: [2, 39], invulTo: 40 })
+    expect([10, 38, 39, 40].map((f) => ledgeInvulText(early, f))).toEqual(['29 + 1', '1 + 1', '1', null])
+    expect(ledgeInvulText(getup(17), 19)).toBe('20 + 10')
+    expect(ledgeInvulText(getup(37), 39)).toBe('30')
   })
 
   it('tells a waveland from landing out of a special', () => {

@@ -26,7 +26,7 @@ function ask(tool: string, args: unknown, timeout = TIMEOUT_MS): Promise<ToolRep
     }
     socket.setEncoding('utf8')
     socket.setTimeout(timeout, () => finish({ ok: false, error: 'Wii Memcard Manager took too long to answer.' }))
-    socket.on('connect', () => socket.write(JSON.stringify({ tool, args }) + '\n'))
+    socket.on('connect', () => socket.write(JSON.stringify({ tool, args, chat: process.env.WMM_CHAT }) + '\n'))
     socket.on('data', (chunk) => {
       text += chunk
       if (text.endsWith('\n')) finish(JSON.parse(text) as ToolReply)
@@ -36,7 +36,10 @@ function ask(tool: string, args: unknown, timeout = TIMEOUT_MS): Promise<ToolRep
   })
 }
 
-/** What the running app can do, or null when it isn't open. It also tells the app that something is connected. */
+/**
+ * With WMM_CHAT set, this was started for one question in the app's own Chat tab, and gets that question's tools.
+ * What the running app can do, or null when it isn't open. It also tells the app that something is connected.
+ */
 async function hello(): Promise<ToolsDescription | null> {
   const r = await ask(DESCRIBE, {}, HELLO_TIMEOUT_MS)
   return r.ok ? (r.result as ToolsDescription) : null
@@ -52,7 +55,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 })
 server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   const r = await ask(params.name, params.arguments ?? {})
-  return r.ok ? { content: [{ type: 'text' as const, text: JSON.stringify(r.result) }] } : { content: [{ type: 'text' as const, text: r.error }], isError: true }
+  return r.ok ? { content: [{ type: 'text' as const, text: typeof r.result === 'string' ? r.result : JSON.stringify(r.result) }] } : { content: [{ type: 'text' as const, text: r.error }], isError: true }
 })
 await server.connect(new StdioServerTransport())
 

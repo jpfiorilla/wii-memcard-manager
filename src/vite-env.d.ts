@@ -225,6 +225,7 @@ export type SceneSprite = {
   x: number
   y: number
   follower?: boolean
+  invul?: true
   shield?: [number, number, number]
   hitboxes?: [x: number, y: number, radius: number][]
 }
@@ -261,6 +262,7 @@ export type Scene = {
   outlines: string[]
   frames: SceneFrame[]
   states?: [you: FrameState[], them: FrameState[]]
+  ruler?: { name: string; outline: string; t: string; height: number }
 }
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {
@@ -290,12 +292,15 @@ export type ChatTurn = {
   unchecked: number[]
   /** US dollars. */
   cost: number
+  isOnPlan?: boolean
   notes: { id: string; text: string }[]
   wrong?: string
 }
 export type ChatNote = { id: string; text: string; date: string; clips: string[] }
-export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; level: ChatLevel; settings: ChatSettings }
-export type ChatSettings = { level: ChatLevel; answersIn: "app" | "here"; hasApp: boolean; appCanChange: boolean; appCanUseNotes: boolean }
+/** Whether Claude Code is here and signed in, for answers on your plan. */
+export type PlanStatus = "missing" | "signedOut" | "ready"
+export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; plan: PlanStatus | null; level: ChatLevel; settings: ChatSettings }
+export type ChatSettings = { level: ChatLevel; answers: "plan" | "key" | "app"; canUsePlan: boolean; hasApp: boolean; appCanChange: boolean; appCanUseNotes: boolean }
 type Outcome = { ok: true } | { ok: false; error: string }
 export type ChatApi = {
   get: (gciPath: string) => Promise<ChatState>
@@ -327,6 +332,7 @@ export type UpdateState = {
   status: "latest" | "checking" | "downloading" | "ready" | "failed"
   version?: string
   notes?: string
+  error?: string
   progress?: number
 }
 export type UpdatesApi = {

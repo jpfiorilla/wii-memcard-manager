@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { beginActivity, currentActivity, during, onActivityChanged } from '../electron/main/activity'
+import { beginActivity, currentActivity, during, onActivityChanged, unfinishedWork } from '../electron/main/activity'
 
 const seen: (string | null)[] = []
 onActivityChanged((what) => seen.push(what))
@@ -16,6 +16,16 @@ describe('activity', () => {
     endBuild()
     expect(currentActivity()).toBeNull()
     expect(seen).toEqual(['Building the card', 'Loading previews', 'Building the card', null])
+  })
+
+  it("doesn't count reading as something to finish", () => {
+    const endSave = beginActivity('Renaming a scenario')
+    const endRead = beginActivity('Loading previews', true)
+    expect(currentActivity()).toBe('Loading previews')
+    expect(unfinishedWork()).toBe('Renaming a scenario')
+    endSave()
+    expect(unfinishedWork()).toBeNull()
+    endRead()
   })
 
   it('only reports a change of words once', () => {

@@ -12,14 +12,15 @@ import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
 import { ScenePicture, HITBOX, THEM } from "./ScenePicture";
 import { cameraFor, coveredBy } from "./camera";
+import { Marks } from "./Marks";
+import { cameraWith, drawingsFor, type Mark } from "./marks";
 import { FrameDataButton } from "./FrameDataButton";
 import { FrameLanes, FrameStrip } from "./FrameDataView";
 import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
-import type { Part } from "./part";
-import { partBetween } from "./rhythm";
+import { partBetween, type Part } from "./part";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { useInputSounds } from "./useInputSounds";
@@ -219,16 +220,18 @@ type SavestatePreviewProps = {
   scene: Scene;
   /** "still" is a list thumbnail: no percents, and nothing to click. */
   size: "still" | "large";
-  /** Holds it from outside, on top of the pause you get by clicking a large one. */
-  isPaused?: boolean;
   /** The save's own id, to keep its rhythm. */
   id?: string;
   /** Somewhere to go from outside: one frame waits there, a part goes round until they do something else. */
   goTo?: Part | null;
+  /** What an answer is pointing at there. */
+  mark?: Mark | null;
   /** They went somewhere else in it themselves. */
   onLeave?: () => void;
   /** Kept at the frame on screen, for whoever needs to know. */
   frameRef?: RefObject<number>;
+  /** The part that's picked on the timeline, or null for the whole clip. */
+  onPart?: (part: Part | null) => void;
 };
 
 /** A click leaves nothing focused, so the next hotkey doesn't light up the button and keep it from fading. */
@@ -237,6 +240,9 @@ const unfocus = (e: React.MouseEvent) => {
   (document.activeElement as HTMLElement | null)?.blur();
 };
 
+/** Too narrow for every button and a timeline worth dragging, so the two with the simplest hotkeys go. */
+const NARROW = "@container (max-width: 640px)";
+
 /** The buttons only show for the pointer, the keyboard or an open menu. Without them, the timeline runs from percent to percent. */
 const FADES = {
   "& .controls": { flex: "none", transition: "opacity 200ms" },
@@ -244,8 +250,9 @@ const FADES = {
   "&:not(.awake):not(:has(:focus-visible, [aria-expanded=true]))": {
     "& .controls": { opacity: 0 },
     // As wide as the buttons on that side, and the gap beside them.
-    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-192px" },
+    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-192px", [NARROW]: { ml: 0 } },
   },
+  [NARROW]: { "& .frame-buttons": { display: "none" } },
 };
 
 /** How much of the picture's height the rhythm rows take, with the gap above them. */
@@ -255,7 +262,7 @@ const RHYTHM_COVERS = RHYTHM_HEIGHT + 8;
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, isPaused = false, id, goTo = null, onLeave, frameRef }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, id, goTo = null, mark = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
@@ -269,7 +276,7 @@ export function SavestatePreview({ scene, size, isPaused = false, id, goTo = nul
   const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
   const hasRhythm = !isStill && isRhythmOn && hasInputs;
   const [part, setPartOnly] = useState<Part | null>(() => (hasRhythm ? savedPart(id) : null));
-  const isStopped = isPaused || isHeld || isScrubbing;
+  const isStopped = isHeld || isScrubbing;
   const [at, jump, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? STILL_HOLD_START_MS : undefined);
   /** On their own, so it's no longer where they were sent. */
   const setPart = (next: Part | null) => {
@@ -284,6 +291,10 @@ export function SavestatePreview({ scene, size, isPaused = false, id, goTo = nul
   useEffect(() => {
     if (frameRef) frameRef.current = at;
   }, [frameRef, at]);
+  useEffect(() => {
+    onPart?.(part);
+    return () => onPart?.(null);
+  }, [onPart, part]);
   const [sentTo, setSentTo] = useState<Part | null>(null);
   if (goTo !== sentTo) {
     setSentTo(goTo);
@@ -311,8 +322,12 @@ export function SavestatePreview({ scene, size, isPaused = false, id, goTo = nul
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
   const clear = Math.min(0.55, coveredBy(showsInputs && hasInputs, frameData) + (hasRhythm ? RHYTHM_COVER : 0));
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
+  const drawings = useMemo(() => (mark ? drawingsFor(scene, mark) : []), [scene, mark]);
+  const view = cameraWith(camera[at], drawings);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
+  // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
+  const showsFrame = isHeld || isScrubbing || isAwake || part !== null;
 
   // Above would cover the rhythm rows.
   const tipSide = hasRhythm ? "bottom" : "top";
@@ -324,7 +339,8 @@ export function SavestatePreview({ scene, size, isPaused = false, id, goTo = nul
   };
   const step = (by: 1 | -1) => {
     setIsHeld(true);
-    const next = seek(at + by);
+    // What's drawn stays, so they can watch themselves come up to it.
+    const next = mark ? jump(at + by, true) : seek(at + by);
     if (hasRhythm && next !== at) playFrame(next);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
@@ -350,8 +366,10 @@ export function SavestatePreview({ scene, size, isPaused = false, id, goTo = nul
   });
 
   return (
-    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={camera[at]} showsHitboxes={!isStill && showsHitboxes} />
+    <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
+      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && showsHitboxes}>
+        {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
+      </ScenePicture>
       {isLoop && !isStill && (
         <ButtonBase
           disableRipple
@@ -360,11 +378,17 @@ export function SavestatePreview({ scene, size, isPaused = false, id, goTo = nul
           onClick={playPause}
           sx={{ position: "absolute", inset: 0, borderRadius: "13px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
         >
-          {isHeld && (
-            <Box data-testid="paused" sx={{ ...ON_STAGE, position: "absolute", top: 12, right: 12, width: 40, display: "grid", placeItems: "center" }}>
-              <PauseIcon sx={{ fontSize: 24 }} />
+          <Box
+            data-testid="frame-number"
+            sx={{ ...ON_STAGE, position: "absolute", top: 12, right: 12, px: "12px", display: "flex", alignItems: "center", gap: "8px", fontSize: SIZE.title, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums", transition: "opacity 200ms", opacity: showsFrame ? 1 : 0 }}
+          >
+            {isHeld && <PauseIcon data-testid="paused" sx={{ fontSize: 24, ml: "-4px" }} />}
+            {/* As wide as the last one, so it doesn't shift while it counts. */}
+            <Box component="span" sx={{ minWidth: `${String(scene.frames.length).length}ch`, textAlign: "right" }}>
+              {at + 1}
             </Box>
-          )}
+            <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary" }}>/ {scene.frames.length}</Box>
+          </Box>
         </ButtonBase>
       )}
       {!isStill && (
@@ -413,7 +437,7 @@ export function SavestatePreview({ scene, size, isPaused = false, id, goTo = nul
           <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)} />
           {isLoop && (
             <>
-              <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
+              <Box className="controls frame-buttons" sx={{ display: "flex", gap: "8px" }}>
                 <StageButton tipSide={tipSide} label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
                   <ChevronLeftIcon />
                 </StageButton>

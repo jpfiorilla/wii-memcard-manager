@@ -5,6 +5,8 @@ A **scenario** is a few seconds from a real game that you can play again on the 
 recording and keeps it in a `.gci` file; the app says "scenario" everywhere. Put them in a folder, and the
 next time the Wii starts **TM Sync**, it pulls the updated card over Wi-Fi and boots TM:CE.
 
+![Marth hits Peach with fAir in the player, with hitboxes and frame data showing, beside a grid of scenarios](docs/screenshot.png)
+
 Two programs, released together with one version number:
 
 - **Wii Memcard Manager** (Mac menu bar app) watches your `.gci` folder, builds `GTME.raw` (the game's

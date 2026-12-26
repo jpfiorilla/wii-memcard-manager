@@ -7,8 +7,8 @@ import ZoomOutMapIcon from "@mui/icons-material/ZoomOutMap";
 import { Keycaps, Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
 import { FOCUS, PINK, QUIET, RADIUS, RAISED, SIZE, TEXT } from "@/theme/tokens";
-import { NO_EDITS, addNote, changeOf, isEdited, moveNote, nameOf, partBetween, toggleNote, type Note, type RhythmEdits, type Row } from "./rhythm";
-import type { Part } from "./part";
+import { NO_EDITS, addNote, changeOf, isEdited, moveNote, nameOf, toggleNote, type Note, type RhythmEdits, type Row } from "./rhythm";
+import { partBetween, type Part } from "./part";
 import { useWidth } from "./useWidth";
 
 /** Solid, so the inputs read over any stage. */

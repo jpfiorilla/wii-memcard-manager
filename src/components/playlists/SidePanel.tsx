@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import GridViewIcon from "@mui/icons-material/GridView";
@@ -65,6 +65,10 @@ function FolderTab({ id, isOpen, isFirst = false, tip, note, onOpen, children }:
   );
 }
 
+const WIDTH: Record<CardView, string> = { list: "292px", grid: "clamp(420px, 38vw, 640px)" };
+/** What the panel's own borders and padding take of it. */
+const AROUND = "25px";
+
 type SidePanelProps = {
   tab: SideTab;
   onTab: (tab: SideTab) => void;
@@ -78,6 +82,12 @@ type SidePanelProps = {
 /** What's beside the player: two folders, one open at a time. */
 export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCount, children }: SidePanelProps) {
   const isList = tab === "scenarios";
+  // Only while List and Grid trade places, so it keeps up when the window itself is resized.
+  const [isGliding, setIsGliding] = useState(false);
+  const pickView = (next: CardView) => {
+    if (next !== cardView) setIsGliding(true);
+    onCardView(next);
+  };
   const about = [view.shuffles ? "A new mix after every Wii sync." : "", view.gameSaves > 0 ? "The TM:CE save is always on the card too." : ""].filter(Boolean).join(" ");
   const views = [
     { value: "list" as const, label: "List", icon: <FormatListBulletedIcon sx={{ fontSize: 18 }} /> },
@@ -89,7 +99,8 @@ export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCoun
       aria-label="Scenarios and chat"
       data-track-area="Side panel"
       data-track-view={isList ? `Scenarios on the card: ${cardView}` : "Chat"}
-      sx={{ flex: "none", width: cardView === "grid" ? "clamp(420px, 38vw, 640px)" : 292, minHeight: 0, display: "flex", flexDirection: "column" }}
+      onTransitionEnd={(e) => e.target === e.currentTarget && setIsGliding(false)}
+      sx={{ flex: "none", width: WIDTH[cardView], ...(isGliding && { transition: "width 220ms cubic-bezier(0.2, 0, 0, 1)" }), "@media (prefers-reduced-motion: reduce)": { transition: "none" }, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
       <Box sx={{ flex: "none", height: TAB.height, display: "flex", alignItems: "flex-end" }}>
         <Box role="tablist" aria-label="Side panel" sx={{ display: "flex", mr: "auto" }}>
@@ -126,7 +137,7 @@ export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCoun
                   aria-label={label}
                   aria-pressed={cardView === value}
                   data-track={`Show as ${value}`}
-                  onClick={() => onCardView(value)}
+                  onClick={() => pickView(value)}
                   sx={{ width: 28, height: 28, borderRadius: "6px", color: cardView === value ? TEXT : QUIET, bgcolor: cardView === value ? RAISED_ON : "transparent", "&:hover": { bgcolor: cardView === value ? RAISED_ON : HOVER } }}
                 >
                   {icon}
@@ -153,9 +164,11 @@ export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCoun
           borderTopWidth: 5,
           borderRadius: "0 10px 10px 10px",
           bgcolor: FIELD,
+          ...(isGliding && { overflow: "hidden" }),
         }}
       >
-        {children}
+        {/* Already as wide as it's going to be, so the edge uncovers it instead of squeezing it. */}
+        <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", ...(isGliding && { width: `calc(${WIDTH[cardView]} - ${AROUND})` }) }}>{children}</Box>
       </Box>
     </Box>
   );

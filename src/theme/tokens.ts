@@ -23,7 +23,7 @@ export const FOCUS_BLUE = "#7dd3fc";
 export const ON_STAGE_BACKGROUND = "rgba(13, 2, 33, 0.72)";
 
 /** Type: 12 for counts, 14 for nearly everything, 18 for titles, 22 for the name and percents. */
-export const SIZE = { small: 12, body: 14, title: 18, big: 22 };
+export const SIZE = { small: 12, body: 14, reading: 16, title: 18, big: 22 };
 /** Corners: rows and stills, then controls, then panels. */
 export const RADIUS = { small: "6px", control: "10px", panel: "14px" };
 /** Every control you press or type in. */

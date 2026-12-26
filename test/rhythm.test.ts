@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { NO_EDITS, addNote, changeOf, isEdited, moveNote, notesFrom, partBetween, toggleNote, withEdits } from '../src/components/preview/rhythm'
+import { partBetween } from '../src/components/preview/part'
+import { NO_EDITS, addNote, changeOf, isEdited, moveNote, notesFrom, toggleNote, withEdits } from '../src/components/preview/rhythm'
 import type { ControllerInput } from '../src/vite-env'
 
 const X = 0x10, L = 0x04, Z = 0x01

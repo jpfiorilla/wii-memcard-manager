@@ -2,10 +2,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import { currentActivity } from '../activity'
+import { unfinishedWork } from '../activity'
 import { log } from '../log'
 import { track } from '../usage'
-import { appFrom, download, swapAfterQuit, unpack } from './install'
+import { appFrom, download, removeAll, swapAfterQuit, unpack, unpacked } from './install'
 import { newerRelease, type Release } from './release'
 
 export type UpdateState = {
@@ -13,6 +13,8 @@ export type UpdateState = {
   /** The new one, once there is one. */
   version?: string
   notes?: string
+  /** What went wrong. */
+  error?: string
   /** 0 to 1. */
   progress?: number
 }
@@ -50,7 +52,15 @@ function canInstall(): boolean {
 async function prepare(release: Release) {
   const { version, notes } = release
   ready = null
-  await fs.promises.rm(dir(), { recursive: true, force: true })
+  if (process.platform === 'darwin') {
+    // Downloaded before the app was last closed.
+    const app = await unpacked(path.join(dir(), 'new'), version).catch(() => null)
+    if (app) {
+      ready = { version, file: app }
+      return set({ status: 'ready', version, notes })
+    }
+  }
+  await removeAll(dir())
   const file = path.join(dir(), process.platform === 'win32' ? `Wii Memcard Manager ${version}.exe` : 'app.zip')
   let shown = 0
   set({ status: 'downloading', version, notes, progress: 0 })
@@ -68,23 +78,24 @@ async function prepare(release: Release) {
 async function look() {
   if (!canInstall()) return
   if (!ready) set({ status: 'checking' })
+  let release: Release | null = null
   try {
     const reply = await fetch(LATEST, { headers: { accept: 'application/vnd.github+json' } })
     if (!reply.ok) throw new Error(`GitHub answered ${reply.status}`)
-    const release = newerRelease(await reply.json(), ready?.version ?? app.getVersion(), process.platform)
+    release = newerRelease(await reply.json(), ready?.version ?? app.getVersion(), process.platform)
     if (release) await prepare(release)
     else if (!ready) set({ status: 'latest' })
   } catch (e) {
     log.warn('[updates]', e)
     // One that's already here is still good without an answer from GitHub.
-    if (!ready) set({ status: 'failed' })
+    if (!ready) set({ status: 'failed', version: release?.version, error: e instanceof Error ? e.message : String(e) })
   }
 }
 const lookOnce = () => (looking ??= look().finally(() => (looking = null)))
 
 /** Quits and comes back as the new version. Says no while something would be cut off. */
 async function install(): Promise<{ ok: true } | { ok: false; error: string }> {
-  const busy = currentActivity()
+  const busy = unfinishedWork()
   if (busy) return { ok: false, error: `Not yet: ${busy[0].toLowerCase()}${busy.slice(1)}` }
   if (!ready) return { ok: false, error: "There's no update ready" }
   track('flow', 'Update installed')

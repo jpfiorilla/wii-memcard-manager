@@ -26,8 +26,6 @@ export type RhythmEdits = {
 export const NO_EDITS: RhythmEdits = { moved: {}, out: [], added: [] };
 export const isEdited = (e: RhythmEdits) => Object.keys(e.moved).length + e.out.length + e.added.length > 0;
 
-export const MIN_PART = 10;
-
 /** Button bits as in Controller.tsx. */
 const BUTTONS: [string, number][] = [["A", 0x40], ["B", 0x20], ["X", 0x10], ["Y", 0x08], ["Z", 0x01], ["L", 0x04], ["R", 0x02]];
 const DIGITAL_TRIGGER = 0x06;
@@ -101,11 +99,4 @@ export function changeOf(n: Note): string {
   const by = n.at - n.was;
   if (by === 0) return "where it was";
   return `${Math.abs(by)} frame${Math.abs(by) === 1 ? "" : "s"} ${by < 0 ? "earlier" : "later"}`;
-}
-
-/** The part between two frames, whichever way it was dragged; null when it's too short to mean it. */
-export function partBetween(a: number, b: number, count: number): Part | null {
-  const from = Math.max(0, Math.min(a, b));
-  const to = Math.min(count, Math.max(a, b) + 1);
-  return to - from < MIN_PART ? null : { from, to };
 }

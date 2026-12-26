@@ -10,7 +10,7 @@ import { Controller } from "./Controller";
 import { THEM } from "./colors";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
-import { PLUS_SIZE, plusTag } from "./plusMinus";
+import { PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
 import { USUAL_WIDTH } from "./StageMarks";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
@@ -90,8 +90,10 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   ctx.strokeStyle = "#0b0716";
   ctx.fillStyle = plus.who === "you" ? PINK_TEXT : THEM;
   const spot = [(plus.x - left) * zoom, (-plus.y - top) * zoom] as const;
+  ctx.globalAlpha = plus.isTooLate ? TOO_LATE_OPACITY : 1;
   ctx.strokeText(plus.text, ...spot);
   ctx.fillText(plus.text, ...spot);
+  ctx.globalAlpha = 1;
 }
 
 type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; part?: Part | null };

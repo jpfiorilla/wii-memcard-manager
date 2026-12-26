@@ -57,6 +57,8 @@ export type FrameState = {
   connected?: Range[]
   /** For an aerial's landing. */
   lCanceled?: boolean
+  /** From grabbing the ledge until the invul it gives is over. They keep what's left when they let go. Can start before the clip does. */
+  ledge?: Range
 }
 
 /** What the game calls it -> what we do. The first match wins. */
@@ -146,6 +148,11 @@ const LANDING_SPECIAL = 43
 const JUMPSQUAT = 24
 const SMASHES: [number, number] = [58, 64]
 const LANDING_LENGTH = 30
+/** Grabbing the ledge takes this long, less for Link. */
+const LEDGE_GRAB = 7
+const LINK_LEDGE_GRAB = 3
+/** Invul goes on this long after that. Both are the same in SmashWiki and in 388 replays. */
+const LEDGE_INVUL = 30
 const SHIELDSTUN_LENGTH = 20
 
 const isIn = (action: number, [first, last]: [number, number]) => action >= first && action <= last
@@ -277,6 +284,28 @@ function rangesWhere(run: FighterPose[], is: (p: FighterPose, i: number) => bool
 }
 
 /**
+ * Letting go of the ledge is like IASA: the first frame they can be off it, two after the grab is over. And what's
+ * left of the invul stays with whatever they do next, unless it's a getup, which has its own.
+ */
+function withLedge(states: FrameState[], all: FighterPose[]): FrameState[] {
+  let ledge: Range | undefined
+  return states.map((s): FrameState => {
+    if (s.name === 'Ledge') {
+      const grab = all[s.from].ckind === LINK ? LINK_LEDGE_GRAB : LEDGE_GRAB
+      const length = grab + LEDGE_INVUL
+      let to = s.from
+      while (to < all.length && to < s.from + length && all[to].invul) to++
+      // Cut off at the start, so there's no telling when they grabbed it.
+      if (s.from === 0 && to < length) return s
+      ledge = [s.from, to === all.length ? s.from + length : to]
+      return { ...s, iasa: grab + 2, length, ledge }
+    }
+    if (s.name.startsWith('Ledge') || (ledge && s.from >= ledge[1])) ledge = undefined
+    return ledge ? { ...s, ledge } : s
+  })
+}
+
+/**
  * The game lands airdodges and everything that leaves you helpless the same way. A good wavedash is in the ground on the
  * frame of the airdodge, so it comes right after a jump and there's no airdodge to see.
  */
@@ -313,12 +342,12 @@ export function statesOf(poses: FighterPose[], lead: FighterPose[] = [], tail: F
 
   const inside = (n: number) => Math.max(0, Math.min(poses.length, n - lead.length))
   const clip = (ranges?: Range[]) => ranges?.map(([a, b]): Range => [inside(a), inside(b)]).filter(([a, b]) => b > a)
-  return states.flatMap((s) => {
+  return withLedge(states, all).flatMap((s) => {
     const from = inside(s.from)
     const to = inside(s.to)
     if (to <= from) return []
     const start = from + lead.length - s.from
-    return [{ ...s, from, to, counts: s.counts.slice(start, start + to - from), ...(s.invul && { invul: clip(s.invul) }), ...(s.charging && { charging: clip(s.charging) }) }]
+    return [{ ...s, from, to, counts: s.counts.slice(start, start + to - from), ...(s.invul && { invul: clip(s.invul) }), ...(s.charging && { charging: clip(s.charging) }), ...(s.ledge && { ledge: s.ledge.map((n) => n - lead.length) as Range }) }]
   })
 }
 

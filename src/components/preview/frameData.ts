@@ -5,7 +5,7 @@
  */
 import type { FrameState } from "@/vite-env";
 import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
-import { countOf, isHitting, isWithin, lastStuck, stateAt } from "./frameCount";
+import { countOf, isHitting, isOnLedgeLine, isWithin, lastStuck, ledgeInvulLeft, stateAt } from "./frameCount";
 import { HITBOX, HITSTUN, INVUL, THEM } from "./colors";
 
 const SHIELDSTUN = "#b18cff";
@@ -24,6 +24,9 @@ export const PAD = 12;
 const CORNER = 10;
 const font = (weight: number, size: number) => `${weight} ${size}px "DM Sans", system-ui, sans-serif`;
 export const FRAME_DATA_FONTS = [font(600, 14), font(700, 14), font(500, 12)];
+
+/** Invul left on the first frame they can be off the ledge. */
+const LEDGE_LEFT = 29;
 
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
@@ -65,6 +68,19 @@ function stripes(ctx: Ctx, x: number, y: number, width: number, height: number, 
   ctx.restore();
 }
 
+/** The invul from the ledge, used up from the left. Up to the white mark they can't let go yet. */
+function drawLedge(ctx: Ctx, [from, to]: [number, number], frame: number, x: number, y: number) {
+  const width = STRIP.width - PAD * 2;
+  const at = (f: number) => x + ((Math.max(from, Math.min(to, f)) - from) / (to - from)) * width;
+  box(ctx, x, y - 4.5, width, 9, COVER, 2);
+  ctx.globalAlpha = 0.3;
+  box(ctx, x, y - 4.5, width, 9, INVUL, 2);
+  ctx.globalAlpha = 1;
+  box(ctx, at(frame), y - 4.5, at(to) - at(frame), 9, INVUL, 2);
+  // It's always 30 after the grab, so this works for Link too.
+  box(ctx, at(to - LEDGE_LEFT) - 1.5, y - 7, 3, 14, TEXT, 1.5);
+}
+
 /** One character's current move: its name, the count, and a line of the whole move. */
 export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y }: Point, color: string) {
   box(ctx, x, y, STRIP.width, STRIP.height, ON_STAGE_BACKGROUND, CORNER);
@@ -87,6 +103,13 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   ctx.font = font(600, 14);
   ctx.fillStyle = special ?? TEXT;
   ctx.fillText(s.name, x + PAD, y + 18);
+  const invulLeft = ledgeInvulLeft(s, frame);
+  if (invulLeft) {
+    const after = x + PAD + ctx.measureText(s.name).width + 8;
+    ctx.font = font(700, 14);
+    ctx.fillStyle = TEXT;
+    ctx.fillText(`${invulLeft} invul`, after, y + 18);
+  }
 
   ctx.textAlign = "right";
   let right = x + STRIP.width - PAD;
@@ -101,6 +124,7 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   ctx.fillStyle = hitting ?? (count.isFree ? TEXT : QUIET);
   ctx.fillText(count.text, right, y + 18);
   ctx.textAlign = "left";
+  if (isOnLedgeLine(s, frame)) return drawLedge(ctx, s.ledge!, frame, x + PAD, y + 33);
   if (!s.length) return;
 
   // Shivers while a smash is held, like the character does.
@@ -158,7 +182,7 @@ export function drawLanes(ctx: Ctx, lanes: [FrameState[], FrameState[]], frame: 
       const stun = s.kind === "hitstun" ? HITSTUN : s.kind === "shieldstun" ? SHIELDSTUN : null;
       const color = stun ?? (player ? THEM : PINK);
       const free = s.counts.findIndex((n) => n > lastStuck(s));
-      const stuckTo = s.kind === "open" ? s.from : free < 0 || s.kind === "shieldstun" ? s.to : s.from + free;
+      const stuckTo = s.kind === "open" && !s.iasa ? s.from : free < 0 || s.kind === "shieldstun" ? s.to : s.from + free;
       if (s.kind === "shieldstun") stripes(ctx, left, top, wide, 24, 0, 0.6);
       else {
         ctx.globalAlpha = stun ? 0.34 : 0.42;

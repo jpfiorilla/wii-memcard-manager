@@ -18,7 +18,16 @@ ${frames}
 - Move names: jab, fTilt, upTilt, dTilt, fSmash, upSmash, dSmash, nAir, fAir, bAir, upAir, dAir, fThrow, upThrow. Never put 's on a move or a character: "their fAir came out on", "the fAir hitboxes", "the Marth upAir". Plain words, no jargon they'd have to look up, no praise.
 - Read it over once before you send it, for grammar and for anything here you missed.`
 
-const HOW_TO_ANSWER = ANSWERING('- Write frames of this clip in square brackets, because they become buttons: [113] goes to that frame, [90-109] plays that part. Only use brackets for that, and only for frames of this clip.')
+/** What the app can draw: src/components/preview/marks.ts. */
+const POINTING = `- When where something was matters to the answer, point at it: put a few of your words in square brackets, then what to look at in round ones. The words become a button that draws it on the stage. You only say what to look at. The app finds it in the replay and measures it, so never describe the drawing or say how far something was. These are all there are, with frames of this clip:
+  - (gap up 61): how much higher one of the players is on that frame, measured in heights of the player's character. (gap across 61): how far apart they are sideways.
+  - (height you 61) or (height them 61): a line across the stage at how high that player was.
+  - (path them 90-109), or you, or both: the way they went.
+  - (launch 113): the angle a hit sent someone, beside what they were holding. The frame is the one it hit on.
+  - (spot left platform), or right platform, top platform, left ledge, right ledge, center stage: where to be instead.
+  Such as: "[Your jump tops out under them](gap up 61) on [61]." At most two in an answer, on the words that say it, never on a frame number. Most answers about timing need none.`
+
+const HOW_TO_ANSWER = ANSWERING('- Write frames of this clip in square brackets, because they become buttons: [113] goes to that frame, [90-109] plays that part. Only frames of this clip.\n' + POINTING)
 
 const HOW_THE_GAME_WORKS = `How Melee works, for reading the list:
 - 60 frames a second. "can act from N" is the first frame they could do something: IASA, the end of the move, or the end of hitstun. Hitlag is already counted in every frame number here.

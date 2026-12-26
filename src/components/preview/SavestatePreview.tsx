@@ -12,6 +12,8 @@ import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
 import { ScenePicture, HITBOX, THEM } from "./ScenePicture";
 import { cameraFor, coveredBy } from "./camera";
+import { Marks } from "./Marks";
+import { cameraWith, drawingsFor, type Mark } from "./marks";
 import { FrameDataButton } from "./FrameDataButton";
 import { FrameLanes, FrameStrip } from "./FrameDataView";
 import { percentShake } from "./frameCount";
@@ -206,6 +208,8 @@ type SavestatePreviewProps = {
   size: "still" | "large";
   /** Somewhere to go from outside: one frame waits there, a part goes round until they do something else. */
   goTo?: Part | null;
+  /** What an answer is pointing at there. */
+  mark?: Mark | null;
   /** They went somewhere else in it themselves. */
   onLeave?: () => void;
   /** Kept at the frame on screen, for whoever needs to know. */
@@ -239,7 +243,7 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, goTo = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(false);
@@ -290,6 +294,8 @@ export function SavestatePreview({ scene, size, goTo = null, onLeave, frameRef, 
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
   const clear = coveredBy(showsInputs && hasInputs, frameData);
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
+  const drawings = useMemo(() => (mark ? drawingsFor(scene, mark) : []), [scene, mark]);
+  const view = cameraWith(camera[at], drawings);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
   // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
@@ -328,7 +334,9 @@ export function SavestatePreview({ scene, size, goTo = null, onLeave, frameRef, 
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={camera[at]} showsHitboxes={!isStill && showsHitboxes} />
+      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && showsHitboxes}>
+        {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
+      </ScenePicture>
       {isLoop && !isStill && (
         <ButtonBase
           disableRipple

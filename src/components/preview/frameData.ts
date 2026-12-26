@@ -5,7 +5,7 @@
  */
 import type { FrameState } from "@/vite-env";
 import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
-import { countOf, isHitting, isWithin, lastStuck, ledgeInvulLeft, stateAt } from "./frameCount";
+import { countOf, isHitting, isOnLedgeLine, isWithin, lastStuck, ledgeInvulLeft, stateAt } from "./frameCount";
 import { HITBOX, HITSTUN, INVUL, THEM } from "./colors";
 
 const SHIELDSTUN = "#b18cff";
@@ -20,7 +20,7 @@ const COVER = "#0d0221";
 
 export const STRIP = { width: 216, height: 48 };
 export const LANES_HEIGHT = 66;
-const PAD = 12;
+export const PAD = 12;
 const CORNER = 10;
 const font = (weight: number, size: number) => `${weight} ${size}px "DM Sans", system-ui, sans-serif`;
 export const FRAME_DATA_FONTS = [font(600, 14), font(700, 14), font(500, 12)];
@@ -124,7 +124,7 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   ctx.fillStyle = hitting ?? (count.isFree ? TEXT : QUIET);
   ctx.fillText(count.text, right, y + 18);
   ctx.textAlign = "left";
-  if (s.ledge && (s.name === "Ledge" || (!s.length && invulLeft))) return drawLedge(ctx, s.ledge, frame, x + PAD, y + 33);
+  if (isOnLedgeLine(s, frame)) return drawLedge(ctx, s.ledge!, frame, x + PAD, y + 33);
   if (!s.length) return;
 
   // Shivers while a smash is held, like the character does.

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { statesOf, withConnections } from '../electron/main/preview/frameStates'
 import type { FighterPose } from '../electron/main/preview/readSavestate'
-import { countOf, isHitting, ledgeInvulLeft, percentShake } from '../src/components/preview/frameCount'
+import { countOf, isHitting, ledgeInvulLeft, lineAt, percentShake } from '../src/components/preview/frameCount'
+  })
+
+import { countOf, frameOf, isHitting, percentShake } from '../src/components/preview/frameCount'
 
 const MARTH = 9
 const [WAIT, UP_TILT, F_SMASH, LANDING_UP_AIR, FLY, LIGHT_HIT, TUMBLE, SHIELDSTUN, TECH_ROLL, F_THROW] = [14, 56, 60, 73, 88, 85, 38, 181, 201, 219]
@@ -35,6 +38,14 @@ describe('statesOf', () => {
     const connected = (poses: FighterPose[]) => withConnections(statesOf(poses), statesOf(them), poses)[0].connected
     expect(connected(upTilt(4))).toEqual([[7, 16]])
     expect(connected(upTilt(0))).toBeUndefined()
+  })
+
+  it('finds the frame at a place on the line of a move', () => {
+    const cut = statesOf([...run(WAIT, 0, 3), ...run(UP_TILT, 1, 10)])[1]
+    expect([0, 6 / 39, 1].map((done) => frameOf(cut, done))).toEqual([3, 8, 12])
+    // In hitlag the first frame of it.
+    const [lagged] = statesOf([...run(UP_TILT, 1, 6), ...[3, 2, 1].map((lag) => pose(UP_TILT, 6, { lag })), ...run(UP_TILT, 7, 4)])
+    expect(frameOf(lagged, 7 / (lagged.length ?? 1))).toBe(9)
   })
 
   it('says nothing about late when the next move comes out on the IASA frame', () => {
@@ -93,6 +104,9 @@ describe('statesOf', () => {
     expect(countOf(ledge, 9)).toEqual({ text: '8 / ', goal: '9', isFree: false })
     expect([ledgeInvulLeft(ledge, 2), ledgeInvulLeft(fall, 10), ledgeInvulLeft(fall, 38), ledgeInvulLeft(fall, 39)]).toEqual([37, 29, 1, 0])
 
+    // The line covers all 37, wherever on it they press.
+    for (const from of [3, 12]) expect([0, 0.5, 1].map(lineAt(statesOf(poses), from)!)).toEqual([2, 20, 38])
+
     const late = statesOf(grab(MARTH, 7, 5, 9))[1]
     expect(countOf(late, 13).text).toBe('+4')
     expect(statesOf(grab(LINK, 3, 1, 40))[1]).toMatchObject({ iasa: 5, length: 33 })
@@ -100,6 +114,19 @@ describe('statesOf', () => {
     expect(statesOf(grab(MARTH, 7, 1, 3))[2].ledge).toEqual([2, 39])
     // Getups have their own.
     expect(statesOf(grab(MARTH, 7, 3, 5, LEDGE_ATTACK))[2].ledge).toBeUndefined()
+  })
+
+  it('tells a waveland from landing out of a special', () => {
+    const [AIRDODGE, JUMPSQUAT, JUMP, HELPLESS, LANDING, UP_B] = [236, 24, 25, 35, 43, 368]
+    const land = (...before: number[]) => statesOf([...before.flatMap((action) => run(action, 1, 5)), ...run(LANDING, 0, 4, 3)]).at(-1)?.name
+    expect(land(AIRDODGE)).toBe('Waveland')
+    // The airdodge and the landing on the same frame.
+    expect(land(JUMPSQUAT)).toBe('Waveland')
+    expect(land(JUMP)).toBe('Waveland')
+    expect(land(AIRDODGE, HELPLESS)).toBe('Airdodge land')
+    expect(land(UP_B)).toBe('upB land')
+    expect(land(UP_B, HELPLESS)).toBe('upB land')
+    expect(land()).toBe('Landing lag')
   })
 
   it('knows how far in it already was when the scenario starts', () => {

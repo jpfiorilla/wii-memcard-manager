@@ -21,6 +21,31 @@ export const ledgeInvulLeft = (s: FrameState, frame: number) => (s.ledge ? Math.
 
 export const isWithin = (frame: number, ranges?: [number, number][]) => Boolean(ranges?.some(([from, to]) => frame >= from && frame < to));
 
+/** The frame a move was on `done` of the way along its line, or the nearest one it got to. */
+export function frameOf(s: FrameState, done: number): number {
+  const count = Math.ceil(done * Math.max(s.length ?? 0, s.iasa ?? 0));
+  const i = s.counts.findIndex((n) => n >= count);
+  return i < 0 ? s.to - 1 : s.from + i;
+}
+
+/** On the ledge the line is its invul. It goes on after they let go, until it runs out or they do something with a line of its own. */
+export const isOnLedgeLine = (s: FrameState, frame: number) => Boolean(s.ledge) && (s.name === "Ledge" || (!s.length && ledgeInvulLeft(s, frame) > 0));
+
+/** The frame at a place on the line, from 0 to 1. */
+export type Line = (done: number) => number;
+
+/** The line under what they're doing on a frame, or null when it has none. */
+export function lineAt(states: FrameState[], frame: number): Line | null {
+  const s = stateAt(states, frame);
+  if (!s) return null;
+  if (isOnLedgeLine(s, frame)) {
+    const [from, to] = s.ledge!;
+    const last = Math.min(to, states[states.length - 1].to) - 1;
+    return (done) => Math.max(0, Math.min(last, Math.floor(from + done * (to - from))));
+  }
+  return s.length ? (done) => frameOf(s, done) : null;
+}
+
 /** Whether a hitbox is out. */
 export function isHitting(s: FrameState, frame: number): boolean {
   const n = s.counts[frame - s.from];

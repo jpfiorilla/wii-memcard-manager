@@ -47,7 +47,8 @@ Two modes, on one button.
 
 **Current move.** Your strip is over your percent, theirs is over theirs.
 
-- State name on the left, `n / x` on the right, one thin line under them.
+- State name on the left, `n / x` on the right, one thin line under them. The line is a timeline of just that move: click or
+  drag to go anywhere in it.
 - `x` is the IASA frame when the move has one, because that's the real end. It's also a tall white
   mark on the line. Nothing else gets that mark.
 - From IASA on, the count is how late you are: `+1`, `+2` and so on. If you're frame perfect, you go from
@@ -65,7 +66,8 @@ Two modes, on one button.
   from the left, and what's left is a number by the name. Both stay after they let go, until it runs out.
 
 **Whole clip.** Every state of both players as blocks, over the timeline. It's better for story 3,
-because you can see one block end before the other. Names only show where they fit.
+because you can see one block end before the other. Names only show where they fit. Click or drag on it to go
+anywhere, and Shift-drag to loop a part, the same as on the timeline.
 
 **The button** sits next to hitboxes and inputs. It takes no more room than they do.
 
@@ -130,7 +132,8 @@ specials.
 | Other | Item, Clank, Dead, Respawn |
 
 Specials say neutralB, sideB, upB and downB, except Fox and Falco, who have Shine and Laser. Landings from
-aerials say which one, like "upAir land".
+aerials say which one, like "upAir land". So do landings from specials that leave you helpless,
+like "upB land". "Waveland" is only for airdodging into the ground.
 
 ## Where the numbers come from
 

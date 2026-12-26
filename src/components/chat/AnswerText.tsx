@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { ButtonBase, Typography } from "@mui/material";
-import { canDraw, partFor, type Mark } from "@/components/preview/marks";
+import { canDraw, momentOf, partFor, type Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
 import type { Scene } from "@/vite-env";
 import { FOCUS, PINK, RAISED, SIZE, TEXT } from "@/theme/tokens";
@@ -36,6 +36,11 @@ const isSame = (a: Mark | null, b: Mark) => JSON.stringify(a) === JSON.stringify
  * something go to where it is and draw it, until they're clicked again or the player moves on.
  */
 export function AnswerText({ text, askedOn, scene, pointer: { goTo, mark, onGoTo, onLeave, frameRef } }: AnswerTextProps) {
+  const point = (m: Mark) => {
+    if (!scene) return;
+    const part = partFor(scene, m, frameRef.current ?? 0);
+    onGoTo(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? momentOf(part) : part, m);
+  };
   return text.split(/\n+/).map((paragraph, i) => (
     <Typography key={i} sx={{ fontSize: SIZE.reading, lineHeight: "29px", textWrap: "pretty", overflowWrap: "anywhere" }}>
       {piecesOf(paragraph, scene?.frames.length ?? 0, (m) => scene !== null && canDraw(scene, m), askedOn && askedOn - 1).map((piece, k) => {
@@ -43,7 +48,7 @@ export function AnswerText({ text, askedOn, scene, pointer: { goTo, mark, onGoTo
         if ("mark" in piece) {
           const isDrawn = isSame(mark, piece.mark);
           return (
-            <PointingWords key={k} isOn={isDrawn} onToggle={() => (isDrawn ? onLeave() : onGoTo(partFor(piece.mark, frameRef.current ?? 0), piece.mark))}>
+            <PointingWords key={k} isOn={isDrawn} onToggle={() => (isDrawn ? onLeave() : point(piece.mark))}>
               {piece.words}
             </PointingWords>
           );

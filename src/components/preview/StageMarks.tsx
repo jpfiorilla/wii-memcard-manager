@@ -69,7 +69,7 @@ function Ruler({ scene, drawing: { from, to, isAcross, label }, scale }: { scene
 
 const RADIUS = 24;
 
-function Protractor({ drawing: { at, who, went, held, label }, scale }: { drawing: Extract<Drawing, { is: "protractor" }>; scale: number }) {
+function Protractor({ drawing: { at, who, went, held, label, done }, scale }: { drawing: Extract<Drawing, { is: "protractor" }>; scale: number }) {
   const on = (deg: number, r: number): Point => [Math.cos((deg * Math.PI) / 180) * r, Math.sin((deg * Math.PI) / 180) * r];
   // A half circle covers anything sent up. Going down needs all of it.
   const isHalf = went >= 0 && (held === null || held >= 0);
@@ -89,11 +89,13 @@ function Protractor({ drawing: { at, who, went, held, label }, scale }: { drawin
         ))}
       </g>
       {heldOut && <path d={line([0, 0], heldOut)} {...DOTS} strokeWidth={1.1} stroke={CHALK} />}
-      <path d={line([0, 0], wentOut)} stroke={colorOf(who)} strokeWidth={1.5} strokeLinecap="round" />
+      {done > 0 && <path d={line([0, 0], on(went, (RADIUS + 13) * done))} stroke={colorOf(who)} strokeWidth={1.5} strokeLinecap="round" />}
       <circle r={1.6} fill={CHALK} />
-      <Label at={on(went, RADIUS + 17)} color={colorOf(who)} scale={scale} anchor={anchors[0]}>
-        {`${label} went`}
-      </Label>
+      {done === 1 && (
+        <Label at={on(went, RADIUS + 17)} color={colorOf(who)} scale={scale} anchor={anchors[0]}>
+          {`${label} went`}
+        </Label>
+      )}
       {held !== null && (
         <Label at={on(held, RADIUS + 11)} color={CHALK} scale={scale} anchor={anchors[1]}>
           {`${label} held`}
@@ -161,7 +163,9 @@ export function Marks({ scene, drawings, camera }: MarksProps) {
         return (
           <g key={i} fill="none" stroke={CHALK} strokeLinecap="round" strokeLinejoin="round">
             <ellipse cx={sx} cy={sy} rx={9} ry={2.4} fill={CHALK} fillOpacity={0.25} strokeWidth={0.7} />
-            <path d={`M${sx} ${sy - 14}v8m-3.2 -3.2l3.2 3.2l3.2 -3.2`} strokeWidth={1.4} />
+            <path d={`M${sx} ${sy - 14}v8m-3.2 -3.2l3.2 3.2l3.2 -3.2`} strokeWidth={1.4}>
+              {!window.matchMedia("(prefers-reduced-motion: reduce)").matches && <animateTransform attributeName="transform" type="translate" values="0 -2;0 0;0 -2" keyTimes="0;0.4;1" dur="1s" repeatCount="indefinite" />}
+            </path>
             <g stroke="none">
               <Label at={[sx, sy - 18.5]} color={CHALK} scale={scale}>
                 {d.label}

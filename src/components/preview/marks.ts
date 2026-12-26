@@ -44,13 +44,9 @@ export const POINTED = /\[([^\][]+)\]\(([^()]+)\)/g;
 /** The answer the way it reads, without what the words point at. */
 export const withoutMarks = (answer: string) => answer.replace(POINTED, "$1");
 
-/** Where the player goes to show it. A place on the stage doesn't belong to a frame, so that stays where it is. */
-export function frameFor(mark: Mark): number | null {
-  if (mark.does === "spot") return null;
-  if (mark.does === "path") return mark.to - 1;
-  // A few frames in, so you see which way they went.
-  return mark.does === "launch" ? mark.at + 8 : mark.at;
-}
+/** Frames played on the way to the moment itself: enough to see it coming. */
+const RUN_UP = 40;
+const LAUNCH = { before: 10, after: 26 };
 
 export type Point = [x: number, y: number];
 export type Drawing =
@@ -62,7 +58,7 @@ export type Drawing =
   | { is: "spot"; at: Point; label: string }
   /** Over someone's head. */
   | { is: "player"; who: Who; at: Point; top: number; label: string }
-  | { is: "protractor"; at: Point; who: Who; went: number; held: number | null; label: string };
+  | { is: "protractor"; at: Point; who: Who; went: number; held: number | null; label: string; /** How much of the way they went is drawn, up to 1. */ done: number };
 
 const spriteOf = (scene: Scene, who: Who, at: number) => scene.frames[at]?.sprites.find((s) => s.you === (who === "you") && !s.follower);
 /** About the middle of a body: paths and launches go from there, not from the feet. */
@@ -98,44 +94,59 @@ const degrees = (x: number, y: number) => (Math.atan2(y, x) * 180) / Math.PI;
 /** Less than this on the stick is nothing. */
 const DEADZONE = 23;
 
-/** The hit on or around that frame: who got hit, and when they started moving. */
-function launchAt(scene: Scene, at: number): Drawing | null {
+type Launch = { who: Who; hit: number; go: number };
+/** The hit on or around that frame: who got hit, when, and when they started moving. */
+function launchAt(scene: Scene, at: number): Launch | null {
   for (const who of ["them", "you"] as const) {
     const states = scene.states?.[who === "you" ? 0 : 1] ?? [];
-    const hit = states.find((s) => s.kind === "hitstun" && at >= s.from - 2 && at < s.to);
-    if (!hit) continue;
-    const from = spriteOf(scene, who, hit.from);
-    if (!from) continue;
-    // Hitlag holds them still first.
-    let go = hit.from + 1;
-    const still = (n: number) => spriteOf(scene, who, n)?.x === spriteOf(scene, who, n - 1)?.x && spriteOf(scene, who, n)?.y === spriteOf(scene, who, n - 1)?.y;
-    while (go < hit.to && still(go)) go++;
-    // The first step can also be SDI or ASDI, so the direction is what comes after it.
-    const a = spriteOf(scene, who, go);
-    const b = spriteOf(scene, who, go + 3);
-    if (!a || !b) continue;
-    const input = scene.frames[Math.max(0, go - 1)].inputs?.[who === "you" ? 0 : 1];
-    const held = input && Math.hypot(input[1], input[2]) >= DEADZONE ? degrees(input[1], input[2]) : null;
-    return { is: "protractor", at: [from.x, from.y + MIDDLE], who, went: degrees(b.x - a.x, b.y - a.y), held, label: who === "you" ? "You" : "They" };
+    const s = states.find((s) => s.kind === "hitstun" && at >= s.from - 2 && at < s.to);
+    if (!s) continue;
+    // Hitlag is counted as 0. They can shift in it, so moving isn't the same as going.
+    const go = s.counts.findIndex((n) => n > 0);
+    if (go >= 0 && spriteOf(scene, who, s.from) && spriteOf(scene, who, s.from + go + 3)) return { who, hit: s.from, go: s.from + go };
   }
   return null;
+}
+
+/** Frames the line takes to shoot out. */
+const SHOOTS_OUT = 8;
+
+function protractor(scene: Scene, { who, hit, go }: Launch, now: number): Drawing {
+  const from = spriteOf(scene, who, hit)!;
+  // The first step can be ASDI too, so the direction is what comes after it.
+  const a = spriteOf(scene, who, go)!;
+  const b = spriteOf(scene, who, go + 3)!;
+  const input = scene.frames[Math.max(0, go - 1)].inputs?.[who === "you" ? 0 : 1];
+  const held = input && Math.hypot(input[1], input[2]) >= DEADZONE ? degrees(input[1], input[2]) : null;
+  const done = Math.max(0, Math.min(1, (now - go + 1) / SHOOTS_OUT));
+  return { is: "protractor", at: [from.x, from.y + MIDDLE], who, went: degrees(b.x - a.x, b.y - a.y), held, label: who === "you" ? "You" : "They", done };
 }
 
 const bothOr = (who: Who | "both"): Who[] => (who === "both" ? ["you", "them"] : [who]);
 /** "Them", with room on both sides. */
 const LABEL_WIDTH = 16;
 
-/** Everything to draw for a mark, in game units. Empty when the clip doesn't have it. */
-export function drawingsFor(scene: Scene, mark: Mark): Drawing[] {
+/**
+ * Everything to draw for a mark on a frame, in game units, or all of it when there's no frame. It moves with them up to the
+ * moment it's about, and stays as it was then. Empty when the clip doesn't have it.
+ */
+export function drawingsFor(scene: Scene, mark: Mark, now = Infinity): Drawing[] {
   const line = (who: Who, at: number, label: string): Drawing[] => {
     const s = spriteOf(scene, who, at);
     return s ? [{ is: "line", y: s.y, who, label }] : [];
+  };
+  const pathOf = (who: Who, from: number, to: number): Drawing[] => {
+    const points = scene.frames.slice(from, to).flatMap((_, i): Point[] => {
+      const s = spriteOf(scene, who, from + i);
+      return s ? [[s.x, s.y + MIDDLE]] : [];
+    });
+    return points.length > 1 ? [{ is: "path", who, points }] : [];
   };
   switch (mark.does) {
     case "at": {
       const height = scene.ruler?.height ?? 20;
       const found = bothOr(mark.who).flatMap((who): Extract<Drawing, { is: "player" }>[] => {
-        const s = spriteOf(scene, who, mark.at);
+        const s = spriteOf(scene, who, Math.min(now, mark.at));
         return s ? [{ is: "player", who, at: [s.x, s.y], top: s.y + height + 4, label: who === "you" ? "You" : "Them" }] : [];
       });
       const [a, b] = found;
@@ -144,10 +155,13 @@ export function drawingsFor(scene: Scene, mark: Mark): Drawing[] {
       return found;
     }
     case "height":
-      return line(mark.who, mark.at, mark.who === "you" ? "You" : "Them");
+      // The line waits for them, and they come up to it.
+      return [...pathOf(mark.who, Math.max(0, mark.at - RUN_UP), Math.min(now, mark.at) + 1), ...line(mark.who, mark.at, mark.who === "you" ? "You" : "Them")];
     case "gap": {
-      const you = spriteOf(scene, "you", mark.at);
-      const them = spriteOf(scene, "them", mark.at);
+      const at = Math.min(now, mark.at);
+      const you = spriteOf(scene, "you", at);
+      const them = spriteOf(scene, "them", at);
+      const last = [spriteOf(scene, "you", mark.at), spriteOf(scene, "them", mark.at)].map((s) => s?.x ?? 0);
       const body = scene.ruler;
       if (!you || !them || !body) return [];
       const up = Math.abs(them.y - you.y);
@@ -160,21 +174,15 @@ export function drawingsFor(scene: Scene, mark: Mark): Drawing[] {
           { is: "ruler", from: [Math.min(you.x, them.x), y], to: [Math.max(you.x, them.x), y], isAcross: true, label: inBodies(across, body.height, body.name) },
         ];
       }
-      // On the side with more stage, so the camera has the least to pull back for.
-      const x = you.x + them.x > 0 ? Math.min(you.x, them.x) - RULER_WIDTH - 12 : Math.max(you.x, them.x) + 24;
-      return [...line("you", mark.at, "You"), ...line("them", mark.at, "Them"), { is: "ruler", from: [x, Math.min(you.y, them.y)], to: [x, Math.max(you.y, them.y)], isAcross: false, label: inBodies(up, body.height, body.name) }];
+      // On the side with more stage, so the camera has the least to pull back for. Doesn't move while they do.
+      const x = last[0] + last[1] > 0 ? Math.min(...last) - RULER_WIDTH - 12 : Math.max(...last) + 24;
+      return [...line("you", at, "You"), ...line("them", at, "Them"), { is: "ruler", from: [x, Math.min(you.y, them.y)], to: [x, Math.max(you.y, them.y)], isAcross: false, label: inBodies(up, body.height, body.name) }];
     }
     case "path":
-      return bothOr(mark.who).flatMap((who): Drawing[] => {
-        const points = scene.frames.slice(mark.from, mark.to).flatMap((_, i): Point[] => {
-          const s = spriteOf(scene, who, mark.from + i);
-          return s ? [[s.x, s.y + MIDDLE]] : [];
-        });
-        return points.length > 1 ? [{ is: "path", who, points }] : [];
-      });
+      return bothOr(mark.who).flatMap((who) => pathOf(who, mark.from, Math.min(now + 1, mark.to)));
     case "launch": {
       const found = launchAt(scene, mark.at);
-      return found ? [found] : [];
+      return found && now >= found.hit ? [protractor(scene, found, now)] : [];
     }
     case "spot": {
       const at = placeOf(scene, mark.place);
@@ -218,8 +226,16 @@ export function cameraWith(camera: string, drawings: Drawing[]): string {
   return [(left + right - wide) / 2, bottom - tall, wide, tall].map((n) => n.toFixed(2)).join(" ");
 }
 
-/** The part of the clip a mark is about, for the player. */
-export const partFor = (mark: Mark, now: number): Part => {
-  const at = frameFor(mark) ?? now;
-  return { from: at, to: at + 1 };
-};
+/** Nothing plays for someone who asked for less motion, so they get the moment itself. */
+export const momentOf = ({ to }: Part): Part => ({ from: to - 1, to });
+
+/** What the player plays to show it. A place on the stage doesn't belong to a frame, so that stays where it is. */
+export function partFor(scene: Scene, mark: Mark, now: number): Part {
+  if (mark.does === "spot") return { from: now, to: now + 1 };
+  if (mark.does === "path") return { from: mark.from, to: mark.to };
+  if (mark.does === "launch") {
+    const found = launchAt(scene, mark.at);
+    return { from: Math.max(0, (found?.hit ?? mark.at) - LAUNCH.before), to: Math.min(scene.frames.length, (found?.go ?? mark.at) + LAUNCH.after) };
+  }
+  return { from: Math.max(0, mark.at - RUN_UP), to: mark.at + 1 };
+}

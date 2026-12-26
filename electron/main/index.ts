@@ -68,7 +68,12 @@ function keepWindowState(w: BrowserWindow) {
   let timer: NodeJS.Timeout | undefined
   const save = () => {
     clearTimeout(timer)
-    if (!w.isDestroyed()) writeWindowState(windowStateFile(), { ...w.getNormalBounds(), isMaximized: w.isMaximized(), isFullScreen: w.isFullScreen() })
+    if (w.isDestroyed()) return
+    const isMaximized = w.isMaximized()
+    const isFullScreen = w.isFullScreen()
+    // Normal bounds are what it goes back to from those. Otherwise they can be from before the last resize.
+    const bounds = isMaximized || isFullScreen ? w.getNormalBounds() : w.getBounds()
+    writeWindowState(windowStateFile(), { ...bounds, isMaximized, isFullScreen })
   }
   const saveSoon = () => {
     clearTimeout(timer)

@@ -95,6 +95,8 @@ sent you. The ghost can only stand still for the same reason: we can't play out 
 - **When:** on a click, like a frame number. Clicking again or going elsewhere takes it away. Pausing and stepping frames don't.
 - **It moves.** The player plays the way there at half speed with the drawing following along, waits on the moment, and goes
   round again. A path draws itself behind them, and the protractor comes out on the hit.
+- **It points every time.** Every move, moment and place an answer talks about is a link. "Where the dTilt had just worked"
+  plays that dTilt with its hitboxes and marks where it hit. The app checks, and sends an answer back once if it missed any.
 - **"Here" always points.** If Claude doesn't say where, it's where you both were on the frame you asked on.
 - **Ruler:** counts in heights of your own character, like "1⅓ Marths".
 - **Ghost:** its own thing now, see the alternate universe stories.

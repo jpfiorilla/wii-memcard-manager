@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { Scene } from "@/vite-env";
 import { PINK_TEXT } from "@/theme/tokens";
 import type { Drawing, Point, Who } from "./marks";
-import { THEM } from "./ScenePicture";
+import { HITSTUN, THEM } from "./ScenePicture";
 
 const INK = "#0b0716";
 const CHALK = "#fff";
@@ -144,6 +144,13 @@ export function Marks({ scene, drawings, camera }: MarksProps) {
         if (d.is === "ruler") return <Ruler key={i} scene={scene} drawing={d} scale={scale} />;
         if (d.is === "path") return <path key={i} d={`M${d.points.map((p) => p.map((n) => n.toFixed(2)).join(" ")).join("L")}`} {...DOTS} strokeWidth={1.1} stroke={colorOf(d.who)} />;
         if (d.is === "protractor") return <Protractor key={i} drawing={d} scale={scale} />;
+        if (d.is === "burst") {
+          const spokes = Array.from({ length: 8 }, (_, k) => {
+            const on = (r: number) => `${d.at[0] + Math.cos((k * Math.PI) / 4) * r} ${d.at[1] + Math.sin((k * Math.PI) / 4) * r}`;
+            return `M${on(4.5)}L${on(k % 2 ? 7.5 : 10)}`;
+          });
+          return <path key={i} data-testid="burst" d={spokes.join("")} stroke={HITSTUN} strokeWidth={1.5} strokeLinecap="round" />;
+        }
         if (d.is === "player") {
           const [px, py] = d.at;
           const color = colorOf(d.who);

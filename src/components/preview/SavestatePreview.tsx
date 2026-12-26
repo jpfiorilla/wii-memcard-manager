@@ -343,7 +343,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && showsHitboxes}>
+      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")}>
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (

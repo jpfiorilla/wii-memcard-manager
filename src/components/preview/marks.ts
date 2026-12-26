@@ -4,6 +4,7 @@
  */
 import type { Scene } from "@/vite-env";
 import type { Part } from "./part";
+import { stateAt } from "./frameCount";
 import { STAGES } from "./stages";
 
 export type Who = "you" | "them";
@@ -13,6 +14,7 @@ type Place = (typeof PLACES)[number];
 /** Frames count from 0 here, and from 1 in what Claude writes. */
 export type Mark =
   | { does: "height"; who: Who; at: number }
+  | { does: "move"; who: Who; at: number }
   | { does: "at"; who: Who | "both"; at: number }
   | { does: "gap"; way: "up" | "across"; at: number }
   | { does: "path"; who: Who | "both"; from: number; to: number }
@@ -22,6 +24,7 @@ export type Mark =
 const WHO = "(you|them)";
 const FORMS: [RegExp, (m: string[]) => Mark][] = [
   [new RegExp(`^height ${WHO} (\\d+)$`), (m) => ({ does: "height", who: m[1] as Who, at: +m[2] - 1 })],
+  [new RegExp(`^move ${WHO} (\\d+)$`), (m) => ({ does: "move", who: m[1] as Who, at: +m[2] - 1 })],
   [/^at (you|them|both) (\d+)$/, (m) => ({ does: "at", who: m[1] as Who | "both", at: +m[2] - 1 })],
   [/^gap (up|across) (\d+)$/, (m) => ({ does: "gap", way: m[1] as "up" | "across", at: +m[2] - 1 })],
   [/^path (you|them|both) (\d+)-(\d+)$/, (m) => ({ does: "path", who: m[1] as Who | "both", from: +m[2] - 1, to: +m[3] })],
@@ -56,6 +59,8 @@ export type Drawing =
   | { is: "drop"; from: Point; to: Point; who: Who }
   | { is: "path"; who: Who; points: Point[] }
   | { is: "spot"; at: Point; label: string }
+  /** Where a hit landed. */
+  | { is: "burst"; at: Point }
   /** Over someone's head. */
   | { is: "player"; who: Who; at: Point; top: number; label: string }
   | { is: "protractor"; at: Point; who: Who; went: number; held: number | null; label: string; /** How much of the way they went is drawn, up to 1. */ done: number };
@@ -93,6 +98,24 @@ function placeOf(scene: Scene, place: Place): Point | null {
 const degrees = (x: number, y: number) => (Math.atan2(y, x) * 180) / Math.PI;
 /** Less than this on the stick is nothing. */
 const DEADZONE = 23;
+
+/** Frames around a move: a little before it, and long enough after it connects to see that it did. */
+const MOVE = { before: 12, after: 16 };
+
+const moveAt = (scene: Scene, who: Who, at: number) => {
+  const s = scene.states && stateAt(scene.states[who === "you" ? 0 : 1], at);
+  return s && { ...s, hitOn: s.connected?.[0]?.[0] };
+};
+
+/** The hitbox closest to who it hit. */
+function contactOf(scene: Scene, who: Who, at: number): Point | null {
+  const them = spriteOf(scene, who === "you" ? "them" : "you", at);
+  const boxes = spriteOf(scene, who, at)?.hitboxes ?? [];
+  if (!them || !boxes.length) return null;
+  const away = ([x, y]: number[]) => Math.hypot(x - them.x, y - them.y - MIDDLE);
+  const [x, y] = boxes.reduce((a, b) => (away(b) < away(a) ? b : a));
+  return [x, y];
+}
 
 type Launch = { who: Who; hit: number; go: number };
 /** The hit on or around that frame: who got hit, when, and when they started moving. */
@@ -143,6 +166,16 @@ export function drawingsFor(scene: Scene, mark: Mark, now = Infinity): Drawing[]
     return points.length > 1 ? [{ is: "path", who, points }] : [];
   };
   switch (mark.does) {
+    case "move": {
+      const s = moveAt(scene, mark.who, mark.at);
+      if (!s || now < s.from) return [];
+      const on = spriteOf(scene, mark.who, Math.min(now, s.to - 1));
+      const contact = s.hitOn !== undefined && now >= s.hitOn ? contactOf(scene, mark.who, s.hitOn) : null;
+      return [
+        ...(on ? [{ is: "player" as const, who: mark.who, at: [on.x, on.y] as Point, top: on.y + (scene.ruler?.height ?? 20) + 8, label: s.name }] : []),
+        ...(contact ? [{ is: "burst" as const, at: contact }] : []),
+      ];
+    }
     case "at": {
       const height = scene.ruler?.height ?? 20;
       const found = bothOr(mark.who).flatMap((who): Extract<Drawing, { is: "player" }>[] => {
@@ -210,6 +243,7 @@ export function cameraWith(camera: string, drawings: Drawing[]): string {
     if (d.is === "line") return [[x + width / 2, d.y]];
     if (d.is === "path") return d.points;
     if (d.is === "player") return [[d.at[0] - 10, d.at[1]], [d.at[0] + 10, d.top + 10]];
+    if (d.is === "burst") return [d.at];
     if (d.is === "drop") return [d.from, d.to];
     if (d.is === "ruler") return [d.from, d.to, ...(d.isAcross ? [] : [[d.to[0] + RULER_WIDTH, d.to[1]] as Point])];
     if (d.is === "protractor") return [[d.at[0] - 44, d.at[1]], [d.at[0] + 44, d.at[1] + 38]];
@@ -233,6 +267,10 @@ export const momentOf = ({ to }: Part): Part => ({ from: to - 1, to });
 export function partFor(scene: Scene, mark: Mark, now: number): Part {
   if (mark.does === "spot") return { from: now, to: now + 1 };
   if (mark.does === "path") return { from: mark.from, to: mark.to };
+  if (mark.does === "move") {
+    const s = moveAt(scene, mark.who, mark.at);
+    if (s) return { from: Math.max(0, s.from - MOVE.before), to: Math.min(scene.frames.length, Math.max(s.from + 2, s.hitOn === undefined ? s.to : s.hitOn + MOVE.after)) };
+  }
   if (mark.does === "launch") {
     const found = launchAt(scene, mark.at);
     return { from: Math.max(0, (found?.hit ?? mark.at) - LAUNCH.before), to: Math.min(scene.frames.length, (found?.go ?? mark.at) + LAUNCH.after) };

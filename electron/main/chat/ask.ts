@@ -2,7 +2,8 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { Scene } from '../preview/scene'
 import { knownNumbers, uncheckedNumbers } from './check'
-import { clipContext, fixNumbers } from './context'
+import { clipContext, fixDraft } from './context'
+import { unpointed, withMoveNames } from './pointed'
 import { systemPrompt } from './prompt'
 import { newTrail, runChatTool, toolsFor, type Reach, type Trail } from './tools'
 import type { Level, Turn } from './types'
@@ -51,7 +52,8 @@ export async function askClaude(q: Question): Promise<Answer> {
   const messages: Anthropic.MessageParam[] = [...history(q.earlier), { role: 'user', content: prompt }]
 
   let cost = 0
-  let hasRetried = false
+  /** The first try, once it's been sent back. */
+  let draft: { answer: string; unchecked: number[] } | null = null
   for (let round = 0; round < MOST_ROUNDS; round++) {
     const isLast = round === MOST_ROUNDS - 1
     const reply = await client.messages.create(
@@ -89,15 +91,18 @@ export async function askClaude(q: Question): Promise<Answer> {
       continue
     }
 
-    const answer = textOf(reply)
+    let answer = withMoveNames(textOf(reply))
     if (reply.stop_reason === 'refusal') throw new Error("Claude wouldn't answer that one.")
     if (!answer || reply.stop_reason === 'max_tokens') throw new Error("Claude didn't finish its answer. Try asking again.")
-    const unchecked = uncheckedNumbers(answer, knownNumbers(trail.shown, trail.frames), scene.frames.length)
-    if (unchecked.length && !hasRetried && !isLast) {
-      hasRetried = true
-      messages.push({ role: 'user', content: fixNumbers(unchecked) })
+    let unchecked = uncheckedNumbers(answer, knownNumbers(trail.shown, trail.frames), scene.frames.length)
+    const words = unpointed(answer, scene)
+    if ((unchecked.length || words.length) && !draft && !isLast) {
+      draft = { answer, unchecked }
+      messages.push({ role: 'user', content: fixDraft(unchecked, words) })
       continue
     }
+    // Pointing isn't worth a number from nowhere.
+    if (draft && !draft.unchecked.length && unchecked.length) ({ answer, unchecked } = draft)
     return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost, notes: trail.notes }
   }
   throw new Error("Claude didn't get to an answer. Try asking something smaller.")

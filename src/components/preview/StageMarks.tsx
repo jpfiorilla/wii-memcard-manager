@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { Scene } from "@/vite-env";
 import { PINK_TEXT } from "@/theme/tokens";
 import type { Drawing, Point, Who } from "./marks";
-import { THEM } from "./ScenePicture";
+import { HITSTUN, THEM } from "./ScenePicture";
 
 const INK = "#0b0716";
 const CHALK = "#fff";
@@ -69,7 +69,7 @@ function Ruler({ scene, drawing: { from, to, isAcross, label }, scale }: { scene
 
 const RADIUS = 24;
 
-function Protractor({ drawing: { at, who, went, held, label }, scale }: { drawing: Extract<Drawing, { is: "protractor" }>; scale: number }) {
+function Protractor({ drawing: { at, who, went, held, label, done }, scale }: { drawing: Extract<Drawing, { is: "protractor" }>; scale: number }) {
   const on = (deg: number, r: number): Point => [Math.cos((deg * Math.PI) / 180) * r, Math.sin((deg * Math.PI) / 180) * r];
   // A half circle covers anything sent up. Going down needs all of it.
   const isHalf = went >= 0 && (held === null || held >= 0);
@@ -89,11 +89,13 @@ function Protractor({ drawing: { at, who, went, held, label }, scale }: { drawin
         ))}
       </g>
       {heldOut && <path d={line([0, 0], heldOut)} {...DOTS} strokeWidth={1.1} stroke={CHALK} />}
-      <path d={line([0, 0], wentOut)} stroke={colorOf(who)} strokeWidth={1.5} strokeLinecap="round" />
+      {done > 0 && <path d={line([0, 0], on(went, (RADIUS + 13) * done))} stroke={colorOf(who)} strokeWidth={1.5} strokeLinecap="round" />}
       <circle r={1.6} fill={CHALK} />
-      <Label at={on(went, RADIUS + 17)} color={colorOf(who)} scale={scale} anchor={anchors[0]}>
-        {`${label} went`}
-      </Label>
+      {done === 1 && (
+        <Label at={on(went, RADIUS + 17)} color={colorOf(who)} scale={scale} anchor={anchors[0]}>
+          {`${label} went`}
+        </Label>
+      )}
       {held !== null && (
         <Label at={on(held, RADIUS + 11)} color={CHALK} scale={scale} anchor={anchors[1]}>
           {`${label} held`}
@@ -142,6 +144,13 @@ export function Marks({ scene, drawings, camera }: MarksProps) {
         if (d.is === "ruler") return <Ruler key={i} scene={scene} drawing={d} scale={scale} />;
         if (d.is === "path") return <path key={i} d={`M${d.points.map((p) => p.map((n) => n.toFixed(2)).join(" ")).join("L")}`} {...DOTS} strokeWidth={1.1} stroke={colorOf(d.who)} />;
         if (d.is === "protractor") return <Protractor key={i} drawing={d} scale={scale} />;
+        if (d.is === "burst") {
+          const spokes = Array.from({ length: 8 }, (_, k) => {
+            const on = (r: number) => `${d.at[0] + Math.cos((k * Math.PI) / 4) * r} ${d.at[1] + Math.sin((k * Math.PI) / 4) * r}`;
+            return `M${on(4.5)}L${on(k % 2 ? 7.5 : 10)}`;
+          });
+          return <path key={i} data-testid="burst" d={spokes.join("")} stroke={HITSTUN} strokeWidth={1.5} strokeLinecap="round" />;
+        }
         if (d.is === "player") {
           const [px, py] = d.at;
           const color = colorOf(d.who);
@@ -161,7 +170,9 @@ export function Marks({ scene, drawings, camera }: MarksProps) {
         return (
           <g key={i} fill="none" stroke={CHALK} strokeLinecap="round" strokeLinejoin="round">
             <ellipse cx={sx} cy={sy} rx={9} ry={2.4} fill={CHALK} fillOpacity={0.25} strokeWidth={0.7} />
-            <path d={`M${sx} ${sy - 14}v8m-3.2 -3.2l3.2 3.2l3.2 -3.2`} strokeWidth={1.4} />
+            <path d={`M${sx} ${sy - 14}v8m-3.2 -3.2l3.2 3.2l3.2 -3.2`} strokeWidth={1.4}>
+              {!window.matchMedia("(prefers-reduced-motion: reduce)").matches && <animateTransform attributeName="transform" type="translate" values="0 -2;0 0;0 -2" keyTimes="0;0.4;1" dur="1s" repeatCount="indefinite" />}
+            </path>
             <g stroke="none">
               <Label at={[sx, sy - 18.5]} color={CHALK} scale={scale}>
                 {d.label}

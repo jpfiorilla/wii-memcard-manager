@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Scene } from '../electron/main/preview/scene'
 import { topOf } from '../electron/main/preview/ruler'
-import { cameraWith, canDraw, drawingsFor, inBodies, markFrom, type Drawing, type Mark } from '../src/components/preview/marks'
+import { cameraWith, canDraw, drawingsFor, inBodies, markFrom, partFor, type Drawing, type Mark } from '../src/components/preview/marks'
 import { exchange } from './clip'
 
 let scene: Scene
@@ -32,7 +32,7 @@ describe('what words can point at', () => {
   })
 
   it('is drawn where they were', () => {
-    expect(draw('height them 60')).toEqual([{ is: 'line', y: at(false, 60).y, who: 'them', label: 'Them' }])
+    expect(draw('height them 60').filter((d) => d.is === 'line')).toEqual([{ is: 'line', y: at(false, 60).y, who: 'them', label: 'Them' }])
     const [path] = draw('path you 40-60') as Extract<Drawing, { is: 'path' }>[]
     expect(path.points).toHaveLength(21)
     expect(path.points[0][0]).toBe(at(true, 40).x)
@@ -61,7 +61,48 @@ describe('what words can point at', () => {
   it('has an angle for every hit that sent someone', () => {
     const hits = scene.states!.flatMap((side) => side.filter((s) => s.kind === 'hitstun' && s.from > 0 && s.counts[0] === 0))
     expect(hits.length).toBeGreaterThan(0)
-    for (const s of hits) expect(draw(`launch ${s.from + 1}`)[0]?.is).toBe('protractor')
+    // One of them lands straight out of hitlag, so it never went anywhere.
+    const went = hits.filter((s) => s.counts.some((n) => n > 0))
+    expect(went.length).toBe(hits.length - 1)
+    for (const s of hits) expect(draw(`launch ${s.from + 1}`)[0]?.is).toBe(went.includes(s) ? 'protractor' : undefined)
+  })
+})
+
+describe('while it plays', () => {
+  const during = (text: string, frame: number) => drawingsFor(scene, markFrom(text)!, frame - 1)
+  const plays = (text: string) => partFor(scene, markFrom(text)!, 11)
+
+  it('starts before the moment and ends on it', () => {
+    expect(plays('gap up 100')).toEqual({ from: 59, to: 100 })
+    expect(plays('gap up 5')).toEqual({ from: 0, to: 5 })
+    expect(plays('path you 40-60')).toEqual({ from: 39, to: 60 })
+    expect(plays('spot top platform')).toEqual({ from: 11, to: 12 })
+  })
+
+  it('moves with them up to the moment, then stays', () => {
+    const up = (n: number) => during('gap up 100', n).find((d) => d.is === 'ruler')!
+    for (const n of [70, 90, 100]) expect(up(n).to[1] - up(n).from[1]).toBeCloseTo(Math.abs(at(true, n).y - at(false, n).y))
+    expect(during('gap up 100', 120)).toEqual(during('gap up 100', 100))
+    // The ruler itself doesn't slide around.
+    expect(new Set([70, 90, 100].map((n) => up(n).from[0])).size).toBe(1)
+  })
+
+  it('draws a path behind them, never ahead', () => {
+    const path = (n: number) => (during('path you 40-60', n)[0] as Extract<Drawing, { is: 'path' }> | undefined)?.points ?? []
+    expect([39, 40, 45, 60, 80].map((n) => path(n).length)).toEqual([0, 0, 6, 21, 21])
+    expect(path(45).at(-1)![0]).toBe(at(true, 45).x)
+  })
+
+  it('brings out the protractor on the hit, and then the line', () => {
+    const hit = scene.states!.flatMap((side) => side.filter((s) => s.kind === 'hitstun' && s.from > 0 && s.counts[0] === 0))[0]
+    const text = `launch ${hit.from + 1}`
+    const { from, to } = plays(text)
+    expect(from).toBeLessThan(hit.from)
+    expect(during(text, hit.from)).toEqual([])
+    const done = Array.from({ length: to - hit.from }, (_, i) => (during(text, hit.from + 1 + i)[0] as Extract<Drawing, { is: 'protractor' }>).done)
+    expect(done[0]).toBe(0)
+    expect(done.at(-1)).toBe(1)
+    expect(done).toEqual([...done].sort((a, b) => a - b))
   })
 })
 

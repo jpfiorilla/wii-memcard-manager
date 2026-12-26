@@ -1,8 +1,14 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { currentActivity, during, onActivityChanged } from './activity'
 
-/** Not work: waiting for you to pick a file, or handing over something already known. */
-const NOT_WORK = /^(usage:|activity:|open-win$|check-update$|memcard:pick|preview:beginExport$|preview:endExport$|preview:showExport$|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
+/**
+ * Not work: waiting for you to pick a file, or handing over something already known. Restarting to update isn't either, or
+ * it would wait for itself. Answering a question says so itself.
+ */
+const NOT_WORK = /^(usage:|activity:|updates:|chat:|assistant:|open-win$|check-update$|memcard:pick|preview:beginExport$|preview:endExport$|preview:showExport$|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
+
+/** Only looks, so there's nothing to lose if the app closes. */
+const READING = /^(memcard:getPlaylistView|preview:get|savestates:(tree|scan|getSetup|knownTags|tagFolders|learnTags))$/
 
 const WORDS: Record<string, string> = {
   'memcard:getPlaylistView': 'Reading your scenarios folder',
@@ -25,7 +31,7 @@ export function registerActivityIpc() {
       channel,
       NOT_WORK.test(channel)
         ? listener
-        : (event, ...args) => during(WORDS[channel] ?? 'Saving your changes', () => listener(event, ...args)),
+        : (event, ...args) => during(WORDS[channel] ?? 'Saving your changes', () => listener(event, ...args), READING.test(channel)),
     )) as typeof ipcMain.handle
 
   ipcMain.handle('activity:get', () => currentActivity())

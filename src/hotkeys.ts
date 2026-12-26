@@ -20,6 +20,7 @@ type Hotkey = {
 export const HOTKEYS = {
   settings: { keys: [","], cap: isMac ? "⌘ ," : "Ctrl ,", withCommand: true },
   exportVideo: { keys: ["e"], cap: isMac ? "⌘ E" : "Ctrl E", withCommand: true },
+  chat: { keys: ["l"], cap: isMac ? "⌘ L" : "Ctrl L", withCommand: true },
   playPause: { keys: [" ", "k"], cap: ["Space", "K"] },
   frameBack: { keys: [","], cap: "," },
   frameForward: { keys: ["."], cap: "." },
@@ -27,11 +28,13 @@ export const HOTKEYS = {
   secondForward: { keys: ["ArrowRight"], cap: "→" },
   hitboxes: { keys: ["h"], cap: "H" },
   inputs: { keys: ["i"], cap: "I" },
+  wholeClip: { keys: ["Escape"], cap: "Esc" },
   frameData: { keys: ["f"], cap: "F" },
   frameDataMode: { keys: ["f"], cap: "Shift F", withShift: true },
   previous: { keys: ["ArrowUp"], cap: "↑" },
   next: { keys: ["ArrowDown"], cap: "↓" },
   // Clicks, so nothing to bind: only for showing.
+  selectPart: { keys: [], cap: "Shift drag" },
   selectRange: { keys: [], cap: "Shift click" },
   selectMore: { keys: [], cap: isMac ? "⌘ click" : "Ctrl click" },
   delete: { keys: ["Backspace", "Delete"], cap: isMac ? "⌫" : "Del" },

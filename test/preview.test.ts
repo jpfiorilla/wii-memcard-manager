@@ -185,11 +185,11 @@ describe('double jump rings', () => {
   }
 
   it('starts where the jump did, stays there, and is soon gone', async () => {
-    const rings = await ringsOf([[25, 5], ...Array.from({ length: 12 }, (_, i): [number, number] => [DOUBLE_JUMP, i])])
+    const rings = await ringsOf([[25, 5], ...Array.from({ length: 24 }, (_, i): [number, number] => [DOUBLE_JUMP, i])])
     expect(rings[0]).toEqual([])
     expect(rings[1]).toEqual([{ x: 1, y: 21, age: 0 }])
-    expect(rings[7]).toEqual([{ x: 1, y: 21, age: 6 }])
-    expect(rings[8]).toEqual([])
+    expect(rings[18]).toEqual([{ x: 1, y: 21, age: 17 }])
+    expect(rings[19]).toEqual([])
   })
 
   it("isn't there when the scenario starts partway through a jump", async () => {

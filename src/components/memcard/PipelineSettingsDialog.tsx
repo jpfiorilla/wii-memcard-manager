@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Switch, Typography } from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Switch } from "@mui/material";
 import { NumberField } from "@/components/controls/NumberField";
 import { SettingRow } from "@/components/controls/SettingRow";
 import type { PipelineSettingsState } from "@/types/memcard";
 import { EXPORTS_WHAT_YOU_SEE, useSavedToggle } from "@/components/preview/useSavedToggle";
 import { MainPicker } from "./MainPicker";
+import { VersionRow } from "./VersionRow";
 import { WiiSyncSection } from "./WiiSyncSection";
+import { AiAppSettings } from "./AiAppSettings";
 import { AutoImprooverSettings } from "./AutoImprooverSettings";
 
 type PipelineSettingsDialogProps = {
@@ -60,11 +62,12 @@ export function PipelineSettingsDialog({
           <Divider sx={{ my: "4px" }} />
           <AutoImprooverSettings />
           <Divider sx={{ my: "4px" }} />
+          <AiAppSettings />
           <WiiSyncSection />
         </Box>
       </DialogContent>
       <DialogActions>
-        <Typography sx={{ mr: "auto", color: "text.secondary", fontSize: 12, fontVariantNumeric: "tabular-nums", userSelect: "text" }}>{__APP_VERSION__}</Typography>
+        <VersionRow />
         <Button onClick={onClose} variant="contained">
           Done
         </Button>

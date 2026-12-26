@@ -225,6 +225,7 @@ export type SceneSprite = {
   x: number
   y: number
   follower?: boolean
+  invul?: true
   shield?: [number, number, number]
   hitboxes?: [x: number, y: number, radius: number][]
 }
@@ -250,6 +251,7 @@ export type FrameState = {
   invul?: [from: number, to: number][]
   charging?: [from: number, to: number][]
   connected?: [from: number, to: number][]
+  lCanceled?: boolean
 }
 export type Scene = {
   stage: number
@@ -278,13 +280,78 @@ export type PreviewApi = {
   showExport: () => Promise<void>
 }
 
+/** What Claude can look at. Each one includes the ones before it (main process: electron/main/chat). */
+export type ChatLevel = "clip" | "notes" | "all"
+export type ChatTurn = {
+  id: string
+  question: string
+  /** Frames are in brackets: [113], or [90-109] for a part. */
+  answer: string
+  looked: string[]
+  unchecked: number[]
+  /** US dollars. */
+  cost: number
+  isOnPlan?: boolean
+  notes: { id: string; text: string }[]
+  wrong?: string
+}
+export type ChatNote = { id: string; text: string; date: string; clips: string[] }
+/** Whether Claude Code is here and signed in, for answers on your plan. */
+export type PlanStatus = "missing" | "signedOut" | "ready"
+export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; plan: PlanStatus | null; level: ChatLevel; settings: ChatSettings }
+export type ChatSettings = { level: ChatLevel; answers: "plan" | "key" | "app"; canUsePlan: boolean; hasApp: boolean; appCanChange: boolean; appCanUseNotes: boolean }
+type Outcome = { ok: true } | { ok: false; error: string }
+export type ChatApi = {
+  get: (gciPath: string) => Promise<ChatState>
+  /** `frame` is the one in the player, from 1. The error is empty when it was stopped. */
+  ask: (gciPath: string, question: string, frame: number) => Promise<{ ok: true; turns: ChatTurn[] } | { ok: false; error: string }>
+  stop: () => Promise<void>
+  onLooked: (callback: (what: string) => void) => () => void
+  /** Opens the question in the Claude app, for you to send. */
+  askInApp: (gciPath: string, question: string, frame: number) => Promise<Outcome>
+  /** An AI app connected for the first time. */
+  onConnected: (callback: () => void) => () => void
+  /** An AI app wants a moment in the player. `from` counts from 0, and `to` is the frame after the last. */
+  onShow: (callback: (where: { path: string; from: number; to: number }) => void) => () => void
+  setKey: (key: string) => Promise<Outcome>
+  removeKey: () => Promise<void>
+  openKeysPage: () => Promise<void>
+  settings: () => Promise<ChatSettings>
+  setSettings: (change: Partial<ChatSettings>) => Promise<ChatSettings>
+  /** Null takes it back. */
+  markWrong: (gciPath: string, turnId: string, why: string | null) => Promise<ChatTurn[]>
+  clear: (gciPath: string) => Promise<void>
+  notes: () => Promise<ChatNote[]>
+  editNote: (id: string, text: string) => Promise<ChatNote[]>
+  deleteNotes: (ids: string[]) => Promise<ChatNote[]>
+}
+
+/** A new version of the app (main process: electron/main/updates). */
+export type UpdateState = {
+  status: "latest" | "checking" | "downloading" | "ready" | "failed"
+  version?: string
+  notes?: string
+  error?: string
+  progress?: number
+}
+export type UpdatesApi = {
+  get: () => Promise<UpdateState & { canUpdate: boolean }>
+  check: () => Promise<void>
+  /** Quits and opens the new version, unless something would be cut off. */
+  install: () => Promise<Outcome>
+  onChanged: (callback: (state: UpdateState) => void) => () => void
+}
+
 declare global {
   /** From package.json, filled in by vite.config.ts. */
   const __APP_VERSION__: string
   interface Window {
     savestates: SavestatesApi
     preview: PreviewApi
+    chat: ChatApi
+    updates: UpdatesApi
     activity: ActivityApi
+    assistant: { connectClaude: () => Promise<boolean>; copyConfig: () => Promise<void> }
     ipcRenderer: import('electron').IpcRenderer
     memcard: MemcardApi
     clipper: ClipperApi

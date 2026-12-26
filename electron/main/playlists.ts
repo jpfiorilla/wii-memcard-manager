@@ -21,6 +21,9 @@ export type CustomPlaylist = {
   usedAt?: number
 }
 
+/** `percent`, and where they stand in game units. */
+export type StartPose = { character: string | null; percent: number; x: number; y: number }
+
 export type Recording = {
   /** The save's own id, which stays the same when it's renamed or filed away. */
   id: string
@@ -30,6 +33,11 @@ export type Recording = {
   mtimeMs: number
   /** Opponent character id (CKIND), or null when the recording's header can't be read. */
   opponent: number | null
+  /** Melee's external stage id. */
+  stage?: number | null
+  /** The day in the save, YYYY-MM-DD. */
+  date?: string | null
+  start?: { you: StartPose; them: StartPose } | null
   /** The color the opponent is in, as the game numbers them (0 = default). */
   opponentCostume?: number
 }

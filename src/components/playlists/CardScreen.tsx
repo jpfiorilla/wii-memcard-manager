@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Box } from "@mui/material";
+import { ChatPanel } from "@/components/chat/ChatPanel";
+import { useChat } from "@/components/chat/useChat";
+import type { Part } from "@/components/preview/part";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
 import { OpponentDialog } from "./OpponentDialog";
@@ -8,6 +11,8 @@ import { useHoldToRepeat } from "@/components/preview/useHoldToRepeat";
 import { useExportVideo } from "@/hooks/useExportVideo";
 import { useHotkeys } from "@/hotkeys";
 import type { CardRecording } from "@/vite-env";
+import { SidePanel, type SideTab } from "./SidePanel";
+import { useCardView } from "./useCardView";
 import { NOTHING, clicked, onCard, only } from "./selection";
 import type { PlaylistView } from "./types";
 
@@ -30,6 +35,13 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [asking, setAsking] = useState<CardRecording[] | null>(null);
+  const [tab, setTab] = useState<SideTab>("scenarios");
+  const [cardView, setCardView] = useCardView();
+  /** Where an answer sent the player, until they go somewhere else. */
+  const [sent, setSent] = useState<{ path: string; part: Part } | null>(null);
+  const frameRef = useRef(0);
+  /** Picked on the timeline of the one in the player. */
+  const [part, setPart] = useState<Part | null>(null);
   const exportVideo = useExportVideo();
   const card = view.card;
   const paths = card.map((r) => r.path);
@@ -39,6 +51,25 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const chosen = card.filter((r) => r === selected || selection.others.includes(r.path));
   // The list can change under the pointer: a new playlist, or one deleted on the Wii.
   const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
+
+  const chat = useChat(selected, tab === "chat");
+  const goTo = sent && sent.path === selected?.path ? sent.part : null;
+  const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
+  const leave = useCallback(() => setSent(null), []);
+  // The Claude app wants to show something.
+  useEffect(
+    () =>
+      window.chat.onShow(({ path, from, to }) => {
+        setPicked(only(path));
+        setHovered(null);
+        setSent({ path, part: { from, to } });
+      }),
+    [],
+  );
+  const openTab = (next: SideTab) => {
+    setTab(next);
+    setHovered(null);
+  };
 
   const select = (path: string | null) => {
     setPicked(only(path));
@@ -77,14 +108,15 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     previous: { down: () => startMoving(-1), up: stopMoving },
     next: { down: () => startMoving(1), up: stopMoving },
     delete: { down: () => remove(chosen) },
-    exportVideo: { down: () => selected && void exportVideo(selected) },
+    chat: { down: () => openTab(tab === "chat" ? "scenarios" : "chat") },
+    exportVideo: { down: () => selected && void exportVideo(selected, part) },
   });
 
   return (
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        isPaused={hoveredPath !== null}
+        link={{ goTo, onLeave: leave, frameRef, onPart: setPart }}
         undoName={undoName}
         onRename={(name) => void rename(name)}
         deletes={chosen.length}
@@ -92,19 +124,26 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onMenu={openMenu}
         onUndo={() => void undo()}
       />
-      <CardList
-        view={view}
-        selected={selected}
-        chosen={chosen}
-        hoveredPath={hoveredPath}
-        onHover={setHovered}
-        onSelect={(path, keys) => {
-          setPicked(clicked(selection, path, keys, paths));
-          setHovered(null);
-        }}
-        menuPaths={menu?.recordings.map((r) => r.path) ?? []}
-        onMenu={openMenu}
-      />
+      <SidePanel tab={tab} onTab={openTab} view={view} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
+        {tab === "scenarios" ? (
+          <CardList
+            view={view}
+            cardView={cardView}
+            selected={selected}
+            chosen={chosen}
+            hoveredPath={hoveredPath}
+            onHover={setHovered}
+            onSelect={(path, keys) => {
+              setPicked(clicked(selection, path, keys, paths));
+              setHovered(null);
+            }}
+            menuPaths={menu?.recordings.map((r) => r.path) ?? []}
+            onMenu={openMenu}
+          />
+        ) : (
+          selected && <ChatPanel key={selected.id} recording={selected} chat={chat} frameRef={frameRef} goTo={goTo} onGoTo={(part) => setSent({ path: selected.path, part })} />
+        )}
+      </SidePanel>
       <RecordingMenu
         target={menu}
         playlists={view.playlists}
@@ -113,7 +152,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onSetInPlaylist={onSetInPlaylist}
         onNewPlaylist={onNewPlaylist}
         onWho={setAsking}
-        onExport={(recording) => void exportVideo(recording)}
+        partOf={partOf}
+        onExport={(recording) => void exportVideo(recording, partOf(recording))}
       />
       {asking && <OpponentDialog recordings={asking} onClose={() => setAsking(null)} onSave={(tag) => onSetOpponentTag(asking, tag)} />}
     </Box>

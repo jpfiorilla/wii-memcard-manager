@@ -5,6 +5,8 @@ A **scenario** is a few seconds from a real game that you can play again on the 
 recording and keeps it in a `.gci` file; the app says "scenario" everywhere. Put them in a folder, and the
 next time the Wii starts **TM Sync**, it pulls the updated card over Wi-Fi and boots TM:CE.
 
+![Marth hits Peach with fAir in the player, with hitboxes and frame data showing, beside a grid of scenarios](docs/screenshot.png)
+
 Two programs, released together with one version number:
 
 - **Wii Memcard Manager** (Mac menu bar app) watches your `.gci` folder, builds `GTME.raw` (the game's
@@ -47,6 +49,17 @@ nametag, port or character from clip settings, then by who pressed D-pad down.
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
 
+**Chat:** Open the Chat tab beside the scenarios (Command L) and ask Claude about the clip in the player: why something
+got shielded, whether a combo was true, how late you were. Connect the Claude app once, and questions open there and use
+your Claude plan. Claude can look at the clip frame by frame and take the player to the moment it means. Or give it an
+[API key](https://platform.claude.com/keys/api-keys) to get answers in the tab itself, which Anthropic charges for by the
+question. The menu under the box says which, and what Claude can look at. Nothing is sent until you ask something.
+
+**Use with AI apps:** Settings > Connect Claude adds the app to the Claude desktop app, and Other apps copies the same
+connection for any AI app that supports [MCP](https://modelcontextprotocol.io). It works on this computer only, while
+Wii Memcard Manager is open. AI apps can look at your scenarios. Reading your notes and making changes are separate
+settings, both off to start with. What you ask, and what it reads to answer, goes to the AI app you connected.
+
 Real-world scenarios the app is designed around are in [`docs/user-stories.md`](docs/user-stories.md).
 
 ## Set up
@@ -75,7 +88,7 @@ npm run build
 TM Sync's source and docs are in [`tm-sync/`](tm-sync/README.md).
 
 To release, bump the version in `package.json`, `tm-sync/source/version.h` and `tm-sync/meta.xml`,
-then push a `v<version>` tag. CI builds both and attaches them to the release.
+and merge to `main`. CI builds both, tags it and publishes the release, and installed copies update themselves.
 
 ## License
 

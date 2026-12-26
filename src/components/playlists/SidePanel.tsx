@@ -1,0 +1,175 @@
+import { useState, type ReactNode } from "react";
+import { Box, ButtonBase } from "@mui/material";
+import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
+import GridViewIcon from "@mui/icons-material/GridView";
+import { Tip } from "@/components/controls/Tip";
+import type { ComponentProps } from "react";
+import { FIELD, FOCUS_BLUE, HOVER, LINE, QUIET, RAISED_ON, SIZE, TEXT, VOID } from "@/theme/tokens";
+import type { CardView } from "./useCardView";
+import type { PlaylistView } from "./types";
+
+export type SideTab = "scenarios" | "chat";
+
+const TAB = { height: 36, scenarios: 142, chat: 88 };
+/** How far the back tab sits lower than the open one. */
+const BEHIND = 4;
+
+/** A manila folder's tab: square against the panel's edge when it's the first, slanted everywhere else, and open at the bottom. */
+function tabShape(width: number, isFirst: boolean): string {
+  const h = TAB.height;
+  const left = isFirst ? `M.75 ${h}V10Q.75 .75 10 .75` : `M0 ${h}Q5 ${h} 7.5 ${h - 7}L14.5 8Q17 .75 24 .75`;
+  return `${left}H${width - 24}Q${width - 17} .75 ${width - 14.5} 8L${width - 7.5} ${h - 7}Q${width - 5} ${h} ${width} ${h}`;
+}
+
+type FolderTabProps = { id: SideTab; isOpen: boolean; isFirst?: boolean; tip: ComponentProps<typeof Tip>["lines"]; note?: string; onOpen: () => void; children: ReactNode };
+
+function FolderTab({ id, isOpen, isFirst = false, tip, note, onOpen, children }: FolderTabProps) {
+  const width = TAB[id];
+  const d = tabShape(width, isFirst);
+  return (
+    <Tip placement="top" lines={tip} note={note}>
+      <ButtonBase
+        disableRipple
+        role="tab"
+        id={`tab-${id}`}
+        aria-selected={isOpen}
+        aria-controls="side-panel"
+        data-track={`Open ${id} tab`}
+        onClick={onOpen}
+        sx={{
+          flex: "none",
+          position: "relative",
+          width,
+          height: TAB.height,
+          // The slants overlap, like folders in a drawer.
+          ml: isFirst ? 0 : "-16px",
+          zIndex: isOpen ? 2 : 1,
+          color: isOpen ? TEXT : QUIET,
+          fontSize: SIZE.body,
+          fontWeight: 600,
+          "&:hover svg": { filter: "brightness(1.25)" },
+          "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-4px" },
+        }}
+      >
+        <Box component="span" sx={{ position: "absolute", inset: 0, transition: "transform 120ms", transform: `translateY(${isOpen ? 0 : BEHIND}px)` }}>
+          <svg width={width} height={TAB.height} aria-hidden style={{ position: "absolute", inset: 0 }}>
+            <path d={`${d}Z`} fill={isOpen ? RAISED_ON : VOID} />
+            <path d={d} fill="none" stroke={isOpen ? RAISED_ON : LINE} strokeWidth={1.5} />
+          </svg>
+          <Box component="span" sx={{ position: "absolute", inset: 0, pr: isFirst ? "10px" : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap" }}>
+            {children}
+          </Box>
+        </Box>
+      </ButtonBase>
+    </Tip>
+  );
+}
+
+const WIDTH: Record<CardView, string> = { list: "292px", grid: "clamp(420px, 38vw, 640px)" };
+/** What the panel's own borders and padding take of it. */
+const AROUND = "25px";
+
+type SidePanelProps = {
+  tab: SideTab;
+  onTab: (tab: SideTab) => void;
+  view: PlaylistView;
+  cardView: CardView;
+  onCardView: (view: CardView) => void;
+  selectedCount: number;
+  children: ReactNode;
+};
+
+/** What's beside the player: two folders, one open at a time. */
+export function SidePanel({ tab, onTab, view, cardView, onCardView, selectedCount, children }: SidePanelProps) {
+  const isList = tab === "scenarios";
+  // Only while List and Grid trade places, so it keeps up when the window itself is resized.
+  const [isGliding, setIsGliding] = useState(false);
+  const pickView = (next: CardView) => {
+    if (next !== cardView) setIsGliding(true);
+    onCardView(next);
+  };
+  const about = [view.shuffles ? "A new mix after every Wii sync." : "", view.gameSaves > 0 ? "The TM:CE save is always on the card too." : ""].filter(Boolean).join(" ");
+  const views = [
+    { value: "list" as const, label: "List", icon: <FormatListBulletedIcon sx={{ fontSize: 18 }} /> },
+    { value: "grid" as const, label: "Grid", icon: <GridViewIcon sx={{ fontSize: 16 }} /> },
+  ];
+  return (
+    <Box
+      component="aside"
+      aria-label="Scenarios and chat"
+      data-track-area="Side panel"
+      data-track-view={isList ? `Scenarios on the card: ${cardView}` : "Chat"}
+      onTransitionEnd={(e) => e.target === e.currentTarget && setIsGliding(false)}
+      sx={{ flex: "none", width: WIDTH[cardView], ...(isGliding && { transition: "width 220ms cubic-bezier(0.2, 0, 0, 1)" }), "@media (prefers-reduced-motion: reduce)": { transition: "none" }, minHeight: 0, display: "flex", flexDirection: "column" }}
+    >
+      <Box sx={{ flex: "none", height: TAB.height, display: "flex", alignItems: "flex-end" }}>
+        <Box role="tablist" aria-label="Side panel" sx={{ display: "flex", mr: "auto" }}>
+          <FolderTab
+            id="scenarios"
+            isFirst
+            isOpen={isList}
+            onOpen={() => onTab("scenarios")}
+            note={about || undefined}
+            tip={
+              isList
+                ? [
+                    { label: "Previous or next", hotkeys: ["previous", "next"] },
+                    { label: "Select up to here", hotkeys: ["selectRange"] },
+                    { label: "Select one more", hotkeys: ["selectMore"] },
+                  ]
+                : [{ label: "Scenarios on the card", hotkeys: ["chat"] }]
+            }
+          >
+            {selectedCount > 1 ? `${selectedCount} selected` : "Scenarios"}
+            <Box component="span" sx={{ fontSize: SIZE.small, fontWeight: 400, color: QUIET, fontVariantNumeric: "tabular-nums" }}>
+              {view.card.length}/{view.cap}
+            </Box>
+          </FolderTab>
+          <FolderTab id="chat" isOpen={!isList} onOpen={() => onTab("chat")} tip={[{ label: "Ask Claude about this one", hotkeys: ["chat"] }]}>
+            Chat
+          </FolderTab>
+        </Box>
+        {isList && (
+          <Box role="group" aria-label="Show as" sx={{ flex: "none", display: "flex", gap: "2px", pb: "6px" }}>
+            {views.map(({ value, label, icon }) => (
+              <Tip key={value} placement="top" lines={[{ label }]}>
+                <ButtonBase
+                  aria-label={label}
+                  aria-pressed={cardView === value}
+                  data-track={`Show as ${value}`}
+                  onClick={() => pickView(value)}
+                  sx={{ width: 28, height: 28, borderRadius: "6px", color: cardView === value ? TEXT : QUIET, bgcolor: cardView === value ? RAISED_ON : "transparent", "&:hover": { bgcolor: cardView === value ? RAISED_ON : HOVER } }}
+                >
+                  {icon}
+                </ButtonBase>
+              </Tip>
+            ))}
+          </Box>
+        )}
+      </Box>
+      <Box
+        id="side-panel"
+        role="tabpanel"
+        aria-labelledby={`tab-${tab}`}
+        sx={{
+          position: "relative",
+          zIndex: 3,
+          flex: 1,
+          minHeight: 0,
+          mt: "-1px",
+          p: isList ? "6px 11px 4px" : "14px 11px 11px",
+          display: "flex",
+          flexDirection: "column",
+          border: `1.5px solid ${RAISED_ON}`,
+          borderTopWidth: 5,
+          borderRadius: "0 10px 10px 10px",
+          bgcolor: FIELD,
+          ...(isGliding && { overflow: "hidden" }),
+        }}
+      >
+        {/* Already as wide as it's going to be, so the edge uncovers it instead of squeezing it. */}
+        <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", ...(isGliding && { width: `calc(${WIDTH[cardView]} - ${AROUND})` }) }}>{children}</Box>
+      </Box>
+    </Box>
+  );
+}

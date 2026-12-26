@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CardRecording } from "@/vite-env";
 
-/** The clips you made with D-pad right, newest first. They stand in for scenarios wherever one can be shown. */
+/** The clips you made with D-pad right, then the punishes you missed, newest first. They stand in for scenarios wherever one can be shown. */
 export function useClips() {
   const [clips, setClips] = useState<CardRecording[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);

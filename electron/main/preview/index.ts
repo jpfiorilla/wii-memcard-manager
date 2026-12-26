@@ -29,7 +29,7 @@ const motionFile = (gci: Uint8Array) =>
   path.join(motionDir(), `${crypto.createHash('sha1').update(gci).digest('hex')}.json`)
 
 let art: ArtStore | null = null
-const artStore = () => (art ??= new ArtStore(path.join(app.getPath('userData'), 'preview-art')))
+export const artStore = () => (art ??= new ArtStore(path.join(app.getPath('userData'), 'preview-art')))
 
 async function saveMotion(file: string, motion: Motion) {
   await fs.mkdir(path.dirname(file), { recursive: true })

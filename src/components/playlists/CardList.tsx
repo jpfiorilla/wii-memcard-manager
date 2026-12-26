@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import CheckIcon from "@mui/icons-material/CheckRounded";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
+import { signed } from "@/components/preview/plusMinus";
 import { StillPreview } from "@/components/preview/StillPreview";
-import type { CardRecording } from "@/vite-env";
-import { FOCUS_BLUE, RADIUS, PINK, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
+import type { CardRecording, MissedPunish } from "@/vite-env";
+import { FOCUS_BLUE, RADIUS, PINK, PINK_TEXT, QUIET, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
 import type { ClickKeys } from "./selection";
 import type { CardView } from "./useCardView";
 
@@ -17,6 +18,16 @@ const nameSx = { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellips
 const Check = ({ size }: { size: number }) => (
   <Box component="span" sx={{ flex: "none", width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: PINK, color: VOID }}>
     <CheckIcon sx={{ fontSize: size - 4, stroke: "currentColor", strokeWidth: 1.5 }} />
+  </Box>
+);
+
+/** How plus you were, and what would have hit. */
+const WhatFor = ({ punish: { plus, move } }: { punish: MissedPunish }) => (
+  <Box component="span" sx={{ flex: "none", fontSize: SIZE.small, fontWeight: 400, color: QUIET, whiteSpace: "nowrap" }}>
+    <Box component="span" sx={{ color: PINK_TEXT, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+      {signed(plus)}
+    </Box>{" "}
+    {move}
   </Box>
 );
 
@@ -93,12 +104,12 @@ export function CardList({ card, cardView, selected, chosen, hoveredPath, onHove
         gap: isGrid ? "4px" : 0,
       }}
     >
-      {card.map((r) => {
+      {card.map((r, i) => {
+        const missed = r.punish && !card[i - 1]?.punish ? card.length - i : 0;
         const isSelected = r.path === selected?.path;
         const isChosen = chosen.includes(r);
-        return isGrid ? (
+        const item = isGrid ? (
           <ButtonBase
-            key={r.path}
             {...rowProps(r)}
             sx={{
               p: "5px",
@@ -128,10 +139,14 @@ export function CardList({ card, cardView, selected, chosen, hoveredPath, onHove
                 {r.name}
               </Box>
             </Box>
+            {r.punish && (
+              <Box sx={{ width: "100%", mt: "-5px", textAlign: "left" }}>
+                <WhatFor punish={r.punish} />
+              </Box>
+            )}
           </ButtonBase>
         ) : (
           <ButtonBase
-            key={r.path}
             {...rowProps(r)}
             sx={{
               // Rows give up height before the list has to scroll, so a full card fits the window.
@@ -155,8 +170,22 @@ export function CardList({ card, cardView, selected, chosen, hoveredPath, onHove
             <Box component="span" sx={nameSx}>
               {r.name}
             </Box>
+            {r.punish && <WhatFor punish={r.punish} />}
             {hasMany && isChosen && <Check size={16} />}
           </ButtonBase>
+        );
+        return (
+          <Fragment key={r.path}>
+            {missed > 0 && (
+              <Box component="h2" sx={{ gridColumn: "1 / -1", flex: "none", m: 0, px: "5px", pt: i ? "14px" : "4px", pb: "4px", fontSize: SIZE.body, lineHeight: "20px", fontWeight: 600, color: QUIET }}>
+                Missed punishes{" "}
+                <Box component="span" sx={{ fontWeight: 400, fontVariantNumeric: "tabular-nums" }}>
+                  {missed}
+                </Box>
+              </Box>
+            )}
+            {item}
+          </Fragment>
         );
       })}
     </Box>

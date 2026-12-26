@@ -15,6 +15,7 @@ import { useHotkeys } from "@/hotkeys";
 import { keepState, lastState, type LastState, type Sent } from "@/lastState";
 import type { CardRecording } from "@/vite-env";
 import { useClips } from "@/hooks/useClips";
+import { useToCard } from "@/hooks/useToCard";
 import { NoClips } from "./NoClips";
 import { SidePanel, type SideTab, type Source } from "./SidePanel";
 import { useCardView } from "./useCardView";
@@ -56,6 +57,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const [part, setPart] = useState(lastState?.player?.part ?? null);
   const exportVideo = useExportVideo();
   const mine = useClips();
+  const toCard = useToCard();
   // Without any clips the scenario stays in the player.
   const isClips = source === "clips" && (!mine.isLoaded || mine.clips.length > 0 || mine.undoName !== null);
   const card = isClips ? mine.clips : view.card;
@@ -176,6 +178,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onRename={(name) => void rename(name)}
         deletes={chosen.length}
         onDelete={() => remove(chosen)}
+        onToCard={chosen.length && chosen.every((r) => r.punish) ? () => void toCard(chosen) : null}
         onMenu={openMenu}
         onUndo={() => void undo()}
       />
@@ -210,6 +213,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onSetInPlaylist={onSetInPlaylist}
         onNewPlaylist={onNewPlaylist}
         onWho={setAsking}
+        onToCard={(recordings) => void toCard(recordings)}
         partOf={partOf}
         onExport={(recording) => void exportVideo(recording, partOf(recording))}
       />

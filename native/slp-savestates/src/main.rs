@@ -5,8 +5,10 @@
 //!
 //! Usage: slp-savestates --slp <replay.slp> --out <folder> (--port <0-3> | --code <CONNECT#123>)
 //!                       [--frames 360] [--slots 2] [--button dpad-down|dpad-left|dpad-right]
-//!                       [--stamp 2026-12-18] [--time 2026-12-18T21:40:05]
+//!                       [--at <frame> [--named <frame>]] [--stamp 2026-12-18] [--time 2026-12-18T21:40:05]
 //! If you die within two seconds of the start, it starts once you're off the respawn platform instead.
+//! --at makes one that ends on that frame instead, counted like Slippi (the game starts on -123),
+//! and --named is the frame its name gets the time from.
 //! --port picks you by port (the app works it out for offline games with no connect codes).
 //! --stamp ends each file name, e.g. "falco FoD 2.22 - 2026-12-18.gci".
 //! --time is when the game started on your clock. Replays keep it in UTC, which TM-CE would show as is.
@@ -184,9 +186,14 @@ fn run() -> Result<(), String> {
     };
 
     let frames = game.frames[me].as_ref().ok_or("no frames for your port")?;
-    let presses: Vec<usize> = (1..frames.len())
-        .filter(|&i| frames[i].buttons_mask & button != 0 && frames[i - 1].buttons_mask & button == 0)
-        .collect();
+    let at: Option<i64> = opt("--at").map(|s| s.parse().map_err(|_| "bad --at")).transpose()?;
+    let named: Option<i64> = opt("--named").map(|s| s.parse().map_err(|_| "bad --named")).transpose()?;
+    let presses: Vec<usize> = match at {
+        Some(at) => vec![usize::try_from(at + 123).ok().filter(|&i| i < frames.len()).ok_or("--at is not in the game")?],
+        None => (1..frames.len())
+            .filter(|&i| frames[i].buttons_mask & button != 0 && frames[i - 1].buttons_mask & button == 0)
+            .collect(),
+    };
     if presses.is_empty() {
         return Ok(());
     }
@@ -210,7 +217,7 @@ fn run() -> Result<(), String> {
         let start = skip_dead_air(press.saturating_sub(window), press, |i| is_gone(&frames[i]), can_start);
         let duration = press - start;
         // Shown in TM-CE's savestate list: max 31 ASCII characters.
-        let secs = press.saturating_sub(123) / 60;
+        let secs = named.unwrap_or(press as i64 - 123).max(0) / 60;
         // TM-CE only allows letters, digits, spaces and - , . ! % ^ ( ) in names, so no colon.
         // Opponent first, like John's own names; then only facts from the replay (stage, game clock),
         // never a description of the situation.

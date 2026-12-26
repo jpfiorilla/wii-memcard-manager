@@ -28,6 +28,7 @@ if (/signed out/.test(prompt)) {
 } else if (/limit/.test(prompt)) finish("You've hit your session limit. It resets at 8pm.", { is_error: true })
 else if (/slow/.test(prompt)) await new Promise((r) => setTimeout(r, 60_000))
 else if (/made up/.test(prompt) && !/draft/.test(prompt)) finish('It took 987 frames.')
+else if (/point/.test(prompt)) finish(process.env.STAND_IN_POINTS ?? 'You [never got close](gap across 61) on [61]. They [went this way](path them 40-61). [Not in here](gap up 9000).')
 else {
   const looked = await client.callTool({ name: 'look', arguments: { from: 105, to: 118 } })
   if (looked.isError) finish(looked.content[0].text, { is_error: true })

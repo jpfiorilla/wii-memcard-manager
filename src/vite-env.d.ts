@@ -262,6 +262,7 @@ export type Scene = {
   outlines: string[]
   frames: SceneFrame[]
   states?: [you: FrameState[], them: FrameState[]]
+  ruler?: { name: string; outline: string; t: string; height: number }
 }
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {

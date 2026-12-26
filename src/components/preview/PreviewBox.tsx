@@ -5,7 +5,7 @@ import { SavestatePreview } from "./SavestatePreview";
 import { useScene } from "./useScene";
 
 /** How something outside the player sends it to a frame, and knows which one is on screen. */
-export type PlayerLink = Pick<ComponentProps<typeof SavestatePreview>, "goTo" | "onLeave" | "frameRef" | "onPart">;
+export type PlayerLink = Pick<ComponentProps<typeof SavestatePreview>, "goTo" | "mark" | "onLeave" | "frameRef" | "onPart">;
 
 /** The big preview: loads a savestate's clip and fills the (positioned) parent with it. */
 export function PreviewBox({ recording, link }: { recording: CardRecording; link?: PlayerLink }) {

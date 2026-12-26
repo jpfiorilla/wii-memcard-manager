@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { Scene } from "@/vite-env";
 import { PINK } from "@/theme/tokens";
 import { isWithin, stateAt } from "./frameCount";
@@ -58,10 +58,12 @@ type ScenePictureProps = {
   showsHitboxes?: boolean;
   width?: number | string;
   height?: number | string;
+  /** On top of it all, in game units with up as up. */
+  children?: ReactNode;
 };
 
 /** One frame of a scenario: the stage, both characters and their projectiles. Exported videos are made of these too. */
-export function ScenePicture({ scene, at, camera, showsHitboxes = false, width = "100%", height = "100%" }: ScenePictureProps) {
+export function ScenePicture({ scene, at, camera, showsHitboxes = false, width = "100%", height = "100%", children }: ScenePictureProps) {
   const frame = scene.frames[at];
   const stage = STAGES[scene.stage];
   return (
@@ -104,6 +106,7 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
             ));
           })}
         {frame.items?.map((it, i) => <circle key={i} cx={it.x} cy={it.y} r={1.6} fill="#ffe28a" />)}
+        {children}
       </g>
     </svg>
   );

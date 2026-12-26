@@ -1,6 +1,6 @@
 import type { Scene, SceneSprite } from "@/vite-env";
 import { PINK_TEXT } from "@/theme/tokens";
-import { MIDDLE, reachOf, smokeAt, type Ahead, type DiRange } from "./hitstun";
+import { MIDDLE, reachOf, type Ahead, type DiRange } from "./hitstun";
 import type { Point } from "./marks";
 import { HITSTUN, THEM } from "./colors";
 import { Label } from "./StageMarks";
@@ -14,11 +14,6 @@ const onFrame = (range: DiRange, k: number) => range.map((points) => points[Math
 function endsOf(range: DiRange): string {
   const landed = (i: number) => range[i].at(-1)![1] === MIDDLE;
   return range.map((points, i) => `${i && landed(i) === landed(i - 1) ? "L" : "M"}${points.at(-1)!.map((v) => v.toFixed(2)).join(" ")}`).join("");
-}
-
-/** The trail behind whoever got sent. */
-export function Smoke({ scene, at }: { scene: Scene; at: number }) {
-  return smokeAt(scene, at).map(({ at: [x, y], size, opacity }, i) => <circle key={i} data-testid="smoke" cx={x} cy={y} r={size} fill={HITSTUN} fillOpacity={opacity} />);
 }
 
 /** Where they're going: the way they went, them on the first frame they can act, and everywhere DI could have sent them. */

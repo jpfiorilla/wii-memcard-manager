@@ -45,8 +45,9 @@ function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
   });
 }
 
-/** Three seconds of clip a second while an arrow is held. */
-const everySkip = () => 333;
+/** How far an arrow key goes, and how often while it's held. */
+const SKIP_SECONDS = 3;
+const everySkip = () => 500;
 
 function useAspect() {
   const ref = useRef<HTMLDivElement>(null);
@@ -321,7 +322,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
     else seek(at + by);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
-  const skip = (by: 1 | -1) => seek(at + by * FPS);
+  const skip = (by: 1 | -1) => seek(at + by * SKIP_SECONDS * FPS);
   const { start: startSkipping, stop: stopSkipping } = useHoldToRepeat(skip, everySkip);
   const pickFrameData = (mode: typeof frameDataMode) => {
     setFrameDataMode(mode);
@@ -333,8 +334,8 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
       playPause: { down: playPause },
       frameBack: { down: () => startStepping(-1), up: stopStepping },
       frameForward: { down: () => startStepping(1), up: stopStepping },
-      secondBack: { down: () => startSkipping(-1), up: stopSkipping },
-      secondForward: { down: () => startSkipping(1), up: stopSkipping },
+      skipBack: { down: () => startSkipping(-1), up: stopSkipping },
+      skipForward: { down: () => startSkipping(1), up: stopSkipping },
     }),
     ...(part && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
@@ -412,7 +413,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, onLeav
                   isHidden={isScrubbing}
                   lines={[
                     { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
-                    { label: "Back or forward 1 second", hotkeys: ["secondBack", "secondForward"] },
+                    { label: `Back or forward ${SKIP_SECONDS} seconds`, hotkeys: ["skipBack", "skipForward"] },
                     part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
                   ]}
                 >

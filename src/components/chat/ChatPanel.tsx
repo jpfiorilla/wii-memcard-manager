@@ -76,7 +76,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
   }
   if (!chat.hasClip) {
     return (
-      <Typography sx={{ m: "auto", maxWidth: 240, textAlign: "center", color: QUIET, fontSize: SIZE.reading, lineHeight: "24px", textWrap: "balance" }}>
+      <Typography sx={{ m: "auto", maxWidth: 240, textAlign: "center", color: QUIET, fontSize: SIZE.reading, lineHeight: "29px", textWrap: "balance" }}>
         There's nothing to talk about without the replay this one came from.
       </Typography>
     );
@@ -98,21 +98,21 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
         {isPendingHere && (
           <>
             <QuestionBubble>{pending.question}</QuestionBubble>
-            <Box role="status" sx={{ display: "flex", alignItems: "center", gap: "8px", color: QUIET, fontSize: SIZE.body, lineHeight: "20px" }}>
+            <Box role="status" sx={{ display: "flex", alignItems: "center", gap: "8px", color: QUIET, fontSize: SIZE.aside, lineHeight: "23px" }}>
               <CircularProgress size={14} color="inherit" />
               {pending.looked ? `Looking at ${pending.looked}` : "Thinking"}
             </Box>
           </>
         )}
         {isApp && c.isOpenInApp && !error && (
-          <Typography role="status" sx={{ mt: turnCount ? 0 : "auto", fontSize: SIZE.reading, lineHeight: "24px", color: QUIET, textWrap: "pretty" }}>
+          <Typography role="status" sx={{ mt: turnCount ? 0 : "auto", fontSize: SIZE.reading, lineHeight: "29px", color: QUIET, textWrap: "pretty" }}>
             Your question is in the Claude app. Press send there.
           </Typography>
         )}
         {error && !isPendingHere && (
           <>
             <QuestionBubble>{error.question}</QuestionBubble>
-            <Box role="alert" sx={{ fontSize: SIZE.reading, lineHeight: "24px", color: "error.light" }}>
+            <Box role="alert" sx={{ fontSize: SIZE.reading, lineHeight: "29px", color: "error.light" }}>
               {error.text}{" "}
               <ButtonBase data-track="Chat: ask again" onClick={() => ask(error.question)} sx={{ font: "inherit", fontWeight: 600, color: TEXT, borderRadius: "4px", "&:hover": { textDecoration: "underline" }, ...FOCUS }}>
                 Ask again
@@ -129,7 +129,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
               key={q}
               data-track="Chat: starter question"
               onClick={() => ask(q)}
-              sx={{ justifyContent: "flex-start", textAlign: "left", px: "12px", py: "8px", borderRadius: RADIUS.control, border: `1px solid ${LINE}`, fontSize: SIZE.reading, lineHeight: "24px", "&:hover": { bgcolor: HOVER }, ...FOCUS }}
+              sx={{ justifyContent: "flex-start", textAlign: "left", px: "12px", py: "8px", borderRadius: RADIUS.control, border: `1px solid ${LINE}`, fontSize: SIZE.reading, lineHeight: "29px", "&:hover": { bgcolor: HOVER }, ...FOCUS }}
             >
               {q}
             </ButtonBase>
@@ -161,7 +161,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
               e.preventDefault();
               ask(draft);
             }}
-            sx={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: CONTROL - 2, maxHeight: 134, pl: "12px", pr: 0, py: "7px", resize: "none", fieldSizing: "content", border: 0, outline: 0, bgcolor: "transparent", color: TEXT, font: "inherit", fontSize: SIZE.reading, lineHeight: "24px", "&::placeholder": { color: QUIET, opacity: 1 } }}
+            sx={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: CONTROL - 2, maxHeight: 155, pl: "12px", pr: 0, py: "4px", resize: "none", fieldSizing: "content", border: 0, outline: 0, bgcolor: "transparent", color: TEXT, font: "inherit", fontSize: SIZE.reading, lineHeight: "29px", "&::placeholder": { color: QUIET, opacity: 1 } }}
           />
           <Tooltip describeChild placement="top" title={isPendingHere ? "Stop" : pending ? "Still answering about another scenario" : isApp ? "Open it in the Claude app" : "Ask"}>
             <span>

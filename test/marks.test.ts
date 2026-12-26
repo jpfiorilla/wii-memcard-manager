@@ -38,6 +38,15 @@ describe('what words can point at', () => {
     expect(path.points[0][0]).toBe(at(true, 40).x)
   })
 
+  it('points at players over their heads, without the labels running into each other', () => {
+    const both = draw('at both 60') as Extract<Drawing, { is: 'player' }>[]
+    expect(both.map((d) => d.at)).toEqual([[at(true, 60).x, at(true, 60).y], [at(false, 60).x, at(false, 60).y]])
+    for (let n = 1; n <= scene.frames.length; n++) {
+      const [a, b] = draw(`at both ${n}`) as Extract<Drawing, { is: 'player' }>[]
+      expect(Math.abs(a.at[0] - b.at[0]) >= 16 || Math.abs(a.top - b.top) >= 11.9).toBe(true)
+    }
+  })
+
   it('measures how far apart they were, either way', () => {
     for (let n = 1; n <= scene.frames.length; n++) {
       const you = at(true, n)

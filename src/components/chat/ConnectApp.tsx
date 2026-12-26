@@ -12,7 +12,7 @@ type ConnectAppProps = {
 export function ConnectApp({ onAlready, onUseKey }: ConnectAppProps) {
   const [step, setStep] = useState<"start" | "waiting" | "missing">("start");
   const connect = async () => setStep((await window.assistant.connectClaude()) ? "waiting" : "missing");
-  const text = { fontSize: SIZE.body, lineHeight: "20px", color: QUIET, textWrap: "pretty" };
+  const text = { fontSize: SIZE.aside, lineHeight: "23px", color: QUIET, textWrap: "pretty" };
   return (
     <Box sx={{ m: "auto 0", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "12px" }}>
       <Typography sx={{ fontSize: SIZE.title, fontWeight: 700, lineHeight: "24px", textWrap: "balance" }}>Ask Claude about your clips</Typography>

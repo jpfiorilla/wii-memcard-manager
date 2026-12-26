@@ -286,6 +286,8 @@ export type ChatLevel = "clip" | "notes" | "all"
 export type ChatTurn = {
   id: string
   question: string
+  /** The frame it was asked on, from 1. Not on ones from before 1.13.3. */
+  frame?: number
   /** Frames are in brackets: [113], or [90-109] for a part. */
   answer: string
   looked: string[]

@@ -60,7 +60,7 @@ your Claude plan. Claude can look at the clip frame by frame and take the player
 [API key](https://platform.claude.com/keys/api-keys) to get answers in the tab itself, which Anthropic charges for by the
 question. The menu under the box says which, and what Claude can look at. Nothing is sent until you ask something.
 
-**Use with AI apps:** Settings > Connect Claude adds the app to the Claude desktop app, and Other apps copies the same
+**Connections:** Connect, in Settings, adds the app to the Claude desktop app, and Other apps copies the same
 connection for any AI app that supports [MCP](https://modelcontextprotocol.io). It works on this computer only, while
 Wii Memcard Manager is open. AI apps can look at your scenarios. Reading your notes and making changes are separate
 settings, both off to start with. What you ask, and what it reads to answer, goes to the AI app you connected.

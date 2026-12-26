@@ -2,7 +2,7 @@ import type { Scene } from "@/vite-env";
 import { PINK_TEXT } from "@/theme/tokens";
 import { MIDDLE, type Ahead, type DiRange } from "./hitstun";
 import type { Point } from "./marks";
-import { HITSTUN, THEM } from "./colors";
+import { HITSTUN, SHIELDSTUN, THEM } from "./colors";
 import { StageText } from "./StageText";
 
 const way = (points: Point[]) => `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}`;
@@ -19,6 +19,7 @@ function endsOf(range: DiRange): string {
 /** Where they're going: the way they went, them on the first frame they can act, and everywhere DI could have sent them. */
 export function WhereTo({ scene, ahead, scale }: { scene: Scene; ahead: Ahead[]; scale: number }) {
   return ahead.map(({ launch, path, tens, then, range }, i) => {
+    const stunned = launch.stun === "shieldstun" ? SHIELDSTUN : HITSTUN;
     const color = launch.who === "you" ? PINK_TEXT : THEM;
     return (
       <g key={i} data-testid="where-to">
@@ -33,9 +34,9 @@ export function WhereTo({ scene, ahead, scale }: { scene: Scene; ahead: Ahead[];
             <path d={endsOf(range)} fill="none" stroke={HITSTUN} strokeOpacity={0.8} strokeWidth={0.8 * scale} strokeLinejoin="round" />
           </g>
         )}
-        <path d={way(path)} fill="none" stroke={HITSTUN} strokeWidth={1.1 * scale} strokeLinecap="round" strokeDasharray={`0 ${2.3 * scale}`} />
+        <path d={way(path)} fill="none" stroke={stunned} strokeWidth={1.1 * scale} strokeLinecap="round" strokeDasharray={`0 ${2.3 * scale}`} />
         {tens.map(([x, y], k) => (
-          <circle key={k} cx={x} cy={y} r={1.5 * scale} fill={HITSTUN} />
+          <circle key={k} cx={x} cy={y} r={1.5 * scale} fill={stunned} />
         ))}
         {then && then.o >= 0 && <path d={scene.outlines[then.o]} transform={then.t} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={5} />}
       </g>

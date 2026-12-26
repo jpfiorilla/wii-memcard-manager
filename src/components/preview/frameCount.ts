@@ -16,6 +16,9 @@ export function countOf(s: FrameState, frame: number): FrameCount {
   return goal === undefined ? { text: `${n}`, isFree: false } : { text: `${n} / `, goal: `${goal}`, isFree: false };
 }
 
+/** Invul left from grabbing the ledge, counting this frame. */
+export const ledgeInvulLeft = (s: FrameState, frame: number) => (s.ledge ? Math.max(0, s.ledge[1] - frame) : 0);
+
 export const isWithin = (frame: number, ranges?: [number, number][]) => Boolean(ranges?.some(([from, to]) => frame >= from && frame < to));
 
 /** Whether a hitbox is out. */

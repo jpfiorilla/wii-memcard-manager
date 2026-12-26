@@ -44,7 +44,7 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
     const before = theirs.filter((s) => s.kind === 'hitstun' && s.from < hit && (s.counts[0] === 0 || s.from === 0)).pop()
     if (!before) return null
     for (const s of theirs.filter((t) => t.from >= before.from && t.from < hit)) {
-      const out = s.kind === 'open' && !HELPLESS.has(s.name) ? s.from : s.name === 'Jumpsquat' ? null : freeAt(s)
+      const out = s.kind === 'open' && !s.iasa && !HELPLESS.has(s.name) ? s.from : s.name === 'Jumpsquat' ? null : freeAt(s)
       if (out !== null && out < hit) return `not true, they could act from ${out + 1}`
     }
     const now = theirs.find((t) => t.from < hit && t.to >= hit)!
@@ -67,6 +67,7 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
       parts.push(`${s.length} frames`)
     }
     if (s.kind === 'shieldstun' && s.length) parts.push(`${s.length} frames`)
+    if (s.name === 'Ledge' && s.ledge && s.to < frames.length) parts.push(`${Math.max(0, s.ledge[1] - s.to)} invul frames left after`)
     if (s.name.endsWith(' land') && s.length) {
       parts.push(`${s.length} frames`, ...(s.lCanceled === undefined ? [] : [s.lCanceled ? 'L-canceled' : 'not L-canceled']))
     }

@@ -61,6 +61,8 @@ Two modes, on one button.
   Landing lag counts to the end of the lag, L-canceled or not.
 - States with no end (standing, dashing, falling) only show a count, and no line.
 - During hitlag the count holds still, because the move does too.
+- The ledge counts to the first frame they can be off it, like IASA: 9, or 5 for Link. The line is its invul, 37 frames or 33, used up
+  from the left, and what's left is a number by the name. Both stay after they let go, until it runs out.
 
 **Whole clip.** Every state of both players as blocks, over the timeline. It's better for story 3,
 because you can see one block end before the other. Names only show where they fit.

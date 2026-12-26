@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { statesOf, withConnections } from '../electron/main/preview/frameStates'
 import type { FighterPose } from '../electron/main/preview/readSavestate'
-import { countOf, isHitting, percentShake } from '../src/components/preview/frameCount'
+import { countOf, isHitting, ledgeInvulLeft, percentShake } from '../src/components/preview/frameCount'
 
 const MARTH = 9
 const [WAIT, UP_TILT, F_SMASH, LANDING_UP_AIR, FLY, LIGHT_HIT, TUMBLE, SHIELDSTUN, TECH_ROLL, F_THROW] = [14, 56, 60, 73, 88, 85, 38, 181, 201, 219]
@@ -79,6 +79,27 @@ describe('statesOf', () => {
     expect(statesOf([...run(WAIT, 0, 3), ...roll])[1]).toMatchObject({ name: 'Tech roll', counts: roll.map((_, i) => i + 1), length: 40, invul: [[3, 23]] })
     const held = [...run(F_SMASH, 1, 3), pose(F_SMASH, 3), pose(F_SMASH, 3), pose(F_SMASH, 4)]
     expect(statesOf(held)[0]).toMatchObject({ charging: [[3, 5]], counts: [1, 2, 3, 3, 3, 4] })
+  })
+
+  it('counts the ledge to the first frame off it, and keeps its invul after', () => {
+    const [CATCH, HANG, FALL, LEDGE_ATTACK, LINK] = [252, 253, 29, 256, 6]
+    const grab = (ckind: number, catching: number, hanging: number, after: number, action = FALL) =>
+      [...run(WAIT, 0, 2), ...run(CATCH, 0, catching), ...run(HANG, 0, hanging), ...run(action, 0, after)].map((p, i) => ({ ...p, ckind, ...(i >= 2 && i < 2 + catching + 30 && { invul: true }) }))
+
+    // Frame perfect: 8 frames on it, off on 9 with 29 left.
+    const poses = grab(MARTH, 7, 1, 40)
+    const [, ledge, fall] = statesOf(poses)
+    expect(ledge).toMatchObject({ name: 'Ledge', iasa: 9, length: 37, ledge: [2, 39] })
+    expect(countOf(ledge, 9)).toEqual({ text: '8 / ', goal: '9', isFree: false })
+    expect([ledgeInvulLeft(ledge, 2), ledgeInvulLeft(fall, 10), ledgeInvulLeft(fall, 38), ledgeInvulLeft(fall, 39)]).toEqual([37, 29, 1, 0])
+
+    const late = statesOf(grab(MARTH, 7, 5, 9))[1]
+    expect(countOf(late, 13).text).toBe('+4')
+    expect(statesOf(grab(LINK, 3, 1, 40))[1]).toMatchObject({ iasa: 5, length: 33 })
+    // The clip ends before the invul does.
+    expect(statesOf(grab(MARTH, 7, 1, 3))[2].ledge).toEqual([2, 39])
+    // Getups have their own.
+    expect(statesOf(grab(MARTH, 7, 3, 5, LEDGE_ATTACK))[2].ledge).toBeUndefined()
   })
 
   it('knows how far in it already was when the scenario starts', () => {

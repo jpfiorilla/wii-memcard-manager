@@ -2,9 +2,9 @@
  * A clip as a list of what happened: which frame, who, what, and how it connects to what came before. The app
  * does this counting so that Claude never has to. Frames are numbered from 1, like in the player.
  */
+import { HELPLESS, freeAt, plusOn, signed } from '../../../src/components/preview/plusMinus'
 import { STAGES } from '../../../src/components/preview/stages'
 import { ckindName } from '../gcmemcard/tmceExportHeader'
-import type { FrameState } from '../preview/frameStates'
 import type { ControllerInput } from '../preview/inputs'
 import type { Scene } from '../preview/scene'
 import { stageNames } from '../assistant/stages'
@@ -17,19 +17,6 @@ const WHO = ['You', 'Them'] as const
 const BUTTONS: [bit: number, name: string][] = [[1, 'Z'], [2, 'R'], [4, 'L'], [8, 'X'], [16, 'Y'], [32, 'B'], [64, 'A'], [128, 'D-pad up']]
 /** Nothing done yet, so not what they did with being able to act. */
 const WAITING = new Set(['Stand', 'Fall', 'Tumble'])
-
-/** No end to wait for, but nothing they can do about it either. */
-const HELPLESS = new Set(['Knockdown', 'Grabbed', 'Thrown', 'Stunned', 'Shield break', 'Wall bounce', 'Dead', 'Helpless'])
-
-/** The frame they could first act on, from 0, or null when something else came first. */
-function freeAt(s: FrameState): number | null {
-  const goal = s.iasa ?? (s.kind === 'hitstun' ? s.length : undefined)
-  const at = goal === undefined ? -1 : s.counts.findIndex((n) => n >= goal)
-  if (at >= 0) return s.from + at
-  // They acted on the very frame they could, so it never got counted.
-  if (s.iasa !== undefined && s.counts[s.counts.length - 1] === s.iasa - 1) return s.to
-  return s.length !== undefined && s.counts[s.counts.length - 1] >= s.length - (s.kind === 'hitstun' ? 1 : 0) ? s.to : null
-}
 
 const span = (from: number, to: number) => (to - from > 1 ? `${from + 1}-${to}` : `${from + 1}`)
 
@@ -49,6 +36,11 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
     }
     const now = theirs.find((t) => t.from < hit && t.to >= hit)!
     return now.kind === 'hitstun' ? 'true, they were still in hitstun' : `they were still in ${now.name}`
+  }
+
+  const plus = (at: number, on: string) => {
+    const n = plusOn(scene, at)?.[side]
+    return n === undefined ? null : `${signed(n)} on ${on}`
   }
 
   return mine.map((s) => {
@@ -78,8 +70,8 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
       parts.push(`hitboxes out ${span(at[0], until)}`)
       const hit = s.connected?.find(([a]) => a >= at[0] && a < until)?.[0]
       const shielded = theirs.find((t) => t.kind === 'shieldstun' && t.counts[0] <= 1 && t.from >= at[0] && t.from < until)
-      if (hit !== undefined) parts.push(`hits on ${hit + 1}`, ...[wasItTrue(hit)].filter((x) => x !== null))
-      else if (shielded) parts.push(`hits shield on ${shielded.from + 1}`)
+      if (hit !== undefined) parts.push(`hits on ${hit + 1}`, ...[wasItTrue(hit), plus(hit, 'hit')].filter((x) => x !== null))
+      else if (shielded) parts.push(`hits shield on ${shielded.from + 1}`, ...[plus(shielded.from, 'shield')].filter((x) => x !== null))
       else if (until < frames.length || at.length > last - first) parts.push(theirs.some((t) => /^(Grabbed|Thrown)$/.test(t.name) && t.from >= at[0] && t.from <= until) ? 'grabs them' : "doesn't hit")
     }
     for (const [a, b] of s.invul ?? []) parts.push(`invul ${span(a, b)}`)

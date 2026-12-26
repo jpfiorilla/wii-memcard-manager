@@ -147,9 +147,17 @@ const SHIELDSTUN = 181
 const LANDING_AERIAL: [number, number] = [70, 74]
 const LANDING_DAIR = 74
 const LANDING_SPECIAL = 43
+const LANDING = 42
+/** Landing with nothing out. By CKIND where it isn't 4: DK, Bowser and Ganon. Measured in 396 replays, Bowser from SmashWiki. */
+const EMPTY_LANDING: Record<number, number> = { 1: 5, 5: 6, 25: 5 }
+/** Hitting the floor without a tech, face up or down. They can't get up before it's over. */
+const BOUNCES = [183, 191]
+const BOUNCE_LENGTH = 26
 const JUMPSQUAT = 24
 const SMASHES: [number, number] = [58, 64]
 const LANDING_LENGTH = 30
+/** Their sideB says when the next hit of it can start, not when they can act. */
+const HAS_CHAIN = [9, 23]
 /** Grabbing the ledge takes this long, less for Link. */
 const LEDGE_GRAB = 7
 const LINK_LEDGE_GRAB = 3
@@ -249,6 +257,8 @@ function timingOf(run: FighterPose[]): Timing {
   // Link's dAir landing is twice as long as the others.
   if (isIn(action, LANDING_AERIAL)) return timed(ckind === LINK && action === LANDING_DAIR ? LANDING_LENGTH * 2 : LANDING_LENGTH)
   if (action === LANDING_SPECIAL) return timed(LANDING_LENGTH)
+  if (action === LANDING) return { name, kind: 'open', counts: countFrames(run), iasa: (EMPTY_LANDING[ckind] ?? 4) + 1 }
+  if (BOUNCES.includes(action)) return { name, kind: 'open', counts: countFrames(run), iasa: BOUNCE_LENGTH + 1 }
   if (action === JUMPSQUAT) return { name, kind: 'move', counts: countFrames(run), length: JUMPSQUATS[ckind] }
 
   const throwLength = THROW_LENGTHS[ckind]?.[action]
@@ -257,7 +267,8 @@ function timingOf(run: FighterPose[]): Timing {
 
   const move = moves[CKIND_BY_INTERNAL.indexOf(ckind)]?.[action]
   if (!move) return { name, kind: 'open', counts: countFrames(run) }
-  const [length, iasa, ...hits] = move
+  const [length, listed, ...hits] = move
+  const iasa = action >= COMMON && HAS_CHAIN.includes(ckind) && name === 'sideB' ? 0 : listed
   // Some start counting from 0.
   const extra = first.animFrame < 1 - SLACK ? 1 : 0
   const counts = run.map((p) => Math.round(p.animFrame) + extra)

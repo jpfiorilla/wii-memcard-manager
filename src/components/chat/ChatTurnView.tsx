@@ -3,10 +3,9 @@ import { Box, Button, ButtonBase, Tooltip, Typography } from "@mui/material";
 import CheckIcon from "@mui/icons-material/CheckRounded";
 import FlagOutlinedIcon from "@mui/icons-material/OutlinedFlag";
 import FlagIcon from "@mui/icons-material/Flag";
-import type { Part } from "@/components/preview/part";
-import type { ChatTurn } from "@/vite-env";
+import type { ChatTurn, Scene } from "@/vite-env";
 import { CONTROL, FOCUS, HOVER, LINE, QUIET, RADIUS, RAISED, SIZE, TEXT, VOID } from "@/theme/tokens";
-import { AnswerText } from "./AnswerText";
+import { AnswerText, type Pointer } from "./AnswerText";
 
 const GREEN = "#5fe39a";
 const AMBER = "#ffc145";
@@ -21,15 +20,14 @@ const cents = (cost: number) => (cost < 0.01 ? "Less than a cent" : `About ${Mat
 
 type ChatTurnViewProps = {
   turn: ChatTurn;
-  frameCount: number;
-  goTo: Part | null;
-  onGoTo: (part: Part) => void;
+  scene: Scene | null;
+  pointer: Pointer;
   onMarkWrong: (why: string | null) => void;
   onNotes: () => void;
 };
 
 /** A question and its answer: what it looked at, the answer, and a flag for when it's wrong. */
-export function ChatTurnView({ turn, frameCount, goTo, onGoTo, onMarkWrong, onNotes }: ChatTurnViewProps) {
+export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onNotes }: ChatTurnViewProps) {
   const [why, setWhy] = useState<string | null>(null);
   const isWrong = turn.wrong !== undefined;
   const isSure = turn.unchecked.length === 0;
@@ -93,7 +91,7 @@ export function ChatTurnView({ turn, frameCount, goTo, onGoTo, onMarkWrong, onNo
           </Box>
         )}
         <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", opacity: isWrong ? 0.55 : 1 }}>
-          <AnswerText text={turn.answer} frameCount={frameCount} goTo={goTo} onGoTo={onGoTo} />
+          <AnswerText text={turn.answer} scene={scene} pointer={pointer} />
         </Box>
         {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.body, lineHeight: "20px", color: AMBER }}>{turn.wrong}</Typography>}
         {turn.notes.map((n) => (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Box } from "@mui/material";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { useChat } from "@/components/chat/useChat";
+import type { Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
@@ -38,7 +39,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const [tab, setTab] = useState<SideTab>("scenarios");
   const [cardView, setCardView] = useCardView();
   /** Where an answer sent the player, until they go somewhere else. */
-  const [sent, setSent] = useState<{ path: string; part: Part } | null>(null);
+  const [sent, setSent] = useState<{ path: string; part: Part; mark?: Mark } | null>(null);
   const frameRef = useRef(0);
   /** Picked on the timeline of the one in the player. */
   const [part, setPart] = useState<Part | null>(null);
@@ -53,7 +54,9 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
 
   const chat = useChat(selected, tab === "chat");
-  const goTo = sent && sent.path === selected?.path ? sent.part : null;
+  const isThere = sent !== null && sent.path === selected?.path;
+  const goTo = isThere ? sent.part : null;
+  const mark = (isThere && sent.mark) || null;
   const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
   const leave = useCallback(() => setSent(null), []);
   // The Claude app wants to show something.
@@ -116,7 +119,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo, onLeave: leave, frameRef, onPart: setPart }}
+        link={{ goTo, mark, onLeave: leave, frameRef, onPart: setPart }}
         undoName={undoName}
         onRename={(name) => void rename(name)}
         deletes={chosen.length}
@@ -141,7 +144,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
             onMenu={openMenu}
           />
         ) : (
-          selected && <ChatPanel key={selected.id} recording={selected} chat={chat} frameRef={frameRef} goTo={goTo} onGoTo={(part) => setSent({ path: selected.path, part })} />
+          selected && <ChatPanel key={selected.id} recording={selected} chat={chat} pointer={{ goTo, mark, onGoTo: (part, mark) => setSent({ path: selected.path, part, mark }), onLeave: leave, frameRef }} />
         )}
       </SidePanel>
       <RecordingMenu

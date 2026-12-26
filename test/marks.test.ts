@@ -1,0 +1,77 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import type { Scene } from '../electron/main/preview/scene'
+import { topOf } from '../electron/main/preview/ruler'
+import { cameraWith, canDraw, drawingsFor, inBodies, markFrom, type Drawing, type Mark } from '../src/components/preview/marks'
+import { exchange } from './clip'
+
+let scene: Scene
+beforeAll(async () => {
+  scene = { ...(await exchange()), ruler: { name: 'Marth', outline: 'M0 0', t: '', height: 20 } }
+})
+const draw = (text: string) => drawingsFor(scene, markFrom(text)!)
+const at = (who: boolean, frame: number) => scene.frames[frame - 1].sprites.find((s) => s.you === who)!
+
+describe('what words can point at', () => {
+  it('is only what the app knows how to draw', () => {
+    expect(markFrom('Gap up 61')).toEqual({ does: 'gap', way: 'up', at: 60 })
+    expect(markFrom('path both 90-109')).toEqual({ does: 'path', who: 'both', from: 89, to: 109 })
+    expect(markFrom('spot left ledge')).toEqual({ does: 'spot', place: 'left ledge' })
+    for (const no of ['https://example.com', 'height 61', 'spot 3 4', 'gap 61']) expect(markFrom(no)).toBeNull()
+  })
+
+  it('has to be in the clip', () => {
+    const can = (text: string) => canDraw(scene, markFrom(text) as Mark)
+    expect(can('gap up 113')).toBe(true)
+    expect(can('gap across 9000')).toBe(false)
+    expect(can('height you 0')).toBe(false)
+    expect(can('path you 50-40')).toBe(false)
+    expect(can('path you 200-9000')).toBe(false)
+    expect(can('spot top platform')).toBe(true)
+    // Final Destination has none.
+    expect(canDraw({ ...scene, stage: 32 }, markFrom('spot top platform')!)).toBe(false)
+  })
+
+  it('is drawn where they were', () => {
+    expect(draw('height them 60')).toEqual([{ is: 'line', y: at(false, 60).y, who: 'them', label: 'Them' }])
+    const [path] = draw('path you 40-60') as Extract<Drawing, { is: 'path' }>[]
+    expect(path.points).toHaveLength(21)
+    expect(path.points[0][0]).toBe(at(true, 40).x)
+  })
+
+  it('measures how far apart they were, either way', () => {
+    for (let n = 1; n <= scene.frames.length; n++) {
+      const you = at(true, n)
+      const them = at(false, n)
+      const up = draw(`gap up ${n}`).find((d) => d.is === 'ruler')!
+      const across = draw(`gap across ${n}`).find((d) => d.is === 'ruler')!
+      expect(up.to[1] - up.from[1]).toBeCloseTo(Math.abs(you.y - them.y))
+      expect(across.to[0] - across.from[0]).toBeCloseTo(Math.abs(you.x - them.x))
+    }
+  })
+
+  it('has an angle for every hit that sent someone', () => {
+    const hits = scene.states!.flatMap((side) => side.filter((s) => s.kind === 'hitstun' && s.from > 0 && s.counts[0] === 0))
+    expect(hits.length).toBeGreaterThan(0)
+    for (const s of hits) expect(draw(`launch ${s.from + 1}`)[0]?.is).toBe('protractor')
+  })
+})
+
+it('says distances in characters', () => {
+  const say = (n: number) => inBodies(n * 20, 20, 'Marth')
+  expect([1, 1.35, 1.95, 3.5, 0.5, 0.05].map(say)).toEqual(['1 Marth', '1⅓ Marths', '2 Marths', '3½ Marths', '½ of a Marth', 'Right there'])
+})
+
+it('finds the top of an outline, however it was written', () => {
+  expect(topOf('M500 500 L500 300z')).toBe(300)
+  expect(topOf('m500 500 0-200 10 50zm0-250v10')).toBe(250)
+  expect(topOf('M500 500a5 5 0 0110-120l2 3')).toBe(380)
+  expect(topOf('M500 500c1 2 3 4 5-6s1 1 1-30')).toBe(464)
+})
+
+it('only pulls the camera back when something drawn is outside it', () => {
+  expect(cameraWith('-80 -90 165 106', [{ is: 'line', y: 40, who: 'you', label: 'You' }])).toBe('-80 -90 165 106')
+  const [x, y, w, h] = cameraWith('-80 -90 160 100', [{ is: 'spot', at: [120, 0], label: 'Here' }]).split(' ').map(Number)
+  expect(x + w).toBeGreaterThanOrEqual(130)
+  expect(w / h).toBeCloseTo(1.6)
+  expect(y).toBeLessThanOrEqual(-90)
+})

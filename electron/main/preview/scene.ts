@@ -5,6 +5,7 @@ import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
+import { rulerFor, type Ruler } from './ruler'
 
 export type SceneSprite = {
   /** Index into Scene.outlines; -1 when there is no art for the move. */
@@ -36,6 +37,8 @@ export type Scene = {
   frames: SceneFrame[]
   /** What each of them is doing, when it came from a replay that says. */
   states?: [hmn: FrameState[], cpu: FrameState[]]
+  /** To compare distances with. */
+  ruler?: Ruler
 }
 
 const NOTHING_PRESSED: ControllerInput = [0, 0, 0, 0, 0, 0]
@@ -149,10 +152,12 @@ export async function buildScene(
     }
     return frame
   })
-  if (!around) return { ...base, outlines, frames: out }
+  const ruler = out.length > 1 ? await rulerFor(base.hmn, art) : null
+  const scene: Scene = { ...base, outlines, frames: out, ...(ruler && { ruler }) }
+  if (!around) return scene
   const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
     const poses = frames.map((f) => f[side][0])
     return { poses, states: statesOf(poses, around[side].lead, around[side].tail) }
   })
-  return { ...base, outlines, frames: out, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
+  return { ...scene, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
 }

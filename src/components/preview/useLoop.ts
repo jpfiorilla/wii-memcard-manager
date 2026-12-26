@@ -21,15 +21,19 @@ type Pace = { holdStartMs?: number; /** On the last frame of a part. */ gapMs?: 
 /**
  * The frame, a way to jump to another (it says where it ended up), and the clock. Pausing holds it there; it carries on from the same frame afterwards.
  * A part plays from its start, and leaving it carries on from where that was.
+ * `startAt` is a frame to start on instead of the first.
  */
-export function useLoop(count: number, isPaused: boolean, part: Part | null = null, { holdStartMs = HOLD_START_MS, gapMs = PART_GAP_MS, speed = 1 }: Pace = {}) {
+export function useLoop(count: number, isPaused: boolean, part: Part | null = null, { holdStartMs = HOLD_START_MS, gapMs = PART_GAP_MS, speed = 1 }: Pace = {}, startAt = 0) {
   const fps = FPS * speed;
   const from = part?.from ?? 0;
   const to = part?.to ?? count;
   const lead = part ? 0 : holdStartMs;
   const loopMs = lead + ((to - from) / fps) * 1000 + (part ? gapMs : HOLD_END_MS);
-  const [frame, setFrame] = useState(from);
-  const now = useRef(from);
+  const first = Math.max(from, Math.min(to - 1, startAt));
+  const [frame, setFrame] = useState(first);
+  const now = useRef(first);
+  /** Only the part it starts on starts partway through. */
+  const startsIn = useRef(part);
   const elapsed = useRef(0);
   const start = useRef(0);
 
@@ -52,8 +56,10 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
   }
   const isPart = part !== null;
   useEffect(() => {
-    if (isPart) now.current = from;
-    elapsed.current = isPart || now.current === 0 ? 0 : lead + ((now.current + 0.5) / fps) * 1000;
+    const isFirst = startsIn.current?.from === from && startsIn.current.to === to;
+    if (isPart && !isFirst) now.current = from;
+    if (!isFirst) startsIn.current = null;
+    elapsed.current = now.current === from ? 0 : lead + ((now.current - from + 0.5) / fps) * 1000;
     start.current = performance.now() - elapsed.current;
   }, [isPart, from, to, lead, fps]);
 

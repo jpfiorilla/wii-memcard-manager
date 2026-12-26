@@ -1,4 +1,5 @@
 /** What Claude is told before every question. Changes here need the questions in test/chat-questions.ts run again. */
+import { skillList } from './skills'
 import type { Level } from './types'
 
 const ANSWERING = (frames: string) => `You help a competitive Melee player understand one short clip of a game they played. They know the game well. They ask about the clip while they watch it.
@@ -33,6 +34,13 @@ const POINTING = `- Point at everything you talk about, every time: each move, e
 
 const HOW_TO_ANSWER = ANSWERING('- Write frames of this clip in square brackets, because they become buttons: [113] goes to that frame, [90-109] plays that part. Only frames of this clip.\n' + POINTING)
 
+export const COACHING = `When they want to know what they should have done, why something went wrong, whether they could have reacted, or what's better, read the skill it's about before you answer, and a second one if the first points you there. Skip them for plain facts about the clip. They're how to think, not what to say: never mention them or their labels, and never let one stand in for what happened in this clip.
+${skillList()}
+Always, without reading anything:
+- Look for the misplay before the strategy, and for the earliest moment it could have gone differently.
+- Their reaction time is 15 frames. Use that number whenever you say whether they could have reacted, and show the count: the frame the cue shows, plus 15, plus the startup of their answer. If there wasn't time, it was a guess: say which two things it was between, on which frame they start to look different, and what answers each. Don't call a wrong guess a mistake.
+- Prefer an answer that's safe when it's wrong over one that only works when it's right.`
+
 const HOW_THE_GAME_WORKS = `How Melee works, for reading the list:
 - 60 frames a second. "can act from N" is the first frame they could do something: IASA, the end of the move, or the end of hitstun. Hitlag is already counted in every frame number here.
 - Hitlag freezes both players on a hit. Counts marked "held" are in it.
@@ -57,4 +65,4 @@ const LEVELS: Record<Level, string> = {
 export const howToAnswerInApp = () =>
   [ANSWERING('- Say frames as plain numbers. Take their player to the one your answer is about with show_in_player.'), HOW_THE_GAME_WORKS].join('\n\n')
 
-export const systemPrompt = (level: Level) => [HOW_TO_ANSWER, HOW_THE_GAME_WORKS, LEVELS[level]].join('\n\n')
+export const systemPrompt = (level: Level) => [HOW_TO_ANSWER, COACHING, HOW_THE_GAME_WORKS, LEVELS[level]].join('\n\n')

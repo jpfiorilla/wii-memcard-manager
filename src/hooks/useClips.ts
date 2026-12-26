@@ -4,10 +4,15 @@ import type { CardRecording } from "@/vite-env";
 /** The clips you made with D-pad right, newest first. They stand in for scenarios wherever one can be shown. */
 export function useClips() {
   const [clips, setClips] = useState<CardRecording[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [deleted, setDeleted] = useState<CardRecording[]>([]);
   useEffect(() => {
     let isCurrent = true;
-    const refresh = () => void window.clips.list().then((list) => isCurrent && setClips(list));
+    const refresh = () => void window.clips.list().then((list) => {
+        if (!isCurrent) return;
+        setClips(list);
+        setIsLoaded(true);
+      });
     refresh();
     const off = window.clips.onChanged(refresh);
     return () => {
@@ -35,5 +40,5 @@ export function useClips() {
     return paths;
   }, [deleted]);
   const undoName = deleted.length ? (deleted.length > 1 ? `${deleted.length} clips` : deleted[0].name) : null;
-  return { clips, rename, remove, undo, undoName };
+  return { clips, isLoaded, rename, remove, undo, undoName };
 }

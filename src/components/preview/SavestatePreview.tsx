@@ -22,6 +22,7 @@ import { STAGES } from "./stages";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { partBetween, type Part } from "./part";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
+import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { useInputSounds } from "./useInputSounds";
 import { FPS, useLoop } from "./useLoop";
@@ -233,6 +234,10 @@ type SavestatePreviewProps = {
   onLeave?: () => void;
   /** Kept at the frame on screen, for whoever needs to know. */
   frameRef?: RefObject<number>;
+  /** Kept at whether it's paused. */
+  heldRef?: RefObject<boolean>;
+  /** How it was when the app was last open: it starts from there. */
+  resume?: PlayerState | null;
   /** The part that's picked on the timeline, or null for the whole clip. */
   onPart?: (part: Part | null) => void;
 };
@@ -265,10 +270,10 @@ const RHYTHM_COVERS = RHYTHM_HEIGHT + 8;
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, id, goTo = null, mark = null, onLeave, frameRef, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, id, goTo = null, mark = null, onLeave, frameRef, heldRef, resume = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
-  const [isHeld, setIsHeld] = useState(false);
+  const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
@@ -279,9 +284,9 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, on
   const { states } = scene;
   const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
   const hasRhythm = !isStill && isRhythmOn && hasInputs;
-  const [part, setPartOnly] = useState<Part | null>(() => (hasRhythm ? savedPart(id) : null));
+  const [part, setPartOnly] = useState<Part | null>(() => (resume ? resume.part : hasRhythm ? savedPart(id) : null));
   const isStopped = isHeld || isScrubbing;
-  const [at, jump, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined);
+  const [at, jump, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
   /** On their own, so it's no longer where they were sent. */
   const setPart = (next: Part | null) => {
     onLeave?.();
@@ -294,12 +299,14 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, on
   };
   useEffect(() => {
     if (frameRef) frameRef.current = at;
-  }, [frameRef, at]);
+    if (heldRef) heldRef.current = isHeld;
+  }, [frameRef, heldRef, at, isHeld]);
   useEffect(() => {
     onPart?.(part);
     return () => onPart?.(null);
   }, [onPart, part]);
-  const [sentTo, setSentTo] = useState<Part | null>(null);
+  // Already there, when it starts where it was.
+  const [sentTo, setSentTo] = useState<Part | null>(resume ? goTo : null);
   if (goTo !== sentTo) {
     setSentTo(goTo);
     if (goTo) {
@@ -310,12 +317,13 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, on
     // Done pointing, so it isn't going round for a reason anymore.
     else if (part !== null && part === sentTo) setPartOnly(null);
   }
+  const resumed = useRef(resume ? goTo : null);
   const jumpRef = useRef(jump);
   useEffect(() => {
     jumpRef.current = jump;
   });
   useEffect(() => {
-    if (goTo && goTo.to - goTo.from === 1) jumpRef.current(goTo.from, true);
+    if (goTo && goTo !== resumed.current && goTo.to - goTo.from === 1) jumpRef.current(goTo.from, true);
   }, [goTo]);
   const rhythm = useRhythm(isStill ? undefined : id, scene);
   // The stick is half of all inputs and drowns out the presses, so it's silent until it's wanted.

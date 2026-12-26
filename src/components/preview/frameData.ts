@@ -6,7 +6,7 @@
 import type { FrameState } from "@/vite-env";
 import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
 import { countOf, isHitting, isWithin, lastStuck, stateAt } from "./frameCount";
-import { HITBOX, HITSTUN, INVUL, THEM } from "./ScenePicture";
+import { HITBOX, HITSTUN, INVUL, THEM } from "./colors";
 
 const SHIELDSTUN = "#b18cff";
 const LINE = "rgba(255, 255, 255, 0.2)";

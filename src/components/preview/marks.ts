@@ -238,7 +238,7 @@ const LABEL_ROOM = 12;
 
 /** The camera, pulled back if it has to be for everything drawn to fit. */
 export function cameraWith(camera: string, drawings: Drawing[]): string {
-  const [x, y, width, height] = camera.split(" ").map(Number);
+  const [x, , width] = camera.split(" ").map(Number);
   const points = drawings.flatMap((d): Point[] => {
     if (d.is === "line") return [[x + width / 2, d.y]];
     if (d.is === "path") return d.points;
@@ -249,7 +249,13 @@ export function cameraWith(camera: string, drawings: Drawing[]): string {
     if (d.is === "protractor") return [[d.at[0] - 44, d.at[1]], [d.at[0] + 44, d.at[1] + 38]];
     return [[d.at[0] - 10, d.at[1] - 22], [d.at[0] + 10, d.at[1]]];
   });
+  return roomyCamera(camera, points);
+}
+
+/** The camera, pulled back if it has to be to have these in it. */
+export function roomyCamera(camera: string, points: Point[]): string {
   if (!points.length) return camera;
+  const [x, y, width, height] = camera.split(" ").map(Number);
   const left = Math.min(x, ...points.map((p) => p[0] - 6));
   const right = Math.max(x + width, ...points.map((p) => p[0] + 6));
   const top = Math.min(y, ...points.map((p) => -p[1] - LABEL_ROOM));

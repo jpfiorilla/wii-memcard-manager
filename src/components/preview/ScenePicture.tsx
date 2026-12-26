@@ -1,16 +1,14 @@
 import { useId, type ReactNode } from "react";
 import type { Scene } from "@/vite-env";
 import { PINK } from "@/theme/tokens";
+import { HITBOX, HITSTUN, THEM } from "./colors";
 import { isWithin, stateAt } from "./frameCount";
+import { hitstunLeft, reachOf } from "./hitstun";
+import { Smoke } from "./HitstunMarks";
 import { STAGES, type StageShape } from "./stages";
 
 const YOU = PINK;
-export const THEM = "#7cc4ff";
 const OUTLINE = "#0b0716";
-export const HITBOX = "#ffc145";
-/** Also hitboxes that connected. */
-export const HITSTUN = "#ff9147";
-export const INVUL = "#5fe39a";
 
 /** How deep the surface goes, and the depth below which it's all body (so no surface shows down the sides). */
 const SURFACE_DEPTH = 3.5;
@@ -45,6 +43,24 @@ function Stage({ stage }: { stage: StageShape }) {
 /** Can't be hit right now: hollow, with a dotted edge. */
 const INVUL_LOOK = { fillOpacity: 0.12, strokeWidth: 4.5, strokeDasharray: "11 8" };
 
+/** Fills them with hitstun, down to how much is left. */
+function Drain({ outline, t, left }: { outline: string; t: string; left: number }) {
+  const id = useId();
+  const reach = left > 0 ? reachOf(outline, t) : null;
+  if (!reach) return null;
+  const [bottom, top] = reach;
+  return (
+    <>
+      <clipPath id={id}>
+        <rect x={-1000} width={2000} y={bottom - 1} height={(top - bottom) * left + 1} />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>
+        <path data-testid="hitstun" data-left={left.toFixed(2)} d={outline} transform={t} fill={HITSTUN} stroke={OUTLINE} strokeWidth={2} />
+      </g>
+    </>
+  );
+}
+
 /** How long a double jump's ring lasts (electron/main/preview/scene.ts), and how flat it lies. */
 const RING_FRAMES = 18;
 const RING_TILT = 0.28;
@@ -58,12 +74,14 @@ type ScenePictureProps = {
   showsHitboxes?: boolean;
   width?: number | string;
   height?: number | string;
+  /** Behind the characters, in game units with up as up. */
+  behind?: ReactNode;
   /** On top of it all, in game units with up as up. */
   children?: ReactNode;
 };
 
 /** One frame of a scenario: the stage, both characters and their projectiles. Exported videos are made of these too. */
-export function ScenePicture({ scene, at, camera, showsHitboxes = false, width = "100%", height = "100%", children }: ScenePictureProps) {
+export function ScenePicture({ scene, at, camera, showsHitboxes = false, width = "100%", height = "100%", behind, children }: ScenePictureProps) {
   const frame = scene.frames[at];
   const stage = STAGES[scene.stage];
   return (
@@ -84,13 +102,18 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, width =
           const width = 14 + 10 * (1 - (1 - done) ** 2);
           return <ellipse key={i} data-testid="jump-ring" cx={x} cy={y} rx={width} ry={width * RING_TILT} fill="none" stroke="#fff" strokeWidth={2 * (1 - done) + 0.3} opacity={0.85 * (1 - done)} />;
         })}
+        <Smoke scene={scene} at={at} />
+        {behind}
         {frame.sprites.map((s, i) => {
           if (s.isGone) return null;
           const color = s.you ? YOU : THEM;
           return (
             <g key={i}>
               {s.o >= 0 ? (
+                <>
                 <path d={scene.outlines[s.o]} transform={s.t} {...(s.invul ? { "data-testid": "invul", ...INVUL_LOOK, fill: color, stroke: color } : { fill: color, stroke: OUTLINE, strokeWidth: 2 })} />
+                {!s.follower && !s.invul && <Drain outline={scene.outlines[s.o]} t={s.t} left={hitstunLeft(scene.states && stateAt(scene.states[s.you ? 0 : 1], at), at)} />}
+                </>
               ) : (
                 <circle cx={s.x} cy={s.y + 7} r={5} fill={color} />
               )}

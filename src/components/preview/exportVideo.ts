@@ -96,10 +96,10 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   ctx.globalAlpha = 1;
 }
 
-type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; part?: Part | null };
+type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, part }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -141,7 +141,7 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
-      drawPlus(ctx, scene, at, cameras[at]);
+      if (plus) drawPlus(ctx, scene, at, cameras[at]);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {
         const y = HEIGHT - ABOVE_PERCENTS - (frameDataHeight && frameDataHeight + GAP) - CONTROLLER.height;

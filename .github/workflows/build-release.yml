@@ -112,6 +112,37 @@ jobs:
           path: installers/
           if-no-files-found: error
 
+  launch-mac:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installers-macos-15-intel
+          path: got
+      - shell: bash
+        run: |
+          uname -m
+          ditto -x -k got/*.zip out
+          app="$PWD/out/Wii Memcard Manager.app"
+          codesign --verify --deep "$app" && codesign -dv "$app" 2>&1 | grep -i -E "signature|flags"
+          "$app/Contents/MacOS/Wii Memcard Manager" --remote-debugging-port=9333 > log.txt 2>&1 &
+          for i in $(seq 40); do sleep 2; curl -s localhost:9333/json/list > pages.json && grep -q '"type": "page"' pages.json && break; done
+          sleep 6
+          curl -s localhost:9333/json/version; cat pages.json; cat log.txt
+          screencapture -x shot.png || true
+          pgrep -fl "Wii Memcard Manager" | head -3
+          grep -q '"type": "page"' pages.json
+          "$app/Contents/Resources/slp-savestates/slp-savestates" --help || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch
+          path: |
+            shot.png
+            log.txt
+
   publish-to-release:
     needs: [tm-sync, build]
     # A version that isn't out yet gets released, so merging one to main is all it takes.

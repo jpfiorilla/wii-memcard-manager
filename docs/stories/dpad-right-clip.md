@@ -43,6 +43,12 @@ I pressed right during a set on someone else's setup, and I have the replays now
 **10. I forgot I pressed it.**
 *Worked when:* I find it later, without digging through folders.
 
+**10b. It was the last stock.**
+The game ends on the frame they die, so there's no time to press anything.
+*Worked when:* I press right in the first few seconds of the next game, before anything has happened, and I get the end of the last one.
+*Not built. A replay stops on that frame (checked on 4 of yours), but it does have the buttons from the countdown of the next game. The last
+game of the night has no next one, so that would need the app to keep the last stock by itself.*
+
 ### Clips in the app
 
 **11. Going through last night.**

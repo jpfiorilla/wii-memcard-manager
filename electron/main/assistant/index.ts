@@ -24,7 +24,7 @@ async function answer(line: string): Promise<ToolReply> {
     if (tool === DESCRIBE) return { ok: true, result: describeTools() }
     track('flow', `AI app: ${tool}`)
     log.info(`[assistant] ${tool}`, args)
-    return { ok: true, result: await during('Doing what your AI app asked', () => runToolForApp(tool, args)) }
+    return { ok: true, result: await during('Doing what a connected app asked', () => runToolForApp(tool, args)) }
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e)
     log.warn(`[assistant] ${error}`)

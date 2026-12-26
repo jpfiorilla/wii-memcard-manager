@@ -2,7 +2,7 @@
  * Where they were, so the app opens the way they left it. It's read once when the app starts and written while it runs,
  * so a crash costs a second at most. Settings and views that last longer than that are kept on their own.
  */
-import type { SideTab } from "@/components/playlists/SidePanel";
+import type { SideTab, Source } from "@/components/playlists/SidePanel";
 import type { Selection } from "@/components/playlists/selection";
 import type { Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
@@ -12,10 +12,12 @@ export type PlayerState = { frame: number; isHeld: boolean; part: Part | null };
 export type Sent = { path: string; part: Part; mark?: Mark };
 
 export type LastState = {
-  picked: Selection;
+  /** In each list. */
+  picked: Record<Source, Selection>;
+  source: Source;
   tab: SideTab;
   sent: Sent | null;
-  /** The player, and the scenario that was in it. */
+  /** The player, and the scenario or clip that was in it. */
   player: (PlayerState & { path: string }) | null;
 };
 

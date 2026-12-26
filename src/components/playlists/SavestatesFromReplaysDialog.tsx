@@ -18,7 +18,7 @@ import {
 } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import { DpadDown } from "@/components/controls/DpadDown";
+import { DpadDown } from "@/components/controls/Dpad";
 import { FolderRow } from "@/components/controls/FolderRow";
 import { TagField } from "@/components/controls/TagField";
 import { SettingRow } from "@/components/controls/SettingRow";

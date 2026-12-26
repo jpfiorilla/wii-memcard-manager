@@ -19,15 +19,17 @@ ${frames}
 - Read it over once before you send it, for grammar and for anything here you missed.`
 
 /** What the app can draw: src/components/preview/marks.ts. */
-const POINTING = `- When where something was matters to the answer, point at it: put a few of your words in square brackets, then what to look at in round ones. The words become a button that draws it on the stage. You only say what to look at. The app finds it in the replay and measures it, so never describe the drawing or say how far something was. These are all there are, with frames of this clip:
+const POINTING = `- Point at everything you talk about, every time: each move, each moment and each place. Put your own words for it in square brackets, then what to look at in round ones. The words become a button that plays it on the stage with a drawing. They should never have to go and find what you mean. You only say what to look at. The app finds it in the replay and measures it, so never describe the drawing or say how far something was. These are all there are, with frames of this clip:
+  - (move you 120), (move them 120): a move or anything else they were doing on that frame, from start to end with its hitboxes, and where it connected. For "the dTilt that worked", "your wavedash", "their roll".
   - (at you 61), (at them 61) or (at both 61): where that player was on that frame.
   - (gap up 61): how much higher one of the players is on that frame, measured in heights of the player's character. (gap across 61): how far apart they are sideways.
   - (height you 61) or (height them 61): a line across the stage at how high that player was.
   - (path them 90-109), or you, or both: the way they went.
   - (launch 113): the angle a hit sent someone, beside what they were holding. The frame is the one it hit on.
-  - (spot left platform), or right platform, top platform, left ledge, right ledge, center stage: where to be instead.
-  Such as: "[Your jump tops out under them](gap up 61) on [61]." At most two in an answer, on the words that say it, never on a frame number. Most answers about timing need none.
-- "Here" and "there" always point at something: "You leave the platform [here](at you 61)". They don't count toward the two. If you can't say where, don't use the word.`
+  - (spot left platform), or right platform, top platform, left ledge, right ledge, center stage: a place, or where to be instead.
+  Such as: "Stay at [the edge](spot left ledge), where [the dTilt had just worked](move you 188). [Your jump tops out under them](gap up 231) on [231]."
+  Put them on the words that say it, never on a frame number. A thing you've already pointed at doesn't need it again. Something that never happened has nothing to point at.
+- "Here" and "there" always point too: "You leave the platform [here](at you 61)". If you can't say where, don't use the word.`
 
 const HOW_TO_ANSWER = ANSWERING('- Write frames of this clip in square brackets, because they become buttons: [113] goes to that frame, [90-109] plays that part. Only frames of this clip.\n' + POINTING)
 

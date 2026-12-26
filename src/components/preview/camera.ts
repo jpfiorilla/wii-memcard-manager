@@ -22,8 +22,11 @@ const UNDER_FEET = 2;
 const CAMERA_SMOOTHING = 24;
 
 const boundsOf = (f: SceneFrame): Bounds => {
-  const xs = f.sprites.map((s) => s.x);
-  const ys = f.sprites.map((s) => s.y);
+  // Whoever just lost a stock is far below the stage.
+  const there = f.sprites.filter((s) => !s.isGone);
+  const sprites = there.length ? there : f.sprites;
+  const xs = sprites.map((s) => s.x);
+  const ys = sprites.map((s) => s.y);
   return [Math.min(...xs) - PAD.side, Math.max(...xs) + PAD.side, Math.min(...ys, 0) - PAD.below, Math.max(...ys) + PAD.above];
 };
 

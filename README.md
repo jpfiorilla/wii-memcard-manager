@@ -45,6 +45,11 @@ respawn platform instead. **From replays…** does the same for replays you alre
 tournament or set under your base replays folder. Offline games without connect codes find you by
 nametag, port or character from clip settings, then by who pressed D-pad down.
 
+**Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the last 20 seconds before
+the press and 3 after show up in the Clips tab (Command 2), and play like scenarios do. They never go on the memory card. Games already
+in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by
+your opponent.
+
 **Deleted on the Wii:** delete a scenario in TM:CE and, the next time TM Sync starts (or the SD
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
@@ -55,7 +60,7 @@ your Claude plan. Claude can look at the clip frame by frame and take the player
 [API key](https://platform.claude.com/keys/api-keys) to get answers in the tab itself, which Anthropic charges for by the
 question. The menu under the box says which, and what Claude can look at. Nothing is sent until you ask something.
 
-**Use with AI apps:** Settings > Connect Claude adds the app to the Claude desktop app, and Other apps copies the same
+**Connections:** Connect, in Settings, adds the app to the Claude desktop app, and Other apps copies the same
 connection for any AI app that supports [MCP](https://modelcontextprotocol.io). It works on this computer only, while
 Wii Memcard Manager is open. AI apps can look at your scenarios. Reading your notes and making changes are separate
 settings, both off to start with. What you ask, and what it reads to answer, goes to the AI app you connected.

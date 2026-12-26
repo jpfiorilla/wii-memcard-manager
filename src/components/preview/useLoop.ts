@@ -9,16 +9,19 @@ const HOLD_END_MS = 700;
 /** Between times round a part. */
 const PART_GAP_MS = 500;
 
+type Pace = { holdStartMs?: number; /** On the last frame of a part. */ gapMs?: number; /** 1 is the speed of the game. */ speed?: number };
+
 /**
  * The frame, and a way to jump to another. Pausing holds it there; it carries on from the same frame afterwards.
  * A part plays from its start, and leaving it carries on from where that was.
  * `startAt` is a frame to start on instead of the first.
  */
-export function useLoop(count: number, isPaused: boolean, part: Part | null = null, holdStartMs = HOLD_START_MS, startAt = 0) {
+export function useLoop(count: number, isPaused: boolean, part: Part | null = null, { holdStartMs = HOLD_START_MS, gapMs = PART_GAP_MS, speed = 1 }: Pace = {}, startAt = 0) {
+  const fps = FPS * speed;
   const from = part?.from ?? 0;
   const to = part?.to ?? count;
   const lead = part ? 0 : holdStartMs;
-  const loopMs = lead + ((to - from) / FPS) * 1000 + (part ? PART_GAP_MS : HOLD_END_MS);
+  const loopMs = lead + ((to - from) / fps) * 1000 + (part ? gapMs : HOLD_END_MS);
   const first = Math.max(from, Math.min(to - 1, startAt));
   const [frame, setFrame] = useState(first);
   const now = useRef(first);
@@ -32,7 +35,7 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
     const [first, end] = isLeaving ? [0, count] : [from, to];
     now.current = Math.max(first, Math.min(end - 1, target));
     // Half a frame in, so carrying on from here shows this frame first.
-    elapsed.current = lead + ((now.current - from + 0.5) / FPS) * 1000;
+    elapsed.current = lead + ((now.current - from + 0.5) / fps) * 1000;
     start.current = performance.now() - elapsed.current;
     setFrame(now.current);
   };
@@ -47,9 +50,9 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
     const isFirst = startsIn.current?.from === from && startsIn.current.to === to;
     if (isPart && !isFirst) now.current = from;
     if (!isFirst) startsIn.current = null;
-    elapsed.current = now.current === from ? 0 : lead + ((now.current - from + 0.5) / FPS) * 1000;
+    elapsed.current = now.current === from ? 0 : lead + ((now.current - from + 0.5) / fps) * 1000;
     start.current = performance.now() - elapsed.current;
-  }, [isPart, from, to, lead]);
+  }, [isPart, from, to, lead, fps]);
 
   useEffect(() => {
     if (isPaused || count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -57,12 +60,12 @@ export function useLoop(count: number, isPaused: boolean, part: Part | null = nu
     let raf = 0;
     const tick = (time: number) => {
       elapsed.current = Math.max(0, time - start.current) % loopMs;
-      now.current = Math.max(from, Math.min(to - 1, from + Math.floor(((elapsed.current - lead) / 1000) * FPS)));
+      now.current = Math.max(from, Math.min(to - 1, from + Math.floor(((elapsed.current - lead) / 1000) * fps)));
       setFrame(now.current);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [count, isPaused, from, to, lead, loopMs]);
+  }, [count, isPaused, from, to, lead, loopMs, fps]);
   return [frame, seek] as const;
 }

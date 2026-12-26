@@ -43,6 +43,16 @@ it('Shift and Command clicks select several, and deleting them can be undone', a
   await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(25), 10_000)
 })
 
+it('Command 2 opens Clips, which says how to make one and leaves the scenario in the player', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const name = await app.page.getByLabel('Name', { exact: true }).inputValue()
+  await app.page.keyboard.press(`${mod}+2`)
+  await app.page.getByText('Do something sick').waitFor()
+  expect(await app.page.getByLabel('Name', { exact: true }).inputValue()).toBe(name)
+  await app.page.keyboard.press(`${mod}+1`)
+  await app.rows.first().waitFor()
+})
+
 it('Command L goes to Chat and back, and starts with connecting the Claude app', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   const open = () => app.page.getByRole('tab', { selected: true }).textContent()

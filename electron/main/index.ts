@@ -11,6 +11,7 @@ import { readWindowState, writeWindowState } from './windowState'
 import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
+import { registerClipsIpc } from './clips'
 import { registerExportIpc } from './preview/exportIpc'
 import { registerActivityIpc } from './activityIpc'
 import { registerAssistantIpc, startAssistant } from './assistant'
@@ -59,6 +60,8 @@ let tray: Tray | null = null
 let isQuitting = false
 const preload = path.join(__dirname, '../preload/index.mjs')
 const indexHtml = path.join(RENDERER_DIST, 'index.html')
+/** The same as the page (VOID in src/theme/tokens.ts). */
+const BACKGROUND = '#0d0221'
 
 const windowStateFile = () => path.join(app.getPath('userData'), 'window-state.json')
 /** Moving a window says so many times a second. */
@@ -81,7 +84,8 @@ function keepWindowState(w: BrowserWindow) {
   }
   w.on('resize', saveSoon)
   w.on('move', saveSoon)
-  w.on('close', save)
+  // Ahead of whatever hides it.
+  w.prependListener('close', save)
 }
 
 async function createWindow(startHidden = false) {
@@ -96,6 +100,8 @@ async function createWindow(startHidden = false) {
     // Tall enough for a full card of 25 names without scrolling.
     minHeight: 720,
     show: false,
+    // Shows whenever the page isn't there: before it loads, and after it's gone. White unless it's set.
+    backgroundColor: BACKGROUND,
     icon: createAppWindowIcon(process.env.APP_ROOT, process.env.VITE_PUBLIC),
     webPreferences: {
       preload,
@@ -120,7 +126,12 @@ async function createWindow(startHidden = false) {
   // menu bar and leaves the Dock. Only Quit (tray menu or ⌘Q) really exits.
   win.on('close', (e) => {
     log.info(`[window] close requested (quitting=${isQuitting}, tray=${Boolean(tray)})`)
-    if (process.platform !== 'darwin' || isQuitting || !tray) return
+    if (isQuitting) {
+      // Out of sight before the page goes, so nothing flashes. Not from full screen, where hiding leaves a black screen.
+      if (!win?.isFullScreen()) win?.hide()
+      return
+    }
+    if (process.platform !== 'darwin' || !tray) return
     e.preventDefault()
     win?.hide()
     hideFromDock()
@@ -155,6 +166,7 @@ registerActivityIpc()
 registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
+registerClipsIpc()
 registerAssistantIpc()
 registerChatIpc()
 registerUpdatesIpc()

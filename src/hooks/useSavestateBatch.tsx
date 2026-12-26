@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSnackbar } from "notistack";
-import { DpadDown } from "@/components/controls/DpadDown";
+import { DpadDown } from "@/components/controls/Dpad";
 import type { SavestateBatchProgress } from "@/vite-env";
 
 /** Progress of "Savestates from replays", which keeps running when its dialog is closed. */

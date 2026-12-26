@@ -44,7 +44,7 @@ function freeFrom(states: FrameState[], at: number): number | null {
   return null;
 }
 
-type Exchange = { from: number; /** When each can act: you, then them. Null when there's no telling. */ free: [number, number] | null; /** Whose number goes under their feet. */ under?: [boolean, boolean] };
+type Exchange = { from: number; /** When each can act: you, then them. Null when there's no telling. */ free: [number, number] | null; /** The number goes under their feet. */ isUnder?: boolean };
 
 const found = new WeakMap<Scene, Exchange[]>();
 /** Every hit, on them or on a shield, up to the next one. */
@@ -88,45 +88,39 @@ const ABOVE = 23;
 /** Someone this close over them is where the number would go, so it goes under their feet. */
 const STACKED = { across: 14, up: [6, 38] };
 const BELOW = 9;
-/** Closer than this and two numbers would run into each other. */
-const APART = 17;
 
 const spriteOf = (scene: Scene, you: boolean, at: number) => scene.frames[at].sprites.find((s) => s.you === you && !s.follower && !s.isGone);
 
-/** The same for as long as the numbers are up, so they don't jump from head to feet. */
-function underOn(scene: Scene, at: number): [boolean, boolean] {
+/** The same for as long as the number is up, so it doesn't jump from head to feet. */
+function isUnder(scene: Scene, at: number, you: boolean): boolean {
   const all = exchangesOf(scene);
   const i = all.findLastIndex((e) => e.from <= at);
   const { from, free } = all[i];
   const to = Math.min(scene.frames.length, all[i + 1]?.from ?? Infinity, Math.max(...free!));
-  return (all[i].under ??= [true, false].map((you) => {
-    for (let f = from; f < to; f++) {
-      const [s, other] = [spriteOf(scene, you, f), spriteOf(scene, !you, f)];
-      const up = s && other ? other.y - s.y : 0;
-      if (up > STACKED.up[0] && up < STACKED.up[1] && Math.abs(other!.x - s!.x) < STACKED.across) return true;
-    }
-    return false;
-  }) as [boolean, boolean]);
+  return (all[i].isUnder ??= scene.frames.slice(from, to).some((_, k) => {
+    const [s, other] = [spriteOf(scene, you, from + k), spriteOf(scene, !you, from + k)];
+    const up = s && other ? other.y - s.y : 0;
+    return up > STACKED.up[0] && up < STACKED.up[1] && Math.abs(other!.x - s!.x) < STACKED.across;
+  }));
 }
 
-/** The numbers over their heads, in game units, inside what the camera sees. `scale` keeps their size on screen. */
-export function plusTags(scene: Scene, at: number, camera: string, scale: number): PlusTag[] {
+/**
+ * The number over whoever can act first, in game units, inside what the camera sees. Only one, since the other is the same
+ * with a minus: on both it read as if they were stuck equally long. `scale` keeps its size on screen.
+ */
+export function plusTag(scene: Scene, at: number, camera: string, scale: number): PlusTag | null {
   const plus = plusMinusAt(scene, at);
-  if (!plus) return [];
-  const under = underOn(scene, at);
+  // Even, so nobody is first.
+  if (!plus?.[0]) return null;
+  const you = plus[0] > 0;
+  const s = spriteOf(scene, you, at);
+  if (!s) return null;
   const [left, top, width] = camera.split(" ").map(Number);
-  const tags = plus.flatMap((n, i): PlusTag[] => {
-    const s = spriteOf(scene, !i, at);
-    if (!s) return [];
-    return [{ text: signed(n), who: i ? "them" : "you", x: s.x, y: under[i] ? s.y - BELOW * scale : Math.min(s.y + ABOVE, -top - PLUS_SIZE * scale) }];
-  });
-  const [a, b] = tags;
-  if (b && Math.abs(a.y - b.y) < PLUS_SIZE * scale && Math.abs(a.x - b.x) < APART * scale) {
-    const middle = (a.x + b.x) / 2;
-    const way = a.x <= b.x ? 1 : -1;
-    a.x = middle - (way * APART * scale) / 2;
-    b.x = middle + (way * APART * scale) / 2;
-  }
   const edge = PLUS_SIZE * scale;
-  return tags.map((t) => ({ ...t, x: Math.max(left + edge, Math.min(left + width - edge, t.x)) }));
+  return {
+    text: signed(Math.abs(plus[0])),
+    who: you ? "you" : "them",
+    x: Math.max(left + edge, Math.min(left + width - edge, s.x)),
+    y: isUnder(scene, at, you) ? s.y - BELOW * scale : Math.min(s.y + ABOVE, -top - edge),
+  };
 }

@@ -14,7 +14,8 @@ import { promisify } from 'node:util'
 import { log } from '../log'
 import type { Answer, Question } from './ask'
 import { knownNumbers, uncheckedNumbers } from './check'
-import { clipContext, fixNumbers } from './context'
+import { clipContext, fixDraft } from './context'
+import { unpointed, withMoveNames } from './pointed'
 import { systemPrompt } from './prompt'
 import { openSession } from './session'
 import { newTrail, toolsFor } from './tools'
@@ -158,11 +159,15 @@ export async function askClaudeCode(q: Omit<Question, 'client'>, runner: Omit<Ru
   const session = openSession({ scene: q.scene, level: q.level, reach: q.reach, trail, onLook: q.onLook })
   try {
     const check = (text: string) => uncheckedNumbers(text, knownNumbers(trail.shown, trail.frames), q.scene.frames.length)
-    let answer = await runOnce(r, session.token, system, tools, ask, q.signal)
+    const once = async (prompt: string) => withMoveNames(await runOnce(r, session.token, system, tools, prompt, q.signal))
+    let answer = await once(ask)
     let unchecked = check(answer)
-    if (unchecked.length) {
-      answer = await runOnce(r, session.token, system, tools, `${ask}\n\n(Your draft, which they haven't seen: "${answer}")\n${fixNumbers(unchecked)}`, q.signal)
-      unchecked = check(answer)
+    const words = unpointed(answer, q.scene)
+    if (unchecked.length || words.length) {
+      const next = await once(`${ask}\n\n(Your draft, which they haven't seen: "${answer}")\n${fixDraft(unchecked, words)}`)
+      const left = check(next)
+      // Pointing isn't worth a number from nowhere.
+      if (unchecked.length || !left.length) [answer, unchecked] = [next, left]
     }
     return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost: 0, isOnPlan: true, notes: trail.notes }
   } catch (e) {

@@ -1,6 +1,6 @@
 # D-pad right: clip that
 
-**Status:** just ideas for now. Not designed or built.
+**Status:** the Clips tab is built (1.14.0): finding your presses, and playing, naming, deleting and exporting clips like scenarios. Combos, ordering, and video of real Melee aren't.
 
 D-pad down means "I want to practice this". D-pad right would mean "I want to keep this".
 

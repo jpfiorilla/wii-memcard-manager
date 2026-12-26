@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
-import { DpadDown, DpadDownIcon } from "@/components/controls/DpadDown";
+import { DpadDown, DpadIcon } from "@/components/controls/Dpad";
 import { SavestatePreview } from "@/components/preview/SavestatePreview";
 import { LINE, RADIUS, SIZE } from "@/theme/tokens";
 import type { ClipperState, Scene } from "@/vite-env";
@@ -73,7 +73,7 @@ export function Welcome(props: WelcomeProps) {
           about={`When a moment gets away from you, press it and play on. The ${clipper?.seconds ?? 7} seconds before become a scenario.`}
         >
           <Box sx={{ position: "absolute", right: 12, bottom: 12, display: "flex", p: "10px", borderRadius: RADIUS.control, bgcolor: "rgba(13, 2, 33, 0.72)", fontSize: 48, lineHeight: 0 }}>
-            <DpadDownIcon />
+            <DpadIcon />
           </Box>
         </Picture>
         <Picture scene={example3.again} title="Practice it" about="Start TM Sync on the Wii. Your scenarios are waiting in Training Mode." />

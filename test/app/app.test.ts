@@ -154,3 +154,17 @@ it('Command U restarts to update, only once there is one', async () => {
   await press()
   await app.page.getByText('Asked to restart').waitFor()
 })
+
+it('opens the way it was left', async () => {
+  await app.resize(1040, 740)
+  await app.rows.nth(3).click()
+  await app.rows.nth(5).click({ modifiers: ['Shift'] })
+  await app.page.getByRole('button', { name: 'Grid' }).click()
+  const names = await chosen().count()
+  const left = await app.page.evaluate(() => innerWidth)
+  app = await app.reopen()
+  await vi.waitFor(async () => expect(await chosen().count()).toBe(names))
+  expect(names).toBe(3)
+  expect(await app.rows.nth(5).getAttribute('aria-current')).toBe('true')
+  expect(await app.page.evaluate(() => innerWidth)).toBe(left)
+})

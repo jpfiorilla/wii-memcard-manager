@@ -1,6 +1,6 @@
 # Convert to scenario, convert to clip
 
-**Status:** stories only.
+**Status:** built.
 
 D-pad down makes a scenario and D-pad right makes a clip. They're next to each other, and it's the middle of a game.
 
@@ -56,7 +56,14 @@ I recorded it in the Lab, or someone sent it to me.
 It moves. One moment is only ever in one tab, so there's no copy to keep up with. Wanting both is a different wish, and it can be its own item if
 it comes up.
 
-Nothing is deleted either. The scenario's file goes where deleted ones go, so undo and converting back use the real one instead of making a new one.
+Nothing is lost either. The scenario's file is kept beside the clips instead of in the Trash, so undo and converting back use the real one, with its
+date, instead of making a new one. It's only made again if you trimmed the clip differently since.
+
+Undo is converting it back.
+
+- **The replay is gone:** a scenario still makes a clip, but only as long as the scenario was. It goes under the day it was played.
+- **The playlist you're on wouldn't show it:** a new scenario switches to Latest, so it doesn't seem lost.
+- **Some of them can't:** the rest are converted, and it says how many weren't and why.
 
 ## In the menu
 

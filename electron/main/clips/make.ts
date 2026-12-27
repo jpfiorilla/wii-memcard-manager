@@ -11,16 +11,16 @@ import type { ArtStore } from '../preview/art'
 import { inputsFromFrames, motionBetween, withStage } from '../preview/motion'
 import { buildScene } from '../preview/scene'
 import { missedIn } from '../../../src/components/preview/punishes'
-import { FIRST, pressesIn, spansOf, type Span } from './find'
+import { FIRST, pressesIn, spanAt, spansOf, type Span } from './find'
 import { shortName } from './names'
-import { addClip, isKnown, setLookedAt, setPunished, trimPunishes, type Clip } from './store'
+import { addClip, clipWith, isKnown, setDeleted, setLookedAt, setPunished, trimPunishes, type Clip } from './store'
 
 /** What there is before the hit on shield, and after the last chance to punish it. */
 const BEFORE = 180
 const AFTER = 90
 
 /** Same one each time, so looking through a replay again doesn't make it twice. */
-const idOf = (replay: string, what: string) => crypto.createHash('sha1').update(`${path.basename(replay)}:${what}`).digest('hex').slice(0, 16)
+export const idOf = (replay: string, what: string) => crypto.createHash('sha1').update(`${path.basename(replay)}:${what}`).digest('hex').slice(0, 16)
 
 type Wanted = Span & { id: string; punish?: Clip['punish'] }
 
@@ -87,6 +87,19 @@ export async function makeClips(replay: string, config: Config): Promise<Clip[]>
   const made = game ? await addAll(game, spansOf(presses, game.me).map((span) => ({ ...span, id: idOf(replay, `${span.press}`) }))) : []
   await setLookedAt(replay, slp.length)
   return made
+}
+
+/** The clip D-pad right would have made at that frame. Null when it isn't your game or there's nothing there. */
+export async function makeClipAt(replay: string, config: Config, press: number, from: number): Promise<Clip | null> {
+  const game = await openGame(replay, config)
+  if (!game) return null
+  const id = idOf(replay, `${press}`)
+  if (await isKnown(id)) {
+    await setDeleted([id], false)
+    return (await clipWith(id)) ?? null
+  }
+  const span = spanAt(press, game.last)
+  return game.add({ ...span, from: Math.min(span.from, from), id })
 }
 
 /** The ones you missed, from the whole game. What they missed is only marked on the timeline. */

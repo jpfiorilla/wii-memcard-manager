@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import { unfinishedWork } from '../activity'
+import { during, unfinishedWork } from '../activity'
 import { log } from '../log'
 import { track } from '../usage'
 import { appFrom, download, removeAll, swapAfterQuit, unpack, unpacked } from './install'
@@ -64,11 +64,13 @@ async function prepare(release: Release) {
   const file = path.join(dir(), process.platform === 'win32' ? `Wii Memcard Manager ${version}.exe` : 'app.zip')
   let shown = 0
   set({ status: 'downloading', version, notes, progress: 0 })
-  await download(release, file, (progress) => {
-    if (progress - shown < 0.05) return
-    shown = progress
-    set({ status: 'downloading', version, notes, progress })
-  })
+  const get = () =>
+    download(release, file, (progress) => {
+      if (progress - shown < 0.05) return
+      shown = progress
+      set({ status: 'downloading', version, notes, progress })
+    })
+  await during(`Downloading ${version}`, get, true)
   ready = { version, file: process.platform === 'darwin' ? await unpack(file, path.join(dir(), 'new'), version) : file }
   if (process.platform === 'darwin') await fs.promises.rm(file, { force: true })
   set({ status: 'ready', version, notes })
@@ -111,7 +113,8 @@ async function install(): Promise<{ ok: true } | { ok: false; error: string }> {
 
 export function registerUpdatesIpc() {
   ipcMain.handle('updates:get', () => ({ ...state, canUpdate: canInstall() }))
-  ipcMain.handle('updates:check', () => lookOnce())
+  // Only when you ask. It counts as reading, so restarting to update doesn't wait for it.
+  ipcMain.handle('updates:check', () => during('Checking for updates', lookOnce, true))
   ipcMain.handle('updates:install', () => install())
 }
 

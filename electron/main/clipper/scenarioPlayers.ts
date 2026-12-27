@@ -38,6 +38,15 @@ export function rememberPlayers(gciPaths: string[], who: WhoPlayed | null, repla
   }
 }
 
+/** The file name of the replay a scenario was made from. Never throws. */
+export function replayNameOf(id: string): string | undefined {
+  try {
+    return read<ScenarioPlayers>(playersFile())[id]?.replay
+  } catch {
+    return undefined
+  }
+}
+
 /** Who each scenario is against, with the tags given to their codes. Never throws. */
 export function readOpponents(): (id: string) => PlayerNames | undefined {
   try {

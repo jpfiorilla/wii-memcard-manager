@@ -79,6 +79,11 @@ Gravity and fall speed for every character are from SmashWiki.
 - **All four parts, and the arc and DI range only when stopped on a frame.** While it plays they'd give away what's next.
 - **No button for it.** Like invulnerability, it's part of the picture. Exported videos have the color.
 
+## Changed (December 27, 2026)
+
+- **There's a button for DI.** It shows the arc and the DI range while it plays too, and the camera pulls back in time for them. Off, they're
+  there when it's paused, like before. Exported videos have them when it's on and they're set to show what you see.
+
 ## Changed (December 26, 2026)
 
 - **The smoke is gone.** It looked good and said nothing you could use. What replaces it is in the plus and minus stories.

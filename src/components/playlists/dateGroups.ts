@@ -12,20 +12,22 @@ function dayOf(ms: number): Date {
 const daysBetween = (from: Date, to: Date) => Math.round((Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) - Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) / 86_400_000);
 const say = (day: Date, how: Intl.DateTimeFormatOptions) => day.toLocaleDateString("en-US", how);
 
-/** The heading it goes under, and whether that's one day or many. */
-export function headingFor(ms: number, now: number): { title: string; isOneDay: boolean } {
+type Heading = { title: string; /** Of the month, when it's one day and not many. */ day?: number };
+
+/** The heading it goes under. */
+export function headingFor(ms: number, now: number): Heading {
   const [day, today] = [dayOf(ms), dayOf(now)];
   const ago = daysBetween(day, today);
-  if (ago <= 0) return { title: "Today", isOneDay: true };
-  if (ago === 1) return { title: "Yesterday", isOneDay: true };
-  if (ago < 7) return { title: say(day, { weekday: "long" }), isOneDay: true };
+  if (ago <= 0) return { title: "Today", day: day.getDate() };
+  if (ago === 1) return { title: "Yesterday", day: day.getDate() };
+  if (ago < 7) return { title: say(day, { weekday: "long" }), day: day.getDate() };
   const months = (today.getFullYear() - day.getFullYear()) * 12 + today.getMonth() - day.getMonth();
-  if (months === 0) return { title: "Earlier this month", isOneDay: false };
-  if (months === 1) return { title: "Last month", isOneDay: false };
-  return { title: say(day, { month: "long", ...(day.getFullYear() !== today.getFullYear() && { year: "numeric" }) }), isOneDay: false };
+  if (months === 0) return { title: "Earlier this month" };
+  if (months === 1) return { title: "Last month" };
+  return { title: say(day, { month: "long", ...(day.getFullYear() !== today.getFullYear() && { year: "numeric" }) }) };
 }
 
-export type DateGroup<T> = { title: string; isOneDay: boolean; items: T[] };
+export type DateGroup<T> = Heading & { items: T[] };
 
 /** In the order they come, newest first. */
 export function byDate<T>(items: T[], now: number, when: (item: T) => number): DateGroup<T>[] {

@@ -38,6 +38,7 @@ export const HOTKEYS = {
   skipBack: { keys: ["ArrowLeft"], cap: "←" },
   skipForward: { keys: ["ArrowRight"], cap: "→" },
   hitboxes: { keys: ["h"], cap: "H" },
+  di: { keys: ["d"], cap: "D" },
   inputs: { keys: ["i"], cap: "I" },
   rhythm: { keys: ["r"], cap: "R" },
   nudgeBack: { keys: ["["], cap: "[" },

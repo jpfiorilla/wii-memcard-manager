@@ -5,7 +5,7 @@
  * How far to trust it is in docs/stories/eye-for-the-game.md: it was run on every move that really was used in 8 games.
  */
 import { facingOf, shapeOf } from '../../../src/components/preview/outline'
-import { STAGES, groundUnder } from '../../../src/components/preview/stages'
+import { groundUnder, platformsOn } from '../../../src/components/preview/stages'
 import { AERIALS, FREE_IN_AIR, couldStart, isAerial, isInAir, isSpecial, movesFor, type Cell, type Ghost, type Move, type Special, type Tries, type Verdict } from '../../../src/components/preview/tries'
 import { animationName, characters, type ArtStore } from './art'
 import { moveData, type FrameState } from './frameStates'
@@ -117,7 +117,7 @@ function specialFlight(scene: Scene, who: Who, move: Special, at: number, last: 
     let y = from.y + moved[1]
     // It goes on when they land in it.
     const before = out[out.length - 1]?.pose.y ?? from.y
-    for (const height of [0, ...heightsOf(scene, x)]) if (before >= height - 0.01 && y < height && groundUnder(scene.stage, x, height)) floor = height
+    for (const height of [0, ...heightsOf(scene, at + n - 1, x)]) if (before >= height - 0.01 && y < height && groundUnder(scene.stage, x, height, scene.frames[at + n - 1])) floor = height
     y = Math.max(y, floor)
     const pose = { ckind, x, y, facing, ...poseOn(special, n) } as FighterPose
     out.push({ pose, hitboxes: hitboxesOf(pose, facing) })
@@ -125,7 +125,7 @@ function specialFlight(scene: Scene, who: Who, move: Special, at: number, last: 
   return out
 }
 
-const heightsOf = (scene: Scene, x: number) => (STAGES[scene.stage]?.moving ? [] : (STAGES[scene.stage]?.platforms ?? [])).filter(([l, r]) => x >= l && x <= r).map(([, , height]) => height)
+const heightsOf = (scene: Scene, at: number, x: number) => platformsOn(scene.stage, scene.frames[at]).filter(([l, r]) => x >= l && x <= r).map(([, , height]) => height)
 
 /** Where it would be, frame by frame. In the air they go the way they went, and on the ground they stay put. */
 function flightOf(scene: Scene, who: Who, move: Move, at: number, last: number, faces?: number) {

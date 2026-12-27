@@ -11,6 +11,7 @@ import { app, ipcMain } from 'electron'
 import { decodeTmceExportHeader } from '../gcmemcard/tmceExportHeader'
 import { readUserSettings } from '../userSettings'
 import { sharing } from '../shared'
+import { isTrashed, trashedFile } from '../trash/store'
 import { track } from '../usage'
 import { writeWhole } from '../wholeFile'
 import { readLedger } from '../clipper/ledger'
@@ -127,8 +128,9 @@ async function sceneOf(gciPath: string, still: boolean, isWhole = false): Promis
   const clip = clipIdOf(gciPath)
   if (clip) return sceneOfClip(clip, still, isWhole)
   const { gciFolder } = await readUserSettings()
-  const resolved = path.resolve(gciPath)
-  if (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci') {
+  const trashed = isTrashed(gciPath) ? await trashedFile(gciPath) : null
+  const resolved = trashed ?? path.resolve(gciPath)
+  if (!trashed && (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci')) {
     return { ok: false, error: 'Not in the scenarios folder' }
   }
   const gci = await fs.readFile(resolved)

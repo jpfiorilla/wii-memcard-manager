@@ -4,6 +4,7 @@ import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import RemoveIcon from "@mui/icons-material/Remove";
 import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
+import ContentCutIcon from "@mui/icons-material/ContentCut";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import { Keycaps } from "@/components/controls/Tip";
@@ -26,6 +27,8 @@ type RecordingMenuProps = {
   onSetInPlaylist: (id: string, recordings: CardRecording[], isIn: boolean) => void;
   onNewPlaylist: (recordings: CardRecording[]) => void;
   onWho: (recordings: CardRecording[]) => void;
+  /** For clips. */
+  onTrim: (recording: CardRecording) => void;
   /** Makes scenarios of missed punishes. */
   onToCard: (recordings: CardRecording[]) => void;
   onExport: (recording: CardRecording) => void;
@@ -36,7 +39,7 @@ type RecordingMenuProps = {
 const icon = { width: 20, display: "grid", placeItems: "center", flex: "none" };
 
 /** Everything you can do to the selected scenarios or clips. */
-export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onToCard, onExport, partOf }: RecordingMenuProps) {
+export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onTrim, onToCard, onExport, partOf }: RecordingMenuProps) {
   if (!target) return null;
   const { recordings } = target;
   const part = partOf(recordings[0]);
@@ -104,6 +107,15 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
         <MenuItem data-track="Right-click menu > Put on card" onClick={pick(() => onToCard(recordings))}>
           <SdCardOutlinedIcon sx={{ fontSize: 20 }} />
           Put {many ? `${many} ` : ""}on the card
+        </MenuItem>
+      )}
+      {!many && !playlists && (
+        <MenuItem data-track="Right-click menu > Trim" onClick={pick(() => onTrim(recordings[0]))}>
+          <ContentCutIcon sx={{ fontSize: 20 }} />
+          Trim
+          <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
+            <Keycaps hotkeys={["trim"]} />
+          </Box>
         </MenuItem>
       )}
       {!many && (

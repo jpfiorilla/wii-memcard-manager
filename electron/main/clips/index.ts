@@ -14,7 +14,7 @@ import { track } from '../usage'
 import { readUserSettings } from '../userSettings'
 import { asRecording, clipIdOf } from './ids'
 import { makeClips, makePunishes } from './make'
-import { clipWith, dropDeleted, dropPunishes, hasEnoughPunishes, readClips, renameClip, setDeleted, wasLookedAt, wasPunished, type Clip } from './store'
+import { clipWith, dropDeleted, dropPunishes, hasEnoughPunishes, readClipMotion, readClips, renameClip, setDeleted, setTrim, wasLookedAt, wasPunished, type Clip } from './store'
 
 function changed() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('clips:changed')
@@ -124,6 +124,15 @@ export function registerClipsIpc(getConfig: () => Config | null) {
   })
   ipcMain.handle('clips:rename', (_e, at: string, name: string) => renameClip(clipIdOf(at) ?? '', String(name).trim()).then(changed))
   ipcMain.handle('clips:delete', (_e, paths: string[]) => setDeleted(idsIn(paths), true).then(changed))
+  ipcMain.handle('clips:trim', async (_e, at: string, trim: { from: number; to: number } | null) => {
+    const id = clipIdOf(at) ?? ''
+    const count = (await readClipMotion(id, true)).motion.frames.length
+    const isAll = !trim || (trim.from <= 0 && trim.to >= count)
+    if (trim && !isAll && !(trim.from >= 0 && trim.to <= count && trim.to - trim.from > 1)) return
+    track('flow', isAll ? 'Clip put back whole' : 'Clip trimmed')
+    await setTrim(id, isAll ? null : { from: trim.from, to: trim.to })
+    changed()
+  })
   ipcMain.handle('clips:toCard', (_e, paths: string[]) => toCard(paths, getConfig()))
   ipcMain.handle('clips:restore', (_e, paths: string[]) => setDeleted(idsIn(paths), false).then(changed))
 }

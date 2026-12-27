@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
 import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
+import ContentCutIcon from "@mui/icons-material/ContentCut";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { PreviewBox, type PlayerLink } from "@/components/preview/PreviewBox";
+import type { Part } from "@/components/preview/part";
+import { FPS } from "@/components/preview/useLoop";
 import { Tip } from "@/components/controls/Tip";
 import type { CardRecording } from "@/vite-env";
 import { CONTROL, FIELD, FOCUS, HOVER, LINE, RADIUS, SIZE, STAGE } from "@/theme/tokens";
@@ -55,6 +58,43 @@ function NameField({ name, onRename }: { name: string; onRename: (name: string) 
   );
 }
 
+type Trimming = { part: Part; total: number; onSave: () => void; onCancel: () => void; onAll: () => void };
+
+const seconds = (frames: number) => (frames / FPS).toFixed(1);
+
+/** What takes the place of the name and the buttons while you pick what to keep. */
+function TrimBar({ part, total, onSave, onCancel, onAll }: Trimming) {
+  const kept = part.to - part.from;
+  return (
+    <>
+      <Typography data-testid="trim-length" sx={{ flex: 1, minWidth: 0, pl: "4px", fontSize: SIZE.big, fontWeight: 700, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+        {seconds(kept)}{" "}
+        <Box component="span" sx={{ color: "text.secondary", fontSize: SIZE.body, fontWeight: 500 }}>
+          of {seconds(total)} seconds
+        </Box>
+      </Typography>
+      {kept < total && (
+        <Tip lines={[{ label: "Keep the whole clip" }]}>
+          <ButtonBase data-track="Trim: keep all" onClick={onAll} sx={{ ...button, border: 0, px: "14px", color: "text.secondary" }}>
+            Keep all
+          </ButtonBase>
+        </Tip>
+      )}
+      <Tip lines={[{ label: "Leave it as it was", hotkeys: ["wholeClip"] }]}>
+        <ButtonBase data-track="Trim: cancel" onClick={onCancel} sx={{ ...button, px: "14px" }}>
+          Cancel
+        </ButtonBase>
+      </Tip>
+      <Tip lines={[{ label: "Keep what's between the handles", hotkeys: ["finish"] }]} note="You can trim it again later and get the rest back">
+        <ButtonBase data-track="Trim: save" onClick={onSave} sx={{ ...button, px: "18px", gap: "8px", border: 0, bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.light" } }}>
+          <ContentCutIcon sx={{ fontSize: 20 }} />
+          Trim
+        </ButtonBase>
+      </Tip>
+    </>
+  );
+}
+
 type PlayerProps = {
   recording: CardRecording | null;
   link: PlayerLink;
@@ -66,13 +106,17 @@ type PlayerProps = {
   deletes: number;
   isClip: boolean;
   onDelete: () => void;
+  /** Null for scenarios. */
+  onTrim: (() => void) | null;
+  /** While it's being trimmed. */
+  trimming: Trimming | null;
   /** For missed punishes, which can be made into scenarios. */
   onToCard: (() => void) | null;
   onUndo: () => void;
 };
 
 /** The picked scenario or clip, big, with everything you do to one right under it. */
-export function Player({ recording, link, undoName, onMenu, onRename, deletes, isClip, onDelete, onToCard, onUndo }: PlayerProps) {
+export function Player({ recording, link, undoName, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label={isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -88,7 +132,8 @@ export function Player({ recording, link, undoName, onMenu, onRename, deletes, i
         )}
       </Box>
 
-      <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px" }}>
+      <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px", containerType: "inline-size" }}>
+        {trimming ? <TrimBar {...trimming} /> : <>
         {recording ? <NameField key={recording.path} name={recording.name} onRename={onRename} /> : <Box sx={{ flex: 1 }} />}
         {undoName !== null && (
           <Tooltip describeChild title={`Bring back ${undoName}`}>
@@ -105,6 +150,16 @@ export function Player({ recording, link, undoName, onMenu, onRename, deletes, i
             </ButtonBase>
           </Tip>
         )}
+        {onTrim && (
+          <Tip lines={[{ label: "Keep only part of it", hotkeys: ["trim"] }]}>
+            <ButtonBase data-track="Trim clip" aria-label="Trim" onClick={onTrim} sx={{ ...button, px: "14px", gap: "8px" }}>
+              <ContentCutIcon sx={{ fontSize: 20 }} />
+              <Box component="span" sx={{ "@container (max-width: 640px)": { display: "none" } }}>
+                Trim
+              </Box>
+            </ButtonBase>
+          </Tip>
+        )}
         <Tip lines={[{ label: isClip ? "Delete this clip" : "Move to the Trash", hotkeys: ["delete"] }]}>
           <span>
             <ButtonBase data-track="Delete recording" data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px" }}>
@@ -113,6 +168,7 @@ export function Player({ recording, link, undoName, onMenu, onRename, deletes, i
             </ButtonBase>
           </span>
         </Tip>
+        </>}
       </Box>
     </Box>
   );

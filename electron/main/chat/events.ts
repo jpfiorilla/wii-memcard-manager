@@ -3,6 +3,7 @@
  * does this counting so that Claude never has to. Frames are numbered from 1, like in the player.
  */
 import { HELPLESS, freeAt, plusOn, signed } from '../../../src/components/preview/plusMinus'
+import { lMissText } from '../../../src/components/preview/lCancel'
 import { STAGES } from '../../../src/components/preview/stages'
 import { ckindName } from '../gcmemcard/tmceExportHeader'
 import type { ControllerInput } from '../preview/inputs'
@@ -61,7 +62,7 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
     if (s.kind === 'shieldstun' && s.length) parts.push(`${s.length} frames`)
     if (s.name === 'Ledge' && s.ledge && s.to < frames.length) parts.push(`${Math.max(0, s.ledge[1] - s.to)} invul frames left after`)
     if (s.name.endsWith(' land') && s.length) {
-      parts.push(`${s.length} frames`, ...(s.lCanceled === undefined ? [] : [s.lCanceled ? 'L-canceled' : 'not L-canceled']))
+      parts.push(`${s.length} frames`, ...(s.lCanceled === undefined ? [] : [s.lCanceled ? 'L-canceled' : `not L-canceled${s.lMissedBy === undefined ? '' : s.lMissedBy === null ? ', never pressed it' : `, pressed it ${lMissText(s)}`}`]))
     }
     for (const [first, last] of s.hits ?? []) {
       const at = s.counts.flatMap((n, i) => (n >= first && n <= last ? [s.from + i] : []))

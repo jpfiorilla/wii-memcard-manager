@@ -3,6 +3,7 @@ import { animationName, characters, type ArtStore } from './art'
 import { isDoubleJump, isSameState, statesOf, withConnections, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
+import { withLMisses } from './lCancels'
 import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
 import { STAGES, type Platform } from '../../../src/components/preview/stages'
@@ -177,7 +178,8 @@ export async function buildScene(
   if (!around) return scene
   const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
     const poses = frames.map((f) => f[side][0])
-    return { poses, states: statesOf(poses, around[side].lead, around[side].tail) }
+    const states = statesOf(poses, around[side].lead, around[side].tail)
+    return { poses, states: inputs?.[side].length ? withLMisses(states, out.map((f) => f.inputs![side === 'hmn' ? 0 : 1]), (at) => Boolean(poses[at]?.lag)) : states }
   })
   const known: Scene = { ...scene, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }
   return { ...known, punishes: punishesOf(known) }

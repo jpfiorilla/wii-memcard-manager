@@ -259,6 +259,7 @@ export type FrameState = {
   charging?: [from: number, to: number][]
   connected?: [from: number, to: number][]
   lCanceled?: boolean
+  lMissedBy?: number | null
   ledge?: [from: number, to: number]
   invulTo?: number
 }

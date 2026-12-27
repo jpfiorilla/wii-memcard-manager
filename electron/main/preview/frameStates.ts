@@ -58,6 +58,8 @@ export type FrameState = {
   connected?: Range[]
   /** For an aerial's landing. */
   lCanceled?: boolean
+  /** For a missed L-cancel: frames late, or early when it's below 0. Null when they never pressed it, and missing when that isn't known. */
+  lMissedBy?: number | null
   /** From grabbing the ledge until the invul it gives is over. They keep what's left when they let go. Can start before the clip does. */
   ledge?: Range
   /** For a getup: where its invul ends, whether that's its own or the rest of the ledge's. */

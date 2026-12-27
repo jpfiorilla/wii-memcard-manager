@@ -158,7 +158,6 @@ Built (1.24.0). ⌘T is also Trim in QuickTime. The whole clip stays on disk, an
 - **Drag a handle:** the player shows the frame you're on. Let go of the start and it plays from there; let go of the end and it plays the last second up to it.
 - **To the exact frame:** stop on it with `,` and `.`, then `[` starts it there and `]` ends it there.
 - **Picked a part to loop first?** Trimming starts from that.
-- A missed punish that's trimmed still makes the same scenario when it's put on the card.
 
 ## To decide
 

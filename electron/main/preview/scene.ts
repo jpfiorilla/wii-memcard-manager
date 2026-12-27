@@ -5,6 +5,7 @@ import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
+import { STAGES, type Platform } from '../../../src/components/preview/stages'
 import { punishesOf } from './outOfShield'
 import type { Punish } from '../../../src/components/preview/punishes'
 import { rulerFor, type Ruler } from './ruler'
@@ -28,7 +29,7 @@ export type SceneSprite = {
 }
 /** The ring a double jump leaves where it started. `age` is 0 on its first frame. */
 export type JumpRing = { x: number; y: number; age: number }
-export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; rings?: JumpRing[]; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; rings?: JumpRing[]; platforms?: Platform[]; randall?: Platform; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
 export type Scene = {
   stage: number
   hmn: number
@@ -54,6 +55,7 @@ const BLASTOFF_ACTIONS = new Set([355, 356])
 const SPACIES = new Set([2, 20])
 const FULL_SHIELD = 60
 const RING_FRAMES = 18
+const RANDALL_WIDTH = 11.9
 
 const followsFacing = (anim: string) => anim.includes('Jump') || anim === 'SpecialHi' || anim === 'SpecialAirHi'
 
@@ -153,6 +155,14 @@ export async function buildScene(
     }
     const frame: SceneFrame = { sprites, percents: [Math.floor(f.hmn[0].percent), Math.floor(f.cpu[0].percent)] }
     if (f.items) frame.items = f.items
+    if (f.moved?.fountain) {
+      const [left, right] = f.moved.fountain
+      frame.platforms = STAGES[base.stage].platforms.map(([l, r, y]): Platform => [l, r, l > 0 ? right : r < 0 ? left : y])
+    }
+    if (f.moved?.randall) {
+      const [left, height] = f.moved.randall
+      frame.randall = [left, left + RANDALL_WIDTH, height]
+    }
     const rings = jumps.filter((j) => at - j.from < RING_FRAMES).map(({ x, y, from }) => ({ x, y, age: at - from }))
     if (rings.length) frame.rings = rings
     if (inputs) {

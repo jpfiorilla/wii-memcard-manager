@@ -240,6 +240,9 @@ export type SceneFrame = {
   percents: [number, number]
   items?: { x: number; y: number }[]
   rings?: { x: number; y: number; age: number }[]
+  /** [left, right, height]. Where platforms that move are, when the replay says. */
+  platforms?: [number, number, number][]
+  randall?: [number, number, number]
   inputs?: [you: ControllerInput | null, them: ControllerInput | null]
 }
 /** What a character is doing for a stretch of frames (main process: electron/main/preview/frameStates.ts). */

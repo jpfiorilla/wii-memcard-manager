@@ -6,10 +6,11 @@
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { CKIND_BY_INTERNAL, isSameState } from './frameStates'
 import type { ControllerInput } from './inputs'
+import { hasMovingParts, movedIn, type Moved } from './movingStages'
 import type { FighterPose, Savestate } from './readSavestate'
 
 export type Projectile = { x: number; y: number }
-export type MotionFrame = { hmn: FighterPose[]; cpu: FighterPose[]; items?: Projectile[] }
+export type MotionFrame = { hmn: FighterPose[]; cpu: FighterPose[]; items?: Projectile[]; moved?: Moved }
 type Side = 'hmn' | 'cpu'
 /** The rest of what someone was already doing when it starts, and is still doing when it ends. */
 type Around = { lead: FighterPose[]; tail: FighterPose[] }
@@ -20,6 +21,15 @@ export type Motion = {
   /** Missing in movement kept before it said what was L-canceled. */
   hasLCancels?: true
 }
+
+/** Puts what the stage was doing in movement, which starts on that frame of the game. The same movement when it can't be told. */
+export function withStage(motion: Motion, stage: number, start: number, frames: ReplayFrames | null): Motion {
+  const moved = movedIn(stage, start, motion.frames.length, frames)
+  return moved ? { ...motion, frames: motion.frames.map((f, i) => ({ ...f, moved: moved[i] })) } : motion
+}
+
+/** Movement kept before stages moved doesn't have it. */
+export const lacksStage = (motion: Motion, stage: number) => hasMovingParts(stage) && !motion.frames[0].moved
 
 /** Longer than any move. */
 const MOST_AROUND = 240
@@ -85,7 +95,8 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
   const me = ports.find((p) => isAt(postOf(save.frame, p), save.hmn[0]))
   const them = ports.find((p) => p !== me && isAt(postOf(save.frame, p), save.cpu[0]))
   if (me === undefined || them === undefined) return null
-  return motionBetween(frames, me, them, save.frame, save.length)
+  const motion = motionBetween(frames, me, them, save.frame, save.length)
+  return motion && withStage(motion, save.stage, save.frame, frames)
 }
 
 /** The movement of the players in those ports, from a frame on. */

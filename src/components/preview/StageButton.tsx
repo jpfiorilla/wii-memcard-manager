@@ -17,7 +17,6 @@ type StageButtonProps = {
   track: string;
   isOn?: boolean;
   isUnavailable?: boolean;
-  tipSide?: "top" | "bottom";
   onClick?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   /** Called as the pointer goes down, for something that repeats while held. Give it with onStep. */
@@ -28,9 +27,9 @@ type StageButtonProps = {
 };
 
 /** A round-cornered button on top of the stage. */
-export function StageButton({ label, does = label, hotkey, also, note, track, isOn, isUnavailable, tipSide = "top", onClick, onContextMenu, onHold, onStep, children }: StageButtonProps) {
+export function StageButton({ label, does = label, hotkey, also, note, track, isOn, isUnavailable, onClick, onContextMenu, onHold, onStep, children }: StageButtonProps) {
   return (
-    <Tip placement={tipSide} lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }, ...(also && !isUnavailable ? [also] : [])]} note={note}>
+    <Tip placement="bottom" lines={[{ label: does, hotkeys: isUnavailable ? undefined : [hotkey] }, ...(also && !isUnavailable ? [also] : [])]} note={note}>
       <ButtonBase
         aria-label={label}
         aria-pressed={isOn}

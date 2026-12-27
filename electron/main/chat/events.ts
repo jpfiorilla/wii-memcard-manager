@@ -95,6 +95,18 @@ export function eventsOf(scene: Scene): ClipEvent[] {
 
 const whole = (n: number) => Math.round(n) || 0
 
+/** Often enough to follow something that moves. */
+const EVERY = 30
+
+/** Where what moves on the stage was, every half second. */
+function movingParts({ frames }: Scene): string[] {
+  const moments = frames.map((f, i) => [f, i + 1] as const).filter((_, i) => i % EVERY === 0)
+  const say = (heading: string, at: (f: Scene['frames'][number]) => string) => [`${heading}: ${moments.map(([f, n]) => `${n}: ${at(f)}`).join('; ')}`]
+  if (frames[0].platforms) return say('The side platforms move. Heights (left, right) by frame', ({ platforms }) => platforms!.filter(([l, r]) => l > 0 || r < 0).map(([, , y]) => (y < 1.2 ? 'under' : whole(y))).join(', '))
+  if (frames[0].randall) return say('Randall, the cloud, by frame', ({ randall }) => `x ${whole(randall![0])} to ${whole(randall![1])} at y ${whole(randall![2])}`)
+  return []
+}
+
 /** The clip in words: who, where, how long, then every event. */
 export function describeClip(scene: Scene): string {
   const stage = STAGES[scene.stage]
@@ -103,8 +115,9 @@ export function describeClip(scene: Scene): string {
   return [
     `You: ${ckindName(scene.hmn)}, ${percents[0]}% at the start. Them: ${ckindName(scene.cpu)}, ${percents[1]}%.`,
     `Stage: ${stageNames(scene.stage)}.${ledge ? ` Ledges at x -${Math.round(ledge)} and ${Math.round(ledge)}, floor at y 0.` : ''}${
-      stage?.platforms.length ? ` Platforms: ${stage.platforms.map(([a, b, y]) => `x ${whole(a)} to ${whole(b)} at y ${whole(y)}`).join('; ')}.${stage.moving ? ' They move.' : ''}` : ''
+      stage?.platforms.length ? ` Platforms: ${stage.platforms.map(([a, b, y]) => `x ${whole(a)} to ${whole(b)} at y ${whole(y)}`).join('; ')}.${stage.moving && !scene.frames[0].platforms ? ' They move.' : ''}` : ''
     }`,
+    ...movingParts(scene),
     `${scene.frames.length} frames, 60 a second, numbered from 1.`,
     '',
     'frames   who   what',

@@ -66,8 +66,7 @@ export async function setActivePlaylist(id: string): Promise<void> {
   const s = await readUserSettings()
   const resolved = resolvePlaylistId(id, s.customPlaylists)
   log.info(`[playlist] now "${playlistName(resolved, s.customPlaylists, ckindName)}" (${resolved})`)
-  const customPlaylists = s.customPlaylists.map((c) => (c.id === resolved ? { ...c, usedAt: Date.now() } : c))
-  await mergeUserSettings({ activePlaylist: resolved, customPlaylists })
+  await mergeUserSettings((now) => ({ activePlaylist: resolved, customPlaylists: now.customPlaylists.map((c) => (c.id === resolved ? { ...c, usedAt: Date.now() } : c)) }))
   playlistsChanged()
   void rebuildNow()
 }
@@ -77,8 +76,7 @@ export async function savePlaylist(raw: Partial<CustomPlaylist>): Promise<{ ok: 
   const p = sanitizeCustomPlaylist({ ...raw, id: raw.id || `yours:${randomUUID().slice(0, 8)}`, usedAt: Date.now() })
   if (!p) return { ok: false, error: 'A playlist needs a name.' }
   const exists = s.customPlaylists.some((c) => c.id === p.id)
-  const customPlaylists = exists ? s.customPlaylists.map((c) => (c.id === p.id ? p : c)) : [...s.customPlaylists, p]
-  await mergeUserSettings({ customPlaylists })
+  await mergeUserSettings(({ customPlaylists: now }) => ({ customPlaylists: now.some((c) => c.id === p.id) ? now.map((c) => (c.id === p.id ? p : c)) : [...now, p] }))
   log.info(`[playlist] ${exists ? 'updated' : 'created'} "${p.name}" (${p.id})`, p)
   playlistsChanged()
   if (s.activePlaylist === p.id) void rebuildNow()
@@ -95,10 +93,10 @@ export async function setInPlaylist(id: string, scenarios: string[], isIn: boole
 export async function deletePlaylist(id: string): Promise<void> {
   const s = await readUserSettings()
   const wasActive = s.activePlaylist === id
-  await mergeUserSettings({
-    customPlaylists: s.customPlaylists.filter((c) => c.id !== id),
-    ...(wasActive ? { activePlaylist: DEFAULT_PLAYLIST } : {}),
-  })
+  await mergeUserSettings((now) => ({
+    customPlaylists: now.customPlaylists.filter((c) => c.id !== id),
+    ...(wasActive && { activePlaylist: DEFAULT_PLAYLIST }),
+  }))
   log.info(`[playlist] deleted ${id}${wasActive ? '; back to Latest' : ''}`)
   playlistsChanged()
   if (wasActive) void rebuildNow()
@@ -127,7 +125,7 @@ export function registerReshuffleOnSync() {
     void (async () => {
       const s = await readUserSettings()
       if (!playlistShuffles(s.activePlaylist, s.customPlaylists)) return
-      await mergeUserSettings({ shuffleSeed: s.shuffleSeed + 1 })
+      await mergeUserSettings((now) => ({ shuffleSeed: now.shuffleSeed + 1 }))
       log.info('[playlist] Wii synced a shuffled card; building a new mix for next time')
       track('flow', 'reshuffle after Wii sync')
       playlistsChanged()

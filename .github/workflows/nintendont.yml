@@ -1,0 +1,39 @@
+name: Nintendont for reps
+
+# Regular Nintendont with its network mailbox open to Training Mode. See docs/stories/reps.md.
+# Nothing uses the result yet: it's an artifact to try on a Wii.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["tm-sync/nintendont/**", ".github/workflows/nintendont.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+      - name: Get the Nintendont it's for, and change it
+        shell: bash
+        run: |
+          git init -q nintendont && cd nintendont
+          git fetch -q --depth 1 https://github.com/FIX94/Nintendont "$(cat ../ours/tm-sync/nintendont/COMMIT)"
+          git checkout -q FETCH_HEAD
+          git apply --stat --apply ../ours/tm-sync/nintendont/reps.patch
+      # Nintendont needs the Wii's compiler and the ARM one, and there's no image with both. Newer ones than these turn down
+      # some of its code.
+      - name: Build
+        shell: bash
+        run: |
+          for tag in 20230622 20230526 20230911 20231108 20240202; do docker pull -q devkitpro/devkitarm:$tag && break; done
+          arm=$(docker create devkitpro/devkitarm:$tag)
+          docker cp -q "$arm:/opt/devkitpro/devkitARM" devkitARM
+          docker run --rm -v "$PWD:/work" -w /work -e DEVKITARM=/work/devkitARM devkitpro/devkitppc:20230622 make -C nintendont
+          ls -la nintendont/loader/*.dol
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nintendont-reps
+          path: nintendont/loader/loader.dol
+          if-no-files-found: error

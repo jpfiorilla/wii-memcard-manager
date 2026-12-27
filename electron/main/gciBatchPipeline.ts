@@ -17,11 +17,9 @@ export const BUILD_GAMES = new Set(['GTME'])
 /** Bump when card contents rules change so existing staged cards get rebuilt (3: playlists). */
 const BUILD_FORMAT = 3
 import { formatEmptyCard } from './gcmemcard/format'
-import {
-  gcTimestampSecondsFromUnixMs,
-  importGcisIntoMemcardGreedy,
-  MemcardImage,
-} from './gcmemcard'
+import { importGcisIntoMemcardGreedy } from './gcmemcard'
+import { gcTimestampSecondsFromUnixMs } from './gcmemcard/gcTime'
+import { MemcardImage } from './gcmemcard/memcardImage'
 import { scanLibrary } from './recordingLibrary'
 import { playlistName, resolvePlaylistId, selectRecordings } from './playlists'
 import { ckindName } from './gcmemcard/tmceExportHeader'

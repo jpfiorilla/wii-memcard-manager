@@ -18,6 +18,7 @@ import { chatAsText } from './copied'
 import { describeClip, startersFor } from './events'
 import * as store from './store'
 import type { Reach } from './tools'
+import { asTrimmed } from './trimmed'
 import type { Level, Note, Turn } from './types'
 
 export type ChatState = {
@@ -53,6 +54,9 @@ async function recordingAt(gciPath: string) {
   return found
 }
 
+/** Where it starts now, from 0, if it's a trimmed clip. */
+const startOf = async (gciPath: string) => (await clipWith(clipIdOf(gciPath) ?? ''))?.trim?.from ?? 0
+
 /** What happened in one of the scenarios, by id. */
 export async function readScenario(id: string) {
   const found = (await readLibrary())?.recordings.find((r) => r.id === id)
@@ -69,7 +73,7 @@ const reach: Reach = {
 
 async function stateOf(gciPath: string): Promise<ChatState> {
   const [recording, scene, hasKey, settings] = await Promise.all([recordingAt(gciPath), readClip(gciPath), store.hasKey(), store.readSettings()])
-  return { turns: await store.readTurns(recording.id), starters: scene ? startersFor(scene) : [], hasClip: scene !== null, hasKey, plan: settings.answers === 'plan' ? await planStatus() : null, level: settings.level, settings }
+  return { turns: asTrimmed(await store.readTurns(recording.id), await startOf(gciPath)), starters: scene ? startersFor(scene) : [], hasClip: scene !== null, hasKey, plan: settings.answers === 'plan' ? await planStatus() : null, level: settings.level, settings }
 }
 
 let asking: AbortController | null = null
@@ -83,18 +87,19 @@ async function ask(gciPath: string, question: string, frame: number, onLook: (wh
     const recording = await recordingAt(gciPath)
     const scene = await readClip(gciPath)
     if (!scene) return { ok: false, error: "This one's replay is gone, so there's nothing to go by." }
+    const start = await startOf(gciPath)
     const { level, answers } = await store.readSettings()
     const notes = store.describeNotes(await store.readNotes(), level)
     const ask = async (q: Omit<Question, 'client'>) => (answers === 'plan' ? askClaudeCode(q, runner()) : askClaude({ ...q, client: connect(await store.readKey()) }))
     const found = await during('Asking Claude', async () =>
-      ask({ scene, name: recording.name, level, notes, earlier: await store.readTurns(recording.id), question, frame, reach, signal: mine.signal, onLook }),
+      ask({ scene, name: recording.name, level, notes, earlier: asTrimmed(await store.readTurns(recording.id), start), question, frame, reach, signal: mine.signal, onLook }),
     )
-    const turn: Turn = { id: crypto.randomUUID(), question, frame, ...found }
+    const turn: Turn = { id: crypto.randomUUID(), question, frame, ...found, ...(start && { start }) }
     const turns = [...(await store.readTurns(recording.id)), turn]
     await store.saveTurns(recording.id, turns)
     track('flow', `Chat: answered on ${answers === 'plan' ? 'the plan' : 'a key'}`, level)
     if (found.unchecked.length) track('flow', 'Chat: answered with unchecked numbers')
-    return { ok: true, turns }
+    return { ok: true, turns: asTrimmed(turns, start) }
   } catch (e) {
     const error = mine.signal.aborted ? '' : explain(e)
     if (error) log.warn(`[chat] ${error}`)
@@ -140,7 +145,8 @@ async function markWrong(gciPath: string, turnId: string, why: string | null): P
     const { wrong: _, ...rest } = t
     return why === null ? rest : { ...rest, wrong: why, notes: [] }
   })
-  const before = (await store.readTurns(recording.id)).find((t) => t.id === turnId)
+  const start = await startOf(gciPath)
+  const before = asTrimmed(await store.readTurns(recording.id), start).find((t) => t.id === turnId)
   if (why !== null && before) {
     if (before.notes.length) await store.deleteNotes(before.notes.map((n) => n.id))
     const scene = await readClip(gciPath)
@@ -149,7 +155,7 @@ async function markWrong(gciPath: string, turnId: string, why: string | null): P
   }
   if (why === null) await store.removeAskAgain(turnId)
   await store.saveTurns(recording.id, turns)
-  return turns
+  return asTrimmed(turns, start)
 }
 
 const askAgain = (t: Turn, clip: string) => ({ id: t.id, date: new Date().toISOString().slice(0, 10), clip, question: t.question, frame: t.frame ?? 1, was: t.answer })
@@ -158,20 +164,22 @@ const askAgain = (t: Turn, clip: string) => ({ id: t.id, date: new Date().toISOS
 async function answerOffer(gciPath: string, turnId: string, text: string | null): Promise<Turn[]> {
   const recording = await recordingAt(gciPath)
   const turns = await store.readTurns(recording.id)
+  const start = await startOf(gciPath)
   const at = turns.findIndex((t) => t.id === turnId)
   const offer = turns[at]?.offer
-  if (!offer) return turns
+  const shown = asTrimmed(turns, start)
+  if (!offer) return shown
   if (text !== null) {
-    await store.addNote(text, [], { about: offer.about, from: { clip: recording.name, frame: turns[at].frame } })
+    await store.addNote(text, [], { about: offer.about, from: { clip: recording.name, frame: shown[at].frame } })
     // The answer that was wrong is the last one from before he said so.
-    const wrong = offer.isCorrection ? turns.slice(0, at).findLast((t) => !t.offer) : undefined
+    const wrong = offer.isCorrection ? shown.slice(0, at).findLast((t) => !t.offer) : undefined
     const scene = wrong && (await readClip(gciPath))
     if (scene) await store.saveAskAgain({ ...askAgain(wrong, recording.name), correction: text }, scene)
   }
   track('flow', text === null ? 'Chat: turned down remembering' : text === offer.text ? 'Chat: remembered' : 'Chat: remembered in other words')
   turns[at] = { ...turns[at], offer: { ...offer, text: text ?? offer.text, said: text === null ? 'no' : 'remember' } }
   await store.saveTurns(recording.id, turns)
-  return turns
+  return asTrimmed(turns, start)
 }
 
 export function registerChatIpc() {
@@ -191,7 +199,7 @@ export function registerChatIpc() {
   ipcMain.handle('chat:answerOffer', (_e, gciPath: string, turnId: string, text: string | null) => answerOffer(gciPath, turnId, text))
   ipcMain.handle('chat:copy', async (_e, gciPath: string, failed?: { question: string; text: string }) => {
     const { id, name } = await recordingAt(gciPath)
-    clipboard.writeText(chatAsText({ clip: name, version: app.getVersion(), turns: await store.readTurns(id), failed }))
+    clipboard.writeText(chatAsText({ clip: name, version: app.getVersion(), turns: asTrimmed(await store.readTurns(id), await startOf(gciPath)), failed }))
   })
   ipcMain.handle('chat:clear', async (_e, gciPath: string) => store.clearTurns((await recordingAt(gciPath)).id))
   ipcMain.handle('chat:notes', (): Promise<Note[]> => store.readNotes())

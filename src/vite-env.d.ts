@@ -65,7 +65,7 @@ export type PlaylistSummary = {
 /** `name` is the one TM:CE's list shows. */
 /** What's known about someone, from most to least identifying. */
 export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
-export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish }
+export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish; /** What's left of a clip, counted in all of it. */ trim?: { from: number; to: number } }
 /** What there was, how plus you were, and where in the clip. */
 export type MissedPunish = { move: string; plus: number; at: number }
 
@@ -259,6 +259,7 @@ export type FrameState = {
   charging?: [from: number, to: number][]
   connected?: [from: number, to: number][]
   lCanceled?: boolean
+  lMissedBy?: number | null
   ledge?: [from: number, to: number]
   invulTo?: number
 }
@@ -282,7 +283,7 @@ export type ActivityApi = {
 
 export type PreviewApi = {
   /** `still`: just the first moment, without looking for its movement. */
-  get: (gciPath: string, still?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
+  get: (gciPath: string, still?: boolean, whole?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
   /** What a move would have looked like, pressed on a frame, from 0. Null when it can't be tried. */
   whatIf: (gciPath: string, who: "you" | "them", move: string, at: number) => Promise<import("./components/preview/tries").Ghost | null>
   /** Shows the spinner until endExport. */
@@ -369,6 +370,8 @@ export type ClipsApi = {
   rename: (path: string, name: string) => Promise<void>
   remove: (paths: string[]) => Promise<void>
   restore: (paths: string[]) => Promise<void>
+  /** Keeps only that part, counted in the whole clip. Null puts back all of it. */
+  trim: (path: string, trim: { from: number; to: number } | null) => Promise<void>
   /** Makes scenarios of missed punishes. Resolves to how many it made, and why not the others. */
   toCard: (paths: string[]) => Promise<{ made: number; error?: string }>
   onChanged: (callback: () => void) => () => void

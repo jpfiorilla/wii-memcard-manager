@@ -30,7 +30,6 @@ export function useUpdateNow() {
     const stop = window.updates.onChanged(tell);
     try {
       if (status === "downloading") tell({ status, version });
-      else say("Checking for updates");
       await window.updates.check();
       const now = await window.updates.get();
       if (now.status === "ready") await install();

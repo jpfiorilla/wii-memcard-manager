@@ -51,7 +51,7 @@ The app is behind everything, or I'm across the room.
 | Claude answered, and you're in another tab | yes | yes | Show |
 | An update is ready | the button that's already there | | |
 | Something failed | yes, until you close it | yes | |
-| Card built, copied, backed up, checked | | | |
+| Card built, copied, backed up, checked, looking for a new version | | | |
 
 ## Designs
 

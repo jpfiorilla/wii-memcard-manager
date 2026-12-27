@@ -4,6 +4,7 @@
  */
 import { HELPLESS, freeAt, plusOn, signed } from '../../../src/components/preview/plusMinus'
 import { lMissText } from '../../../src/components/preview/lCancel'
+import type { Form } from '../../../src/components/preview/stadium'
 import { STAGES } from '../../../src/components/preview/stages'
 import { ckindName } from '../gcmemcard/tmceExportHeader'
 import type { ControllerInput } from '../preview/inputs'
@@ -99,10 +100,29 @@ const whole = (n: number) => Math.round(n) || 0
 /** Often enough to follow something that moves. */
 const EVERY = 30
 
+const FORM_WORDS: Record<Form, string> = {
+  normal: 'flat, with a platform on each side',
+  fire: 'fire: a tree you can wall tech on from x -62 to -24, 50 high, a dip at x -10 to 5, and the roof of a burning house at y 26 from x 8 to 54',
+  grass: 'grass: platforms at y 53 (x -34 to -4) and y 29 (x -16 to 14), a treetop at y 26 to 31 (x 33 to 51), and raised ground from x 25 to 70',
+  rock: 'rock: a cliff from x -77 to -28, 75 high, with nothing behind it, and a boulder at x -4 to 19, 28 high at its left side and sloping down to the right',
+  water: 'water: a windmill turning around x -45, y 51, platforms at y 20 (x 8 to 33) and y 35 (x 43 to 68), and a pool 4.5 deep from x -6 to 65',
+}
+
+/** Which transformations are up in the clip, and when it changes. */
+function inWords(frames: Scene['frames']): string[] {
+  const said = frames.map(({ stadium }) => {
+    const top = stadium![stadium!.length - 1]
+    return top ? `${FORM_WORDS[top.form]}${top.tall < 1 ? ' (on its way in or out, so lower than that)' : ''}` : ''
+  })
+  const runs = said.flatMap((what, i) => (i && said[i - 1] === what ? [] : [`from ${i + 1}: ${what}`]))
+  return [`Pokemon Stadium's transformation by frame. The floor isn't always at y 0. ${runs.join('; ')}`]
+}
+
 /** Where what moves on the stage was, every half second. */
 function movingParts({ frames }: Scene): string[] {
   const moments = frames.map((f, i) => [f, i + 1] as const).filter((_, i) => i % EVERY === 0)
   const say = (heading: string, at: (f: Scene['frames'][number]) => string) => [`${heading}: ${moments.map(([f, n]) => `${n}: ${at(f)}`).join('; ')}`]
+  if (frames[0].stadium) return inWords(frames)
   if (frames[0].platforms) return say('The side platforms move. Heights (left, right) by frame', ({ platforms }) => platforms!.filter(([l, r]) => l > 0 || r < 0).map(([, , y]) => (y < 1.2 ? 'under' : whole(y))).join(', '))
   if (frames[0].randall) return say('Randall, the cloud, by frame', ({ randall }) => `x ${whole(randall![0])} to ${whole(randall![1])} at y ${whole(randall![2])}`)
   return []
@@ -116,7 +136,7 @@ export function describeClip(scene: Scene): string {
   return [
     `You: ${ckindName(scene.hmn)}, ${percents[0]}% at the start. Them: ${ckindName(scene.cpu)}, ${percents[1]}%.`,
     `Stage: ${stageNames(scene.stage)}.${ledge ? ` Ledges at x -${Math.round(ledge)} and ${Math.round(ledge)}, floor at y 0.` : ''}${
-      stage?.platforms.length ? ` Platforms: ${stage.platforms.map(([a, b, y]) => `x ${whole(a)} to ${whole(b)} at y ${whole(y)}`).join('; ')}.${stage.moving && !scene.frames[0].platforms ? ' They move.' : ''}` : ''
+      stage?.platforms.length && !scene.frames[0].stadium ? ` Platforms: ${stage.platforms.map(([a, b, y]) => `x ${whole(a)} to ${whole(b)} at y ${whole(y)}`).join('; ')}.${stage.moving && !scene.frames[0].platforms ? ' They move.' : ''}` : ''
     }`,
     ...movingParts(scene),
     `${scene.frames.length} frames, 60 a second, numbered from 1.`,

@@ -1,7 +1,8 @@
 # How your reps went
 
-Training Mode keeps every rep of a scenario, the laptop picks them up, and Claude looks at how they went.
-Needs a change in TM-CE-horse, in TM Sync and here. A *rep* is one go at a scenario, from the restore to the next one.
+Training Mode sends every rep of a scenario to the laptop while you play, and Claude looks at how they went.
+
+**Status:** the Wii's side, the format and keeping them are built, and tried without a Wii. Nothing in the app shows them yet. A *rep* is one go at a scenario, from the restore to the next one.
 
 ## Stories
 
@@ -35,19 +36,40 @@ Those need different practice. *Worked when:* it tells them apart: the right ide
 **10. The drill got too easy.**
 The CPU does the same thing every rep. *Worked when:* it says I've got this version, and offers more slots or random DI.
 
-## How it gets here: as replays, while you play
+## How it gets here: something of its own
 
-No card and no quitting. Training Mode sends each rep out the way SlippWii sends a game, so it lands on the laptop as its own `.slp` through the
-same Console Mirror. The app already reads those, with hitboxes, inputs and frame data.
+A rep isn't a game and isn't a scenario, so it's a new kind of thing, described in [reps-format.md](../reps-format.md): both players on every
+frame, the inputs, and which scenario it was. The app reads it as movement, the same as a clip's, so the player can show one as it is.
 
-| Piece | Today | To build |
+Training Mode sends it itself when the rep is over. It uses the server TM Sync already gets the card from.
+
+| Piece | What's there | Where |
 |---|---|---|
-| Split up reps | Auto restore and D-pad left both go through `Record_Restart` in `lab.c` | End the replay and start the next one there |
-| Send frames | Slippi codes send them, but only in Versus, and they'd clash with Training Mode (both patch `800679bc`) | Send the same events from the Lab itself: `0x35` to `0x3C`, layouts in `slippi-ssbm-asm/Recording` |
-| Know which scenario | The file's name is read when it loads | Put it in the replay's match id, which Versus leaves empty |
-| Get them off the Wii | Slippi Nintendont streams to the laptop, but a memory card doesn't work in it: slot A's transfers are thrown away in `kernel/EXI.c`. Regular Nintendont has the card, but no stream | Slippi Nintendont with slot A's card back on, and without its own codes for `GTME`. The card is at `0x11000000`, the stream's buffer at `0x12B80000`, so they don't overlap |
-| Start it | TM Sync starts regular Nintendont | Start this one, with its settings |
-| Show them | Mirrored games are in the Spectate folder | Tell reps from games by the match id |
+| Record and send reps | Built | `reps` branch of TM-CE-horse: `src/reps.h`, `reps_core.h`, `reps_net.h` |
+| Let Training Mode on the network | Built: regular Nintendont can put GameCube games online, and a 25-line change opens that to Training Mode | `tm-sync/nintendont/reps.patch` |
+| Take them and keep them | Built | `electron/main/reps/` |
+| Start that Nintendont | To do. Until then, `nintendont=` in TM Sync's `config.ini` | `tm-sync/` |
+| Show them | To do | |
+
+### What it leaves alone
+
+- **The Slippi folder.** Reps never look like games, so Auto-Improover, clips and anything else that reads replays never see one. They were going to
+  be `.slp` files, and every one of those would've needed telling apart.
+- **The card and the scenarios.** Nothing is written to either. A rep only says which scenario it was.
+- **Your Nintendonts.** This one is a third, in a folder of its own. Regular and Slippi Nintendont aren't touched.
+- **Training Mode anywhere else.** It looks for a mark that only this Nintendont leaves, and without it does nothing: in Dolphin, on a GameCube, or on
+  regular Nintendont.
+- **The game's speed.** It does one small step a frame and never waits for the network. The memory it uses is what Nintendont keeps for games that go
+  online.
+
+On the laptop they're in `reps`, with a folder per scenario. Deleting it loses the reps and nothing else.
+
+### What's been tried
+
+118 stretches of real games, sent as reps by the Wii's own code running on an emulated PowerPC, over a real network connection to the real server.
+All 118 came back the same, down to every input. A rep of 8 seconds takes 11 KB.
+
+When the laptop is asleep, reps wait on the Wii. There's room for around two minutes of them, and then the oldest go.
 
 ## What it can and can't judge
 
@@ -58,17 +80,19 @@ same Console Mirror. The app already reads those, with hitboxes, inputs and fram
   what you agreed on in the chat.
 - **Who sees them:** reps follow the level picked in the Chat tab, like everything else.
 
-## Not known yet, so first
+## Only a Wii can say
 
-1. **Does sending cost frames?** Versus sends about as much per frame without dropping any, but the Lab does more.
-2. **Does the memory card work next to the stream?** It should from the code. Only a Wii can say.
+1. **Does it cost frames?** It shouldn't: it's far less than Slippi does.
+2. **Does the memory card still work next to it?** Nothing they use overlaps, going by the code.
+3. **Does the sound or the picture stutter** while a rep is being sent?
 
 ## Order
 
-1. The Lab sends reps. Slippi Dolphin on the laptop has the same receiver, so this can be tried without the Wii.
-2. Nintendont with both. Tried on the Wii.
-3. The app plays reps as clips (2, 3). Useful before any AI.
-4. Counting and comparing, without Claude (1, 8), then Claude on top (4-7), then the later ones (9, 10).
+1. ~~The Lab records and sends, the app keeps them.~~
+2. Try it on the Wii.
+3. TM Sync starts the right Nintendont by itself, and the app puts it on the SD card.
+4. The app plays reps like clips (2, 3). Useful before any AI.
+5. Counting and comparing, without Claude (1, 8), then Claude on top (4-7), then the later ones (9, 10).
 
 ## Where this goes
 

@@ -65,8 +65,9 @@ function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
   });
 }
 
-/** How far an arrow key goes, and how often while it's held. */
-const SKIP_SECONDS = 3;
+/** How far the arrows go, and J and L on either side of K. Then how often while one is held. */
+const SKIP_SECONDS = 2;
+const FAR_SKIP_SECONDS = 4;
 const everySkip = () => 500;
 
 function useAspect() {
@@ -373,7 +374,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
     jump(frame, true);
   };
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
-  const skip = (by: 1 | -1) => seek(at + by * SKIP_SECONDS * FPS);
+  const skip = (seconds: number) => seek(at + seconds * FPS);
   const { start: startSkipping, stop: stopSkipping } = useHoldToRepeat(skip, everySkip);
   const pickFrameData = (mode: typeof frameDataMode) => {
     setFrameDataMode(mode);
@@ -385,8 +386,10 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
       playPause: { down: playPause },
       frameBack: { down: () => startStepping(-1), up: stopStepping },
       frameForward: { down: () => startStepping(1), up: stopStepping },
-      skipBack: { down: () => startSkipping(-1), up: stopSkipping },
-      skipForward: { down: () => startSkipping(1), up: stopSkipping },
+      skipBack: { down: () => startSkipping(-SKIP_SECONDS), up: stopSkipping },
+      skipForward: { down: () => startSkipping(SKIP_SECONDS), up: stopSkipping },
+      skipFarBack: { down: () => startSkipping(-FAR_SKIP_SECONDS), up: stopSkipping },
+      skipFarForward: { down: () => startSkipping(FAR_SKIP_SECONDS), up: stopSkipping },
     }),
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
@@ -554,6 +557,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
                   lines={[
                     { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
                     { label: `Back or forward ${SKIP_SECONDS} seconds`, hotkeys: ["skipBack", "skipForward"] },
+                    { label: `Back or forward ${FAR_SKIP_SECONDS} seconds`, hotkeys: ["skipFarBack", "skipFarForward"] },
                     ...(trimming
                       ? [
                           { label: "Start here", hotkeys: ["startHere" as const] },

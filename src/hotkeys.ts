@@ -35,6 +35,8 @@ export const HOTKEYS = {
   frameForward: { keys: ["."], cap: "." },
   skipBack: { keys: ["ArrowLeft"], cap: "←" },
   skipForward: { keys: ["ArrowRight"], cap: "→" },
+  skipFarBack: { keys: ["j"], cap: "J" },
+  skipFarForward: { keys: ["l"], cap: "L" },
   hitboxes: { keys: ["h"], cap: "H" },
   di: { keys: ["d"], cap: "D" },
   convert: { keys: ["c"], cap: "Shift C", withShift: true },

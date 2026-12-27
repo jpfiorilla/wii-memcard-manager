@@ -8,7 +8,7 @@ import type { Config } from '../clipper/config'
 import { localTime } from '../clipper/localTime'
 import { findMe } from '../clipper/savestates'
 import type { ArtStore } from '../preview/art'
-import { inputsFromFrames, motionBetween } from '../preview/motion'
+import { inputsFromFrames, motionBetween, withStage } from '../preview/motion'
 import { buildScene } from '../preview/scene'
 import { missedIn } from '../../../src/components/preview/punishes'
 import { FIRST, pressesIn, spansOf, type Span } from './find'
@@ -43,7 +43,7 @@ async function openGame(replay: string, config: Config) {
     const motion = motionBetween(frames, me.playerIndex, them.playerIndex, from, length)
     if (!motion) return null
     const base = { stage: settings.stageId ?? 0, hmn: motion.frames[0].hmn[0].ckind, cpu: motion.frames[0].cpu[0].ckind, hmnCostume: you.characterColor ?? 0, cpuCostume: them.characterColor ?? 0 }
-    return { base, motion }
+    return { base, motion: withStage(motion, base.stage, from, frames) }
   }
   const add = async ({ id, ...span }: Wanted): Promise<Clip | null> => {
     if (await isKnown(id)) return null

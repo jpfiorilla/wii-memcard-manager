@@ -243,6 +243,8 @@ export type SceneFrame = {
   /** [left, right, height]. Where platforms that move are, when the replay says. */
   platforms?: [number, number, number][]
   randall?: [number, number, number]
+  /** Which of Pokemon Stadium's transformations are up, and how far. */
+  stadium?: import('./components/preview/stadium').Standing[]
   inputs?: [you: ControllerInput | null, them: ControllerInput | null]
 }
 /** What a character is doing for a stretch of frames (main process: electron/main/preview/frameStates.ts). */

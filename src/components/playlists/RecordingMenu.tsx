@@ -63,7 +63,7 @@ function ConvertItem({ recordings, to, onConvert }: { recordings: CardRecording[
           {to === "clips" ? <MovieOutlinedIcon sx={{ fontSize: 20 }} /> : <SdCardOutlinedIcon sx={{ fontSize: 20 }} />}
           {convertLabel(recordings.length, to)}
           <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
-            <Keycaps hotkeys={[to === "clips" ? "toClip" : "toScenario"]} />
+            <Keycaps hotkeys={["convert"]} />
           </Box>
         </MenuItem>
       </span>

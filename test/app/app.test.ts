@@ -85,6 +85,16 @@ it('Command Z brings it back without the message', async () => {
   expect(await app.rows.nth(4).getAttribute('aria-current')).toBe('true')
 })
 
+it('Command, Shift and a number does nothing, since that takes a screenshot', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  await app.rows.nth(4).click()
+  for (const n of '0123456789') await app.page.keyboard.press(`${mod}+Shift+Digit${n}`)
+  await app.page.waitForTimeout(500)
+  expect(await app.rows.count()).toBe(25)
+  expect(await app.rows.nth(4).getAttribute('aria-current')).toBe('true')
+  expect(await app.page.getByRole('tab', { name: /^Scenarios/ }).getAttribute('aria-selected')).toBe('true')
+})
+
 it('Command 2 opens Clips, which says how to make one and leaves the scenario in the player', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   const name = await app.page.getByLabel('Name', { exact: true }).inputValue()

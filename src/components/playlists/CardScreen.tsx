@@ -267,7 +267,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     ...(isTrash && { putBack: { down: () => void putBack(chosen) } }),
     scenarios: { down: () => openTab("scenarios") },
     clips: { down: () => openTab("clips") },
-    ...(chosen.length > 0 && !trimming && !isTrash && !chosen.some((r) => r.punish) && { [isClips ? "toScenario" : "toClip"]: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
+    ...(chosen.length > 0 && !trimming && !isTrash && !chosen.some((r) => r.punish) && { convert: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
     exportVideo: { down: () => selected && !trimming && void exportVideo(selected, part) },
   });
 

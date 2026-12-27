@@ -5,7 +5,7 @@ import { HITBOX, HITSTUN, SHIELDSTUN, THEM } from "./colors";
 import { isWithin, stateAt } from "./frameCount";
 import { stunLeft, type Stun } from "./hitstun";
 import { reachOf } from "./outline";
-import { STAGES, type StageShape } from "./stages";
+import { STAGES, type Platform, type StageShape } from "./stages";
 import type { Ghost } from "./tries";
 
 const YOU = PINK;
@@ -18,11 +18,30 @@ const BODY_FROM = 8;
 /** Seven dashes that start and end on a whole one, whatever the platform's width. */
 const DASHES = { pathLength: 26, strokeDasharray: "2 2" };
 
-function Stage({ stage }: { stage: StageShape }) {
+/** Less than this and a platform has gone under. */
+const UNDER = 1.2;
+
+/** A cloud with a flat top, since that's what you stand on. */
+function Randall({ at: [left, right, height] }: { at: Platform }) {
+  const wide = right - left;
+  const puffs = [[0.2, 1.7], [0.5, 2.2], [0.8, 1.7]];
+  return (
+    <g data-testid="randall" fill="#c5cfd8">
+      <rect x={left} y={height - 2.6} width={wide} height={2.6} rx={1.3} />
+      {puffs.map(([across, r]) => (
+        <circle key={across} cx={left + wide * across} cy={height - 2.4} r={r} />
+      ))}
+    </g>
+  );
+}
+
+function Stage({ stage, known, randall }: { stage: StageShape; known?: Platform[]; randall?: Platform }) {
   const id = useId();
   const { surface, body, platforms } = stage.colors;
   return (
     <>
+      {/* Behind the stage, which he goes past. */}
+      {randall && <Randall at={randall} />}
       <clipPath id={`${id}top`}>
         <rect x={-200} y={-BODY_FROM - 4} width={400} height={200} />
       </clipPath>
@@ -34,8 +53,8 @@ function Stage({ stage }: { stage: StageShape }) {
         <polygon points={stage.ground} transform={`translate(0 ${-SURFACE_DEPTH})`} />
         <rect x={-200} y={-200} width={400} height={200 - BODY_FROM} />
       </g>
-      {stage.platforms.map(([l, r, y]) => (
-        <line key={`${l}`} x1={l} x2={r} y1={y} y2={y} stroke={platforms} strokeWidth={1.2} {...(stage.moving && y < 40 && DASHES)} />
+      {(known ?? stage.platforms).filter(([, , y]) => y > UNDER).map(([l, r, y]) => (
+        <line key={`${l}`} data-testid="platform" x1={l} x2={r} y1={y} y2={y} stroke={platforms} strokeWidth={1.2} {...(!known && stage.moving && y < 40 && DASHES)} />
       ))}
     </>
   );
@@ -132,7 +151,7 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, ghost =
   return (
     <svg width={width} height={height} viewBox={camera} style={{ display: "block" }} aria-hidden>
       <g transform="scale(1 -1)">
-        {stage && <Stage stage={stage} />}
+        {stage && <Stage stage={stage} known={frame.platforms} randall={frame.randall} />}
         {frame.rings?.map(({ x, y, age }, i) => {
           // Often where a scenario is decided, so it bursts. Only the frame they jump on is filled in, so scrubbing can't miss it.
           if (age === 0) {

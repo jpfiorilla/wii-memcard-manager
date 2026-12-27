@@ -7,7 +7,8 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { PlayerNames } from '../clipper/whoPlayed'
 import type { Inputs } from '../preview/inputs'
-import type { Motion } from '../preview/motion'
+import { lacksStage, readReplayFrames, withStage, type Motion } from '../preview/motion'
+import { FOUNTAIN } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
 import type { Span } from './find'
 
@@ -117,4 +118,26 @@ export async function dropDeleted() {
   for (const clip of (await load()).clips) if (clip.isDeleted) await fs.rm(motionFile(clip.id), { force: true })
 }
 
-export const readClipMotion = async (id: string) => JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
+/** Clips whose replay couldn't say what the stage was doing, so it's only read once. */
+const noStage = new Set<string>()
+
+export async function readClipMotion(id: string): Promise<ClipMotion> {
+  const kept = JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
+  const { stage } = kept.base
+  if (noStage.has(id) || !lacksStage(kept.motion, stage)) return kept
+  const clip = await clipWith(id)
+  if (!clip) return kept
+  let motion = kept.motion
+  try {
+    motion = withStage(motion, stage, clip.from, stage === FOUNTAIN ? readReplayFrames(clip.replay) : null)
+  } catch {
+    /* replay moved or unreadable */
+  }
+  if (motion === kept.motion) {
+    noStage.add(id)
+    return kept
+  }
+  const whole = { ...kept, motion }
+  await write(motionFile(id), whole)
+  return whole
+}

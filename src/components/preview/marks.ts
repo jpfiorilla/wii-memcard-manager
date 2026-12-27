@@ -90,7 +90,7 @@ export function inBodies(distance: number, height: number, name: string): string
   return `${count}${sign} ${count === 1 && !sign ? name : plural(name)}`;
 }
 
-function placeOf(scene: Scene, place: Place): Point | null {
+function placeOf(scene: Scene, place: Place, now: number): Point | null {
   const stage = STAGES[scene.stage];
   if (!stage) return null;
   if (place === "center stage") return [0, 0];
@@ -99,7 +99,7 @@ function placeOf(scene: Scene, place: Place): Point | null {
     return [place.startsWith("left") ? -edge : edge, 0];
   }
   const middle = ([l, r]: number[]) => (l + r) / 2;
-  const found = stage.platforms.find((p) => (place.startsWith("top") ? Math.abs(middle(p)) < 5 : place.startsWith("left") ? middle(p) < -5 : middle(p) > 5));
+  const found = (scene.frames[Math.min(now, scene.frames.length - 1)].platforms ?? stage.platforms).find((p) => (place.startsWith("top") ? Math.abs(middle(p)) < 5 : place.startsWith("left") ? middle(p) < -5 : middle(p) > 5));
   return found ? [middle(found), found[2]] : null;
 }
 
@@ -226,7 +226,7 @@ export function drawingsFor(scene: Scene, mark: Mark, now = Infinity): Drawing[]
       return found && now >= found.hit ? [protractor(scene, found, now)] : [];
     }
     case "spot": {
-      const at = placeOf(scene, mark.place);
+      const at = placeOf(scene, mark.place, now);
       return at ? [{ is: "spot", at, label: "Here" }] : [];
     }
     case "try":

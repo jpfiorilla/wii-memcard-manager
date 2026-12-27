@@ -8,20 +8,29 @@ type StageColors = {
   platforms: string;
 };
 
+export type Platform = [left: number, right: number, height: number];
+
 export type StageShape = {
   colors: StageColors;
   ground: string;
-  /** [left, right, height] */
-  platforms: [number, number, number][];
-  /** Platform heights change during a match, so these are only where they start. */
+  platforms: Platform[];
+  /** Platform heights change during a match, so these are only where they start. Replays say where they were. */
   moving?: boolean;
 };
 
-/** Where whoever stands there would run out of ground, or null when it can't be told. Nothing here moves, so not for platforms that do. */
-export function groundUnder(stage: number, x: number, y: number): [left: number, right: number] | null {
+type Moment = { platforms?: Platform[]; randall?: Platform };
+
+/** What there is to stand on besides the stage itself. Platforms that move are left out when it isn't known where they were. */
+export function platformsOn(stage: number, moment: Moment = {}): Platform[] {
+  const platforms = moment.platforms ?? (STAGES[stage]?.moving ? [] : (STAGES[stage]?.platforms ?? []));
+  return moment.randall ? [...platforms, moment.randall] : platforms;
+}
+
+/** Where whoever stands there would run out of ground, or null when it can't be told. */
+export function groundUnder(stage: number, x: number, y: number, moment?: Moment): [left: number, right: number] | null {
   const shape = STAGES[stage];
   if (!shape) return null;
-  const platform = !shape.moving && shape.platforms.find(([left, right, height]) => x >= left - 1 && x <= right + 1 && Math.abs(y - height) < 1);
+  const platform = platformsOn(stage, moment).find(([left, right, height]) => x >= left - 1 && x <= right + 1 && Math.abs(y - height) < 1);
   if (platform) return [platform[0], platform[1]];
   const corners = shape.ground.split(" ").map((p) => p.split(",").map(Number));
   const across = corners.filter(([, cy]) => cy > -6).map(([cx]) => cx);

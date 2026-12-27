@@ -12,7 +12,7 @@ import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
 import { readLedger } from '../clipper/ledger'
 import { clipIdOf } from '../clips/ids'
-import { readClipMotion } from '../clips/store'
+import { clipWith, readClipMotion } from '../clips/store'
 import { ArtStore } from './art'
 import { readInputs } from './inputs'
 import { motionFromFrames, readReplayFrames, type Motion } from './motion'
@@ -89,14 +89,14 @@ async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promis
 }
 
 /** A clip has everything with it already. */
-async function sceneOfClip(id: string, still: boolean): Promise<PreviewResult> {
-  const { base, motion, inputs } = await readClipMotion(id)
+async function sceneOfClip(id: string, still: boolean, isWhole: boolean): Promise<PreviewResult> {
+  const { base, motion, inputs } = await readClipMotion(id, isWhole)
   return { ok: true, scene: still ? await buildScene(base, motion.frames.slice(0, 1), artStore()) : await buildScene(base, motion.frames, artStore(), inputs, motion.around) }
 }
 
-async function sceneOf(gciPath: string, still: boolean): Promise<PreviewResult> {
+async function sceneOf(gciPath: string, still: boolean, isWhole = false): Promise<PreviewResult> {
   const clip = clipIdOf(gciPath)
-  if (clip) return sceneOfClip(clip, still)
+  if (clip) return sceneOfClip(clip, still, isWhole)
   const { gciFolder } = await readUserSettings()
   const resolved = path.resolve(gciPath)
   if (!gciFolder || path.relative(gciFolder, resolved).startsWith('..') || path.extname(resolved).toLowerCase() !== '.gci') {
@@ -124,9 +124,9 @@ export async function readClip(gciPath: string): Promise<Scene | null> {
   return r.ok && r.scene.states ? r.scene : null
 }
 
-async function preview(gciPath: string, still: boolean): Promise<PreviewResult> {
+async function preview(gciPath: string, still: boolean, isWhole: boolean): Promise<PreviewResult> {
   try {
-    const r = await sceneOf(gciPath, still)
+    const r = await sceneOf(gciPath, still, isWhole)
     if (r.ok && !still) track('view', r.scene.frames.length > 1 ? 'Savestate preview: loop' : 'Savestate preview: still')
     return r
   } catch (e) {
@@ -136,10 +136,13 @@ async function preview(gciPath: string, still: boolean): Promise<PreviewResult> 
 }
 
 /** The last clip something was tried in, since it's usually tried on many frames in a row. */
-let tryingIn: { path: string; scene: Promise<Scene | null> } | null = null
+let tryingIn: { key: string; scene: Promise<Scene | null> } | null = null
 
 async function whatIf(gciPath: string, who: Who, move: string, at: number): Promise<Ghost | null> {
-  if (tryingIn?.path !== gciPath) tryingIn = { path: gciPath, scene: readClip(gciPath) }
+  // Trimming a clip makes it another one.
+  const trim = (await clipWith(clipIdOf(gciPath) ?? ''))?.trim
+  const key = `${gciPath} ${trim?.from}-${trim?.to}`
+  if (tryingIn?.key !== key) tryingIn = { key, scene: readClip(gciPath) }
   try {
     const scene = await tryingIn.scene
     return scene && isMove(move) && at >= 0 && at < scene.frames.length ? await ghostOf(scene, artStore(), who, move, at) : null
@@ -152,5 +155,5 @@ async function whatIf(gciPath: string, who: Who, move: string, at: number): Prom
 
 export function registerPreviewIpc() {
   ipcMain.handle('preview:whatIf', (_e, gciPath: string, who: Who, move: string, at: number) => whatIf(gciPath, who, move, at))
-  ipcMain.handle('preview:get', (_e, gciPath: string, still?: boolean) => preview(gciPath, still === true))
+  ipcMain.handle('preview:get', (_e, gciPath: string, still?: boolean, isWhole?: boolean) => preview(gciPath, still === true, isWhole === true))
 }

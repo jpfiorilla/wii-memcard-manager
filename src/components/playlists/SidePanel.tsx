@@ -17,18 +17,21 @@ const TAB = { height: 36, scenarios: 142, clips: 88, chat: 80 };
 /** How far the back tab sits lower than the open one. */
 const BEHIND = 4;
 
-/** A manila folder's tab: square against the panel's edge when it's the first, slanted everywhere else, and open at the bottom. */
-function tabShape(width: number, isFirst: boolean): string {
+/** A manila folder's tab: square against the panel's edge on its outer side, slanted on the other, and open at the bottom. */
+function tabShape(width: number, edge: Edge | undefined): string {
   const h = TAB.height;
-  const left = isFirst ? `M.75 ${h}V10Q.75 .75 10 .75` : `M0 ${h}Q5 ${h} 7.5 ${h - 7}L14.5 8Q17 .75 24 .75`;
+  const left = edge === "left" ? `M.75 ${h}V10Q.75 .75 10 .75` : `M0 ${h}Q5 ${h} 7.5 ${h - 7}L14.5 8Q17 .75 24 .75`;
+  if (edge === "right") return `${left}H${width - 10}Q${width - .75} .75 ${width - .75} 10V${h}`;
   return `${left}H${width - 24}Q${width - 17} .75 ${width - 14.5} 8L${width - 7.5} ${h - 7}Q${width - 5} ${h} ${width} ${h}`;
 }
 
-type FolderTabProps = { id: SideTab; isOpen: boolean; isFirst?: boolean; tip: ComponentProps<typeof Tip>["lines"]; note?: string; onOpen: () => void; children: ReactNode };
+type Edge = "left" | "right";
 
-function FolderTab({ id, isOpen, isFirst = false, tip, note, onOpen, children }: FolderTabProps) {
+type FolderTabProps = { id: SideTab; isOpen: boolean; /** The side of the panel it's against. */ edge?: Edge; tip: ComponentProps<typeof Tip>["lines"]; note?: string; onOpen: () => void; children: ReactNode };
+
+function FolderTab({ id, isOpen, edge, tip, note, onOpen, children }: FolderTabProps) {
   const width = TAB[id];
-  const d = tabShape(width, isFirst);
+  const d = tabShape(width, edge);
   return (
     <Tip placement="top" lines={tip} note={note}>
       <ButtonBase
@@ -45,7 +48,7 @@ function FolderTab({ id, isOpen, isFirst = false, tip, note, onOpen, children }:
           width,
           height: TAB.height,
           // The slants overlap, like folders in a drawer.
-          ml: isFirst ? 0 : "-16px",
+          ml: edge ? 0 : "-16px",
           zIndex: isOpen ? 2 : 1,
           color: isOpen ? TEXT : QUIET,
           fontSize: SIZE.body,
@@ -59,7 +62,7 @@ function FolderTab({ id, isOpen, isFirst = false, tip, note, onOpen, children }:
             <path d={`${d}Z`} fill={isOpen ? RAISED_ON : VOID} />
             <path d={d} fill="none" stroke={isOpen ? RAISED_ON : LINE} strokeWidth={1.5} />
           </svg>
-          <Box component="span" sx={{ position: "absolute", inset: 0, pr: isFirst ? "10px" : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap" }}>
+          <Box component="span" sx={{ position: "absolute", inset: 0, pr: edge === "left" ? "10px" : 0, pl: edge === "right" ? "10px" : 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap" }}>
             {children}
           </Box>
         </Box>
@@ -85,7 +88,7 @@ const TrashRow = ({ count, isOpen, onClick }: { count: number; isOpen: boolean; 
       sx={{
         flex: "none",
         height: 32,
-        mx: "-11px",
+        width: "100%",
         px: "12px",
         gap: "8px",
         justifyContent: "flex-start",
@@ -143,6 +146,8 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
     onCardView(next);
   };
   const about = [view.shuffles ? "A new mix after every Wii sync." : "", view.gameSaves > 0 ? "The TM:CE save is always on the card too." : ""].filter(Boolean).join(" ");
+  /** The row is that color itself with the Trash open. */
+  const on = isTrashOpen ? "rgba(255, 255, 255, 0.16)" : RAISED_ON;
   const views = [
     { value: "list" as const, label: "List", icon: <FormatListBulletedIcon sx={{ fontSize: 18 }} /> },
     { value: "grid" as const, label: "Grid", icon: <GridViewIcon sx={{ fontSize: 16 }} /> },
@@ -157,10 +162,10 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
       sx={{ flex: "none", width: WIDTH[cardView], ...(isGliding && { transition: "width 220ms cubic-bezier(0.2, 0, 0, 1)" }), "@media (prefers-reduced-motion: reduce)": { transition: "none" }, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
       <Box sx={{ flex: "none", height: TAB.height, display: "flex", alignItems: "flex-end" }}>
-        <Box role="tablist" aria-label="Side panel" sx={{ display: "flex", mr: "auto" }}>
+        <Box role="tablist" aria-label="Side panel" sx={{ flex: 1, display: "flex" }}>
           <FolderTab
             id="scenarios"
-            isFirst
+            edge="left"
             isOpen={tab === "scenarios"}
             onOpen={() => onTab("scenarios")}
             note={about || undefined}
@@ -179,27 +184,12 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
               </Box>
             )}
           </FolderTab>
-          <FolderTab id="chat" isOpen={tab === "chat"} onOpen={() => onTab("chat")} tip={[{ label: "Ask Claude about this one", hotkeys: ["chat"] }]}>
+          <Box sx={{ flex: 1 }} />
+          {/* On the other side, since it's about whichever one you picked in the lists. */}
+          <FolderTab id="chat" edge="right" isOpen={tab === "chat"} onOpen={() => onTab("chat")} tip={[{ label: "Ask Claude about this one", hotkeys: ["chat"] }]}>
             Chat
           </FolderTab>
         </Box>
-        {isList && (
-          <Box role="group" aria-label="Show as" sx={{ flex: "none", display: "flex", gap: "2px", pb: "6px" }}>
-            {views.map(({ value, label, icon }) => (
-              <Tip key={value} placement="top" lines={[{ label }]}>
-                <ButtonBase
-                  aria-label={label}
-                  aria-pressed={cardView === value}
-                  data-track={`Show as ${value}`}
-                  onClick={() => pickView(value)}
-                  sx={{ width: 28, height: 28, borderRadius: "6px", color: cardView === value ? TEXT : QUIET, bgcolor: cardView === value ? RAISED_ON : "transparent", "&:hover": { bgcolor: cardView === value ? RAISED_ON : HOVER } }}
-                >
-                  {icon}
-                </ButtonBase>
-              </Tip>
-            ))}
-          </Box>
-        )}
       </Box>
       <Box
         id="side-panel"
@@ -216,7 +206,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
           flexDirection: "column",
           border: `1.5px solid ${RAISED_ON}`,
           borderTopWidth: 5,
-          borderRadius: "0 10px 10px 10px",
+          borderRadius: "0 0 10px 10px",
           bgcolor: FIELD,
           ...(isGliding && { overflow: "hidden" }),
         }}
@@ -237,7 +227,26 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
           )}
           {children}
         </Box>
-        {isList && <TrashRow count={trashCount} isOpen={isTrashOpen} onClick={onTrash} />}
+        {isList && (
+          <Box sx={{ flex: "none", position: "relative", mx: "-11px" }}>
+            <TrashRow count={trashCount} isOpen={isTrashOpen} onClick={onTrash} />
+            <Box role="group" aria-label="Show as" sx={{ display: "flex", gap: "2px", position: "absolute", right: "5px", top: "4px" }}>
+              {views.map(({ value, label, icon }) => (
+                <Tip key={value} placement="top" lines={[{ label }]}>
+                  <ButtonBase
+                    aria-label={label}
+                    aria-pressed={cardView === value}
+                    data-track={`Show as ${value}`}
+                    onClick={() => pickView(value)}
+                    sx={{ width: 28, height: 26, borderRadius: "6px", color: cardView === value ? TEXT : QUIET, bgcolor: cardView === value ? on : "transparent", "&:hover": { bgcolor: cardView === value ? on : HOVER } }}
+                  >
+                    {icon}
+                  </ButtonBase>
+                </Tip>
+              ))}
+            </Box>
+          </Box>
+        )}
       </Box>
     </Box>
   );

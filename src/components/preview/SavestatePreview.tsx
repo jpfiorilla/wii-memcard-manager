@@ -25,6 +25,8 @@ import { aheadAt, roomFor } from "./hitstun";
 import { WhereTo, WhereToLabels } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
+import { lCancelTags } from "./lCancel";
+import { LCancelMark } from "./LCancelMark";
 import { MOVE_SIZE, PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
 import { PunishMarks } from "./PunishMarks";
 import { missedIn } from "./punishes";
@@ -287,6 +289,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const view = useEasedCamera(cameraWith(camera[at], [...whole, ...drawings]), wide);
   const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
   const plus = isStill || mark || !showsPlus ? null : plusTag(scene, at, view, scale, isHeld && !isScrubbing);
+  const lCancels = isStill || mark || !showsPlus ? [] : lCancelTags(scene, at, view, scale, clear, plus);
   const missed = useMemo(() => missedIn(scene.punishes), [scene]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;
@@ -352,6 +355,9 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
         {ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
+        {lCancels.map((tag) => (
+          <LCancelMark key={tag.who} tag={tag} scale={scale} isPaused={isHeld && !isScrubbing} />
+        ))}
         {plus && (
           <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.isTooLate && TOO_LATE_OPACITY} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
             {plus.text}
@@ -390,7 +396,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
             >
               <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
             </StageButton>
-            <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
+            <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" note={states ? "And missed L-cancels" : undefined} track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
               <PlusMinusIcon />
             </StageButton>
             <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />

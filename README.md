@@ -30,7 +30,7 @@ Settings…**, which opens `clipper.json` in the app's data folder (Wii address,
 clip rules, padding). Saving the file applies it, waiting for any game in progress to end. On first
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
-**Hotkeys:** Space or `K` plays and pauses, `←` `→` go 3 seconds, `,` `.` go 1 frame, `H` shows hitboxes, `I` shows
+**Hotkeys:** Space or `K` plays and pauses, `←` `→` go 3 seconds, `,` `.` go 1 frame, `H` shows hitboxes, `D` shows DI while it plays, `I` shows
 controller inputs, `↑` `↓` pick the previous or next scenario, `⌫` deletes, `⌘Z` takes back the last delete or convert, `⌘E` (`Ctrl+E`) puts a 480p MP4 of the one playing (73:60, like Melee) in Downloads, `⌘U` gets the newest version and restarts in it, and `⌘,` (`Ctrl+,`) opens settings. They're all defined in
 `src/hotkeys.ts`; use `Tip` to show one in a tooltip.
 
@@ -46,7 +46,7 @@ tournament or set under your base replays folder. Offline games without connect 
 nametag, port or character from clip settings, then by who pressed D-pad down.
 
 **Seeing hitstun:** whoever is in hitstun fills with orange, and it drains as it runs out. Pause, or step
-with , and . and you also see the rest of the way they go, the first frame they can act, and everywhere DI could have sent them.
+with , and . and you also see the rest of the way they go, the first frame they can act, and everywhere DI could have sent them. The DI button keeps that on while it plays.
 
 **The stage as it was:** Fountain of Dreams platforms, Randall, and Pokemon Stadium transformations are where they were in the game, as long as the
 replay is still there and new enough to say (Slippi 3.18; Randall works with any).

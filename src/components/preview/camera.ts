@@ -43,6 +43,49 @@ function viewBoxFor([left, right, bottom, top]: Bounds, aspect: number, clear: n
   return [(left + right - wide) / 2, -ceiling, wide, pulledBack].map((n) => n.toFixed(2)).join(" ");
 }
 
+/** Further than this from where a launch started, it can go out of the picture, or the characters would get tiny. */
+const FURTHEST = { across: 115, down: 45, up: 100 };
+/** Pulled back this many frames before there's something to see, and still this many after, so a combo doesn't pump. */
+const HOLD = 30;
+
+/**
+ * The same cameras, pulled back in time for launches. `room` has what should be in the picture on each frame, the start of the
+ * launch first, or nothing.
+ */
+export function camerasWithRoom(cameras: string[], room: [x: number, y: number][][], aspect: number): string[] {
+  const boxes = cameras.map((camera, i): Bounds => {
+    const [x, y, width, height] = camera.split(" ").map(Number);
+    const box: Bounds = [x, x + width, y, y + height];
+    const [start] = room[i];
+    for (const [px, py] of room[i]) {
+      const across = Math.min(FURTHEST.across, Math.max(-FURTHEST.across, px - start[0])) + start[0];
+      const up = Math.min(FURTHEST.up, Math.max(-FURTHEST.down, py - start[1])) + start[1];
+      box[0] = Math.min(box[0], across - 6);
+      box[1] = Math.max(box[1], across + 6);
+      box[2] = Math.min(box[2], -up - 8);
+      box[3] = Math.max(box[3], -up + 8);
+    }
+    return box;
+  });
+  const over = (list: Bounds[], i: number) => list.slice(Math.max(0, i - HOLD), i + HOLD + 1);
+  // How far each side has to move out. Held first and then averaged, it eases, and is never short of what it's for.
+  const out = boxes.map((box, i): Bounds => {
+    const [x, y, width, height] = cameras[i].split(" ").map(Number);
+    return [x - box[0], box[1] - x - width, y - box[2], box[3] - y - height];
+  });
+  const held = out.map((_, i) => [0, 1, 2, 3].map((k) => Math.max(...over(out, i).map((o) => o[k]))) as Bounds);
+  return cameras.map((camera, i) => {
+    const [x, y, width, height] = camera.split(" ").map(Number);
+    const near = over(held, i);
+    const [l, r, t, b] = [0, 1, 2, 3].map((k) => near.reduce((sum, h) => sum + h[k], 0) / near.length);
+    if (l + r + t + b < 0.01) return camera;
+    const wide = Math.max(width + l + r, (height + t + b) * aspect);
+    const tall = wide / aspect;
+    const middle = x + (width + r - l) / 2;
+    return [middle - wide / 2, y + height + b - tall, wide, tall].map((n) => n.toFixed(2)).join(" ");
+  });
+}
+
 /** A camera per frame that follows both characters, like the game's, and keeps the ground in view. */
 export function cameraFor(frames: SceneFrame[], aspect: number, clear = 0): string[] {
   const bounds = frames.map(boundsOf);

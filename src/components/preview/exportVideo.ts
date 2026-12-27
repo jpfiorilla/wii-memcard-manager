@@ -78,12 +78,12 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
 const plusFont = (size: number) => `700 ${size}px "DM Sans", system-ui, sans-serif`;
 
 /** Plus/minus and missed L-cancels. */
-function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camera: string) {
+function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camera: string, covered: number) {
   const [left, top, width] = camera.split(" ").map(Number);
   const zoom = WIDTH / width;
   const scale = Math.max(1, width / USUAL_WIDTH);
   const plus = plusTag(scene, at, camera, scale);
-  const tags = lCancelTags(scene, at, camera, scale, plus).map((tag) => ({ ...tag, size: LCANCEL_SIZE, opacity: 1 }));
+  const tags = lCancelTags(scene, at, camera, scale, covered, plus).map((tag) => ({ ...tag, size: LCANCEL_SIZE, opacity: 1 }));
   if (plus) tags.push({ ...plus, off: undefined, size: PLUS_SIZE, opacity: plus.isTooLate ? TOO_LATE_OPACITY : 1 });
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
@@ -115,7 +115,8 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
   const shown = states ? frameData : null;
   const frameDataHeight = shown === "clip" ? LANES_HEIGHT : shown ? STRIP.height : 0;
   // Framed like the player, which goes by the whole clip either way.
-  const cameras = cameraFor(scene.frames, WIDTH / HEIGHT, coveredBy(inputs && Boolean(scene.frames[0].inputs), shown));
+  const covered = coveredBy(inputs && Boolean(scene.frames[0].inputs), shown);
+  const cameras = cameraFor(scene.frames, WIDTH / HEIGHT, covered);
 
   const { from, to } = part ?? { from: 0, to: scene.frames.length };
 
@@ -146,7 +147,7 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
-      if (plus) drawPlus(ctx, scene, at, cameras[at]);
+      if (plus) drawPlus(ctx, scene, at, cameras[at], covered);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {
         const y = HEIGHT - ABOVE_PERCENTS - (frameDataHeight && frameDataHeight + GAP) - CONTROLLER.height;

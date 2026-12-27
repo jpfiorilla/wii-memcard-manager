@@ -289,7 +289,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const view = useEasedCamera(cameraWith(camera[at], [...whole, ...drawings]), wide);
   const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
   const plus = isStill || mark || !showsPlus ? null : plusTag(scene, at, view, scale, isHeld && !isScrubbing);
-  const lCancels = isStill || mark || !showsPlus ? [] : lCancelTags(scene, at, view, scale, plus);
+  const lCancels = isStill || mark || !showsPlus ? [] : lCancelTags(scene, at, view, scale, clear, plus);
   const missed = useMemo(() => missedIn(scene.punishes), [scene]);
   const stage = STAGES[scene.stage];
   const isLoop = scene.frames.length > 1;

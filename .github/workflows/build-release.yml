@@ -143,6 +143,8 @@ jobs:
           target_commitish: ${{ github.sha }}
           body: ${{ needs.tm-sync.outputs.notes }}
           fail_on_unmatched_files: true
+          # The highest version, not whichever build finishes last.
+          make_latest: legacy
           working_directory: assets
           files: |
             *.zip

@@ -31,3 +31,7 @@ export function asTrimmed(turns: Turn[], start: number): Turn[] {
     }
   })
 }
+
+/** The same answers about the same moment, in something that starts `by` frames earlier. Only where they were asked from moves. */
+export const turnsFrom = (turns: Turn[], by: number): Turn[] =>
+  turns.map(({ start = 0, ...turn }) => ({ ...turn, ...(start + by !== 0 && { start: start + by }) }))

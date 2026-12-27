@@ -196,3 +196,9 @@ describe('double jump rings', () => {
     expect(await ringsOf([[DOUBLE_JUMP, 6], [DOUBLE_JUMP, 7]])).toEqual([[], []])
   })
 })
+
+it('draws someone being thrown the way they are held', () => {
+  // ThrownF, ThrownB, ThrownHi and ThrownLw, as Marth and Fox.
+  for (const ckind of [9, 2]) expect([239, 240, 241, 242].map((action) => animationName(ckind, action))).toEqual(Array(4).fill('CaptureWaitHi'))
+  expect(animationName(9, 14)).not.toBe('CaptureWaitHi')
+})

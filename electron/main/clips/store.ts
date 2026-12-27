@@ -23,6 +23,10 @@ export type Clip = Span & {
   opponentCostume: number
   against?: PlayerNames
   isDeleted?: true
+  /** The scenario it was converted from: its file is kept beside the clips, for converting it back. `trim` is what was left of the clip if it was made from it. */
+  was?: { path: string; atime: number; mtime: number; trim?: { from: number; to: number } }
+  /** The id of the scenario it was converted to. Then it's off the list, but it can come back. */
+  became?: string
   /** What's left after trimming, in its movement, which stays whole so it can be put back. */
   trim?: { from: number; to: number }
   /** Found by the app instead of kept by you: one you could have punished. `at` is in the clip, from 0, on the first frame you could act. */
@@ -125,9 +129,20 @@ export const setDeleted = (ids: string[], isDeleted: boolean) =>
     }
   })
 
+/** Changes anything else about one, deleted or not. */
+export const editClip = (id: string, edit: Partial<Clip>) =>
+  change((now) => {
+    const clip = now.clips.find((c) => c.id === id)
+    if (clip) Object.assign(clip, edit)
+  })
+/** The clip that was converted to that scenario. */
+export const clipBefore = async (scenario: string) => (await load()).clips.find((c) => c.became === scenario && c.isDeleted)
+/** Where the file of the scenario it was converted from is kept. */
+export const originalFile = (id: string) => path.join(dir(), `${id}.gci`)
+
 /** Undo only reaches back to when the app was opened, so what was deleted before that can go. */
 export async function dropDeleted() {
-  for (const clip of (await load()).clips) if (clip.isDeleted) await fs.rm(motionFile(clip.id), { force: true })
+  for (const clip of (await load()).clips) if (clip.isDeleted && !clip.became) for (const file of [motionFile(clip.id), originalFile(clip.id)]) await fs.rm(file, { force: true })
 }
 
 /** Clips whose replay couldn't say what the stage was doing, so it's only read once. */

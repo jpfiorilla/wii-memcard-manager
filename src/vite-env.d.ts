@@ -6,12 +6,8 @@ export type MemcardFolderEvent = {
   filePath: string
 }
 
-export type GciPathOverride = 'neutral' | 'exclude' | 'include'
-
 export type MemcardUserSettings = {
   gciFolder: string | null
-  rawPath: string | null
-  lastGciPath: string | null
   folderWatchEnabled: boolean
   stagingDir: string | null
   gciBatchDebounceMs: number
@@ -19,10 +15,8 @@ export type MemcardUserSettings = {
   autoBuildRaw: boolean
   autoCopyToSd: boolean
   confirmBeforeSdCopy: boolean
-  requireNintendontPath: boolean
   gciFilenameSanitize: 'none' | 'ascii-title' | 'ascii-upper' | 'ascii-lower' | 'tmce-short'
   notificationsEnabled: boolean
-  gciPathOverrides: Record<string, GciPathOverride>
   wiiSyncEnabled: boolean
   wiiSyncPort: number
   maxReplaysPerCard: number
@@ -108,30 +102,6 @@ export type WiiSyncDelivery = {
   remoteAddress: string | undefined
 }
 
-
-export type GciDentryDescription = {
-  gameCode: string
-  companyCode: string
-  filenameInDentry: string
-  note: string
-  /** Melee roster ID when inferred from GTME `slug-...` dentry filename. */
-  meleeCharacterFromFilename?: number
-}
-
-export type GciFolderScanCardStats = {
-  directoryFileCount: number
-  freeBlocks: number
-}
-
-export type GciFolderEntry = {
-  path: string
-  fileName: string
-  saveName: string
-  alreadyOnCard: boolean
-  parseError: string | null
-  blockCount: number
-  mtimeMs: number
-}
 
 export type MemcardApi = {
   getUserSettings: () => Promise<MemcardUserSettings>
@@ -394,7 +364,7 @@ declare global {
     updates: UpdatesApi
     activity: ActivityApi
     assistant: { connectClaude: () => Promise<boolean>; copyConfig: () => Promise<void> }
-    ipcRenderer: import('electron').IpcRenderer
+    usage?: { track: (kind: string, id: string, detail?: string) => void; seen: (kind: string, ids: string[]) => void }
     memcard: MemcardApi
     clipper: ClipperApi
   }

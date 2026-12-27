@@ -1,6 +1,6 @@
 import './threadpool'
 import fs from 'node:fs'
-import { app, BrowserWindow, screen, shell, ipcMain, Tray, Menu, nativeImage, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, screen, shell, Tray, Menu, nativeImage, type MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import os from 'node:os'
@@ -145,11 +145,6 @@ async function createWindow(startHidden = false) {
     if (last?.isFullScreen && !startHidden) win.setFullScreen(true)
     if (!startHidden) win.show()
     keepWindowState(win)
-  })
-
-  // Test actively push message to the Electron-Renderer
-  win.webContents.on('did-finish-load', () => {
-    win?.webContents.send('main-process-message', new Date().toLocaleString())
   })
 
   // Make all links open with the browser, not with the application
@@ -342,22 +337,5 @@ app.on('activate', () => {
     allWindows[0].focus()
   } else {
     void createWindow()
-  }
-})
-
-// New window example arg: new windows url
-ipcMain.handle('open-win', (_, arg) => {
-  const childWindow = new BrowserWindow({
-    webPreferences: {
-      preload,
-      nodeIntegration: true,
-      contextIsolation: false,
-    },
-  })
-
-  if (VITE_DEV_SERVER_URL) {
-    childWindow.loadURL(`${VITE_DEV_SERVER_URL}#${arg}`)
-  } else {
-    childWindow.loadFile(indexHtml, { hash: arg })
   }
 })

@@ -1,4 +1,4 @@
-import { Box, Tooltip } from "@mui/material";
+import { Box } from "@mui/material";
 
 /** Melee external character IDs (CKIND order, MexTK fighter.h) → icon file + label. */
 const CHARACTERS: ReadonlyArray<readonly [slug: string, label: string]> = [
@@ -72,38 +72,5 @@ export function CharacterIcon({
       draggable={false}
       sx={{ width: size, height: size, imageRendering: "pixelated", display: "block", flexShrink: 0 }}
     />
-  );
-}
-
-/** "Marth vs Falco" pair: you on the left, the CPU on the right. */
-export function MatchupIcons({
-  hmn,
-  hmnCostume = 0,
-  cpu,
-  cpuCostume = 0,
-  name,
-  size = 20,
-}: {
-  hmn: number;
-  hmnCostume?: number;
-  cpu: number;
-  cpuCostume?: number;
-  name?: string;
-  size?: number;
-}) {
-  const a = characterLabel(hmn);
-  const b = characterLabel(cpu);
-  if (!a || !b) return null;
-  const title = `${a} (you) vs ${b} (CPU)${name ? ` — “${name}”` : ""}`;
-  return (
-    <Tooltip title={title}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }} aria-label={title}>
-        <CharacterIcon ckind={hmn} costume={hmnCostume} size={size} />
-        <Box component="span" sx={{ fontSize: 10, color: "text.secondary", px: 0.25 }}>
-          vs
-        </Box>
-        <CharacterIcon ckind={cpu} costume={cpuCostume} size={size} />
-      </Box>
-    </Tooltip>
   );
 }

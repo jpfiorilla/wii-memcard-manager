@@ -15,6 +15,7 @@ import { useHotkeys } from "@/hotkeys";
 import { keepState, lastState, type LastState, type Sent } from "@/lastState";
 import type { CardRecording } from "@/vite-env";
 import { useClips } from "@/hooks/useClips";
+import { useConvert } from "@/hooks/useConvert";
 import { useToCard } from "@/hooks/useToCard";
 import { NoClips } from "./NoClips";
 import { SidePanel, type SideTab, type Source } from "./SidePanel";
@@ -60,6 +61,13 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const exportVideo = useExportVideo();
   const mine = useClips();
   const toCard = useToCard();
+  const { convert, undo: undoConvert, forget: forgetConvert, undoable: converted } = useConvert((to, [first, ...others]) => {
+    setTrimming(null);
+    setTab(to);
+    setSource(to);
+    setHovered(null);
+    setPicked({ lead: first, anchor: first, others }, to);
+  });
   // Without any clips the scenario stays in the player.
   const isClips = source === "clips" && (!mine.isLoaded || mine.clips.length > 0 || mine.undoName !== null);
   const card = isClips ? mine.clips : view.card;
@@ -89,6 +97,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     const played = partOfTry(mark.at, ghost.on);
     setSent({ path, part: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? momentOf(played) : played, mark, ghost });
   };
+  const deletedName = isClips ? mine.undoName : undoName;
   const partOf = (r: CardRecording) => (r.path === selected?.path ? part : null);
   const leave = useCallback(() => {
     sending.current++;
@@ -145,6 +154,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     const isLeft = (r: CardRecording) => !recordings.includes(r);
     const stays = card.slice(at).find(isLeft) ?? card.slice(0, at).findLast(isLeft);
     select(stays?.path ?? null);
+    forgetConvert();
     if (isClips) mine.remove(recordings);
     else onDelete(recordings);
   };
@@ -180,6 +190,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     stopTrimming();
   };
   const undo = async () => {
+    if (converted) return undoConvert();
     const [first, ...others] = await (isClips ? mine.undo() : onUndo());
     if (first) setPicked({ lead: first, anchor: first, others });
   };
@@ -193,6 +204,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     chat: { down: () => openTab(tab === "chat" ? source : "chat") },
     scenarios: { down: () => openTab("scenarios") },
     clips: { down: () => openTab("clips") },
+    ...(chosen.length > 0 && !trimming && !chosen.some((r) => r.punish) && { [isClips ? "toScenario" : "toClip"]: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
     exportVideo: { down: () => selected && !trimming && void exportVideo(selected, part) },
   });
 
@@ -211,7 +223,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
             onAll: () => void mine.trim(trimming.path, null).then(stopTrimming),
           }
         }
-        undoName={isClips ? mine.undoName : undoName}
+        undoable={converted ? { label: "Undo convert", tip: `Put ${converted.name} back in ${converted.to === "clips" ? "Scenarios" : "Clips"}` } : deletedName !== null ? { label: "Undo delete", tip: `Bring back ${deletedName}` } : null}
         isClip={isClips}
         onRename={(name) => void rename(name)}
         deletes={chosen.length}
@@ -261,6 +273,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onTrim={(recording) => void trim(recording)}
         onToCard={(recordings) => void toCard(recordings)}
         partOf={partOf}
+        onConvert={(recordings, to) => void convert(recordings, to)}
         onExport={(recording) => void exportVideo(recording, partOf(recording))}
       />
       {asking && <OpponentDialog recordings={asking} onClose={() => setAsking(null)} onSave={(tag) => onSetOpponentTag(asking, tag)} />}

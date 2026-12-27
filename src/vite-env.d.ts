@@ -376,6 +376,10 @@ export type ClipsApi = {
   trim: (path: string, trim: { from: number; to: number } | null) => Promise<void>
   /** Makes scenarios of missed punishes. Resolves to how many it made, and why not the others. */
   toCard: (paths: string[]) => Promise<{ made: number; error?: string }>
+  /** Why each one can't be converted, or null when it can. */
+  whyNotConvert: (paths: string[]) => Promise<(string | null)[]>
+  /** Moves scenarios to Clips, or clips to Scenarios. */
+  convert: (paths: string[], to: 'clips' | 'scenarios') => Promise<{ done: { path: string; name: string }[]; error?: string }>
   onChanged: (callback: () => void) => () => void
 }
 

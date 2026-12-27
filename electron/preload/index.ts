@@ -110,6 +110,8 @@ contextBridge.exposeInMainWorld('clips', {
   restore: (paths: string[]) => ipcRenderer.invoke('clips:restore', paths),
   trim: (path: string, trim: { from: number; to: number } | null) => ipcRenderer.invoke('clips:trim', path, trim),
   toCard: (paths: string[]) => ipcRenderer.invoke('clips:toCard', paths),
+  whyNotConvert: (paths: string[]) => ipcRenderer.invoke('convert:whyNot', paths),
+  convert: (paths: string[], to: string) => ipcRenderer.invoke('convert:to', paths, to),
   onChanged: (callback: () => void) => {
     const listener = () => callback()
     ipcRenderer.on('clips:changed', listener)

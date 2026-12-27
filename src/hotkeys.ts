@@ -22,6 +22,9 @@ export const HOTKEYS = {
   exportVideo: { keys: ["e"], cap: isMac ? "⌘ E" : "Ctrl E", withCommand: true },
   scenarios: { keys: ["1"], cap: isMac ? "⌘ 1" : "Ctrl 1", withCommand: true },
   clips: { keys: ["2"], cap: isMac ? "⌘ 2" : "Ctrl 2", withCommand: true },
+  // With Shift the number row types these instead, on some keyboards.
+  toScenario: { keys: ["1", "!"], cap: isMac ? "⇧ ⌘ 1" : "Ctrl Shift 1", withCommand: true, withShift: true },
+  toClip: { keys: ["2", "@"], cap: isMac ? "⇧ ⌘ 2" : "Ctrl Shift 2", withCommand: true, withShift: true },
   chat: { keys: ["l"], cap: isMac ? "⌘ L" : "Ctrl L", withCommand: true },
   update: { keys: ["u"], cap: isMac ? "⌘ U" : "Ctrl U", withCommand: true },
   playPause: { keys: [" ", "k"], cap: ["Space", "K"] },

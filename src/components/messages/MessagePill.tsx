@@ -5,8 +5,8 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import { Keycaps, Tip } from "@/components/controls/Tip";
 import { StillPreview } from "@/components/preview/StillPreview";
-import { CONTROL, FOCUS, HOVER, LINE, QUIET, RADIUS, RAISED, RAISED_ON, SIZE, STAGE, TEXT } from "@/theme/tokens";
-import { close, useMessage, type Message } from "./messages";
+import { CONTROL, FOCUS, HOVER, LINE, PINK, QUIET, RADIUS, RAISED, RAISED_ON, SIZE, STAGE, TEXT } from "@/theme/tokens";
+import { close, useMessage, useUpdating, type Message, type Updating } from "./messages";
 
 const SHOWN_MS = 5000;
 /** Long enough to read it and get to the button. */
@@ -117,8 +117,25 @@ function Pill({ message }: { message: Message }) {
   );
 }
 
+/** Thin and quiet: it's nearly done, and there's nothing to do about it. */
+const UpdateBar = ({ updating: { version, progress } }: { updating: Updating }) => (
+  <Box
+    role="progressbar"
+    aria-label={`Updating to ${version}`}
+    aria-valuenow={Math.round(progress * 100)}
+    sx={{ height: CONTROL, display: "flex", alignItems: "center", gap: "12px", color: QUIET, fontSize: SIZE.body, whiteSpace: "nowrap", animation: `${arrive} 160ms ease-out`, "@media (prefers-reduced-motion: reduce)": { animation: "none" } }}
+  >
+    Updating to {version}
+    <Box sx={{ width: 120, height: 3, borderRadius: 2, overflow: "hidden", bgcolor: "rgba(255, 255, 255, 0.14)" }}>
+      {/* It comes in steps, so it glides from one to the next. */}
+      <Box sx={{ height: "100%", borderRadius: 2, bgcolor: PINK, transformOrigin: "left", transition: "transform 400ms linear" }} style={{ transform: `scaleX(${progress})` }} />
+    </Box>
+  </Box>
+);
+
 /** Takes the empty room in the header, so it covers nothing and nothing moves for it. */
 export function MessagePill() {
   const message = useMessage();
-  return <Box sx={{ flex: 1, minWidth: 0, containerType: "inline-size", display: "flex" }}>{message && <Pill key={message.key} message={message} />}</Box>;
+  const updating = useUpdating();
+  return <Box sx={{ flex: 1, minWidth: 0, containerType: "inline-size", display: "flex" }}>{message ? <Pill key={message.key} message={message} /> : updating && <UpdateBar updating={updating} />}</Box>;
 }

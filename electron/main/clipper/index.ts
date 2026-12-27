@@ -13,13 +13,14 @@ import { isRecording, startMirror, type MirrorStatus } from './mirror'
 import { watch } from './watcher'
 import { play } from './play'
 import type { Clip } from './detect'
-import { showMemcardNotification } from '../notifications'
+import { say, sayProblem } from '../messages'
 import { readUserSettings } from '../userSettings'
 import { makeSavestates } from './savestates'
 import { registerBatchSavestatesIpc } from './batchSavestates'
 import { track } from '../usage'
 import { beginActivity, during } from '../activity'
 import { catchUp, clipsFrom, punishesFrom } from '../clips'
+import { asRecording } from '../clips/ids'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
 
@@ -73,8 +74,7 @@ function start() {
       track('flow', 'Kill combo clipped', `${result.clips.length}`)
       events.emit('changed')
     }
-    void savestatesFor(result.path)
-    void clipsFor(result.path)
+    void sayWhatCameOf(result.path)
   }))
   if (config.mirror?.ip) {
     setStatus('waiting')
@@ -86,24 +86,32 @@ function start() {
   }
 }
 
+/** Both kinds in one message, so a game never says two things at once. */
+async function sayWhatCameOf(replay: string) {
+  const [scenarios, clips] = await Promise.all([savestatesFor(replay), clipsFor(replay)])
+  if (scenarios.length || clips.length) await say({ about: 'saved', scenarios, clips })
+}
+
+type Saved = { path: string; name: string }
+
 /** D-pad right presses in a finished game become clips, and so do the punishes you missed. */
-async function clipsFor(replay: string) {
-  if (!config) return
+async function clipsFor(replay: string): Promise<Saved[]> {
+  if (!config) return []
   const made = await clipsFrom(replay, config)
   void punishesFrom(replay, config)
-  if (made.length) void showMemcardNotification(`${made.length} clip${made.length === 1 ? '' : 's'} saved`, made.map((c) => c.name).join(', '))
+  return made.map((c) => ({ path: asRecording(c).path, name: c.name }))
 }
 
 /** D-pad-down presses in a finished game become savestates in the GCI folder (the folder watch puts them on the card). */
-async function savestatesFor(replay: string) {
+async function savestatesFor(replay: string): Promise<Saved[]> {
   const current = config
-  if (!current?.savestates.enabled) return
+  if (!current?.savestates.enabled) return []
   const name = path.basename(replay)
   try {
     const { gciFolder } = await readUserSettings()
     if (!gciFolder) {
       console.warn(`[clipper] savestates: no GCI folder chosen in the app, skipping ${name}`)
-      return
+      return []
     }
     const { results, skipped } = await during('Making scenarios from your last game', () => makeSavestates(replay, gciFolder, current))
     if (skipped) console.log(`[clipper] savestates: nothing from ${name} (${skipped})`)
@@ -113,14 +121,12 @@ async function savestatesFor(replay: string) {
       else console.warn(`[clipper] savestate at frame ${r.frame - 123} of ${name} skipped: ${r.error}`)
     }
     if (results.length) track('flow', 'D-pad down savestates generated', `${made.length} of ${results.length}`)
-    if (made.length) {
-      void showMemcardNotification(
-        `${made.length} scenario${made.length === 1 ? '' : 's'} saved`,
-        made.map((r) => r.name).join(', '),
-      )
-    }
+    const failed = results.filter((r) => !r.file)
+    if (failed.length) void sayProblem(`Could not save ${failed.length} scenario${failed.length === 1 ? '' : 's'}`, failed[0].error)
+    return made.map((r) => ({ path: r.file!, name: r.name ?? path.basename(r.file!, '.gci') }))
   } catch (e) {
     console.error(`[clipper] savestates for ${name} failed: ${e instanceof Error ? e.message : String(e)}`)
+    return []
   }
 }
 
@@ -250,7 +256,7 @@ function playClips(args: string[]) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     console.error(`[clipper] ${msg}`)
-    void showMemcardNotification('Could not play clips', msg)
+    void sayProblem('Could not play clips', msg)
   }
 }
 

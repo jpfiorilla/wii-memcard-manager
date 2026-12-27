@@ -36,10 +36,10 @@ const WhatFor = ({ punish: { plus, move } }: { punish: MissedPunish }) => (
   </Box>
 );
 
-/** When a clip was, where its heading is longer than a day. */
-const When = ({ at }: { at: number }) => (
+/** When a clip was, where its heading is longer than a day, or what something in the Trash was. */
+const Quiet = ({ children }: { children: string }) => (
   <Box component="span" sx={{ flex: "none", fontSize: SIZE.small, fontWeight: 400, color: QUIET, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-    {shortDate(at)}
+    {children}
   </Box>
 );
 
@@ -68,7 +68,7 @@ const DateHeading = ({ title, items, onSelectAll }: { title: string; items: Card
 
 type CardListProps = {
   card: CardRecording[];
-  /** Under Today, Yesterday and so on, with the date off their names. */
+  /** Under Today, Yesterday and so on, with the date off their names. In the Trash it's when they were deleted. */
   isByDate: boolean;
   onSelectAll: (paths: string[]) => void;
   cardView: CardView;
@@ -92,8 +92,9 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
   const isGrid = cardView === "grid";
   const hasMany = chosen.length > 1;
   const now = useNow();
-  const punishes = card.filter((r) => r.punish);
-  const groups = isByDate ? byDate(card.filter((r) => !r.punish), now) : [];
+  const isTrash = Boolean(card[0]?.trashed);
+  const punishes = isTrash ? [] : card.filter((r) => r.punish);
+  const groups = isByDate ? byDate(isTrash ? card : card.filter((r) => !r.punish), now, (r) => r.trashed?.at ?? r.mtimeMs) : [];
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => void selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path, cardView]);
@@ -131,8 +132,9 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
 
   /** `isOneDay` when a heading over it already says which, null without one. */
   const itemFor = (r: CardRecording, isOneDay: boolean | null) => {
-    const name = isOneDay === null ? r.name : withoutDate(r.name);
-    const date = isOneDay === false && <When at={r.mtimeMs} />;
+    // In the Trash the heading is about when it was deleted, so the date in the name says something else. It only fits in the list.
+    const name = isOneDay === null || (r.trashed && !isGrid) ? r.name : withoutDate(r.name);
+    const note = r.trashed ? r.trashed.from !== "clips" && <Quiet>{r.trashed.from === "wii" ? "On the Wii" : "Scenario"}</Quiet> : isOneDay === false && <Quiet>{shortDate(r.mtimeMs)}</Quiet>;
     const isSelected = r.path === selected?.path;
     const isChosen = chosen.includes(r);
     return isGrid ? (
@@ -156,7 +158,7 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
         <Box sx={{ position: "relative", width: "100%", aspectRatio: "440 / 260", borderRadius: RADIUS.small, overflow: "hidden", bgcolor: STAGE }}>
           <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
           {/* Beside the name it would cut it off. */}
-          {date && <Box sx={{ position: "absolute", top: 5, left: 5, px: "5px", borderRadius: "4px", lineHeight: "16px", display: "flex", bgcolor: ON_STAGE_BACKGROUND }}>{date}</Box>}
+          {note && <Box sx={{ position: "absolute", top: 5, left: 5, px: "5px", borderRadius: "4px", lineHeight: "16px", display: "flex", bgcolor: ON_STAGE_BACKGROUND }}>{note}</Box>}
           {hasMany && isChosen && (
             <Box sx={{ position: "absolute", top: 6, right: 6 }}>
               <Check size={22} />
@@ -201,7 +203,7 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
         <Box component="span" sx={nameSx}>
           {name}
         </Box>
-        {date}
+        {note}
         {r.punish && <WhatFor punish={r.punish} />}
         {hasMany && isChosen && <Check size={16} />}
       </ButtonBase>

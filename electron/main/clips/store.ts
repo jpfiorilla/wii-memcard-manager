@@ -1,6 +1,7 @@
 /**
  * Clips you made with D-pad right, in <userData>/clips/: one list, and the movement of each one in a file of its own, so a
- * clip still plays after its replay is moved. A deleted clip stays on the list, marked, so it never comes back by itself.
+ * clip still plays after its replay is moved. A deleted clip stays on the list, marked, so it never comes back by itself. It's
+ * in the Trash as long as it has `deletedAt`, and its files go when that does.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -24,6 +25,7 @@ export type Clip = Span & {
   opponentCostume: number
   against?: PlayerNames
   isDeleted?: true
+  deletedAt?: number
   /** The scenario it was converted from: its file is kept beside the clips, for converting it back. `trim` is what was left of the clip if it was made from it. */
   was?: { path: string; atime: number; mtime: number; trim?: { from: number; to: number } }
   /** The id of the scenario it was converted to. Then it's off the list, but it can come back. */
@@ -66,8 +68,10 @@ async function change(edit: (now: Kept) => void) {
 /** Yours first, then the missed punishes. Newest first in each. */
 export const readClips = async () => (await load()).clips.filter((c) => !c.isDeleted).sort((a, b) => Number(Boolean(a.punish)) - Number(Boolean(b.punish)) || b.at - a.at)
 export const clipWith = async (id: string) => (await load()).clips.find((c) => c.id === id && !c.isDeleted)
+/** Deleted ones too, since you can still play those. */
+const anyClip = async (id: string) => (await load()).clips.find((c) => c.id === id)
 /** Deleted ones too. */
-export const isKnown = async (id: string) => (await load()).clips.some((c) => c.id === id)
+export const isKnown = async (id: string) => Boolean(await anyClip(id))
 export const wasLookedAt = async (replay: string, size: number) => (await load()).looked[replay] === size
 export const setLookedAt = (replay: string, size: number) => change((now) => void (now.looked[replay] = size))
 
@@ -121,8 +125,12 @@ export const setTrim = (id: string, trim: Clip['trim'] | null) =>
 export const setDeleted = (ids: string[], isDeleted: boolean) =>
   change((now) => {
     for (const clip of now.clips.filter((c) => ids.includes(c.id))) {
-      if (isDeleted) clip.isDeleted = true
-      else delete clip.isDeleted
+      // One that became a scenario isn't in the Trash.
+      if (isDeleted) Object.assign(clip, { isDeleted }, !clip.became && { deletedAt: Date.now() })
+      else {
+        delete clip.isDeleted
+        delete clip.deletedAt
+      }
     }
   })
 
@@ -137,9 +145,21 @@ export const clipBefore = async (scenario: string) => (await load()).clips.find(
 /** Where the file of the scenario it was converted from is kept. */
 export const originalFile = (id: string) => path.join(dir(), `${id}.gci`)
 
-/** Undo only reaches back to when the app was opened, so what was deleted before that can go. */
-export async function dropDeleted() {
-  for (const clip of (await load()).clips) if (clip.isDeleted && !clip.became) for (const file of [motionFile(clip.id), originalFile(clip.id)]) await fs.rm(file, { force: true })
+export const trashedClips = async () => (await load()).clips.filter((c) => c.isDeleted && c.deletedAt)
+
+/** Takes them out of the Trash for good. They stay on the list, marked. */
+export async function dropClips(ids: string[]) {
+  const gone = (await trashedClips()).filter((c) => ids.includes(c.id))
+  if (!gone.length) return
+  await change(() => gone.forEach((c) => delete c.deletedAt))
+  for (const { id } of gone) for (const file of [motionFile(id), originalFile(id)]) await fs.rm(file, { force: true })
+}
+
+/** Before there was a Trash, a deleted clip kept its files until the app was next opened. The ones that still have them go in it. */
+export async function adoptDeleted() {
+  const found: Clip[] = []
+  for (const clip of (await load()).clips) if (clip.isDeleted && !clip.deletedAt && !clip.became && (await fs.stat(motionFile(clip.id)).catch(() => null))) found.push(clip)
+  if (found.length) await change(() => found.forEach((c) => (c.deletedAt = Date.now())))
 }
 
 /** Clips whose replay couldn't say what the stage was doing, so it's only read once. */
@@ -152,7 +172,7 @@ async function readKept(id: string): Promise<ClipMotion> {
   const kept = JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
   const { stage } = kept.base
   if (noStage.has(id) || !lacksStage(kept.motion, stage)) return kept
-  const clip = await clipWith(id)
+  const clip = await anyClip(id)
   if (!clip) return kept
   let motion = kept.motion
   try {
@@ -172,7 +192,7 @@ async function readKept(id: string): Promise<ClipMotion> {
 /** The way it's trimmed, or `whole`. */
 export async function readClipMotion(id: string, isWhole = false): Promise<ClipMotion> {
   const all = await readWhole(id)
-  const trim = isWhole ? undefined : (await clipWith(id))?.trim
+  const trim = isWhole ? undefined : (await anyClip(id))?.trim
   if (!trim) return all
   const { from, to } = trim
   return { ...all, motion: cutMotion(all.motion, from, to), inputs: { hmn: all.inputs.hmn.slice(from, to), cpu: all.inputs.cpu.slice(from, to) } }

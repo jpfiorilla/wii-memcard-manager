@@ -31,7 +31,7 @@ clip rules, padding). Saving the file applies it, waiting for any game in progre
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
 **Hotkeys:** Space or `K` plays and pauses, `←` `→` go 3 seconds, `,` `.` go 1 frame, `H` shows hitboxes, `I` shows
-controller inputs, `↑` `↓` pick the previous or next scenario, `⌫` deletes, `⌘E` (`Ctrl+E`) puts a 480p MP4 of the one playing (73:60, like Melee) in Downloads, `⌘U` gets the newest version and restarts in it, and `⌘,` (`Ctrl+,`) opens settings. They're all defined in
+controller inputs, `↑` `↓` pick the previous or next scenario, `⌫` deletes, `⌘Z` takes back the last delete or convert, `⌘E` (`Ctrl+E`) puts a 480p MP4 of the one playing (73:60, like Melee) in Downloads, `⌘U` gets the newest version and restarts in it, and `⌘,` (`Ctrl+,`) opens settings. They're all defined in
 `src/hotkeys.ts`; use `Tip` to show one in a tooltip.
 
 **Auto-Improover (scenarios on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
@@ -59,7 +59,12 @@ your opponent.
 
 **Deleted on the Wii:** delete a scenario in TM:CE and, the next time TM Sync starts (or the SD
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
-doesn't come back. Nothing is deleted outright; a card that looks wiped or replaced moves nothing.
+doesn't come back, and shows up in the Trash. A card that looks wiped or replaced moves nothing.
+
+**Trash:** at the bottom of both lists (Command 3), with everything you deleted here or on the Wii. Play one to see if it's the
+right one, and put it back the way it was. After 30 days scenarios go to the Trash on your Mac, and clips are gone.
+
+**Messages:** what came of something shows up beside the name of the app, or as a Mac notification when you're not looking at it.
 
 **Chat:** Open the Chat tab beside the scenarios (Command L) and ask Claude about the clip in the player: why something
 got shielded, whether a combo was true, how late you were. Connect the Claude app once, and questions open there and use

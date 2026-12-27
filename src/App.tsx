@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Box, Skeleton } from "@mui/material";
-import { useSnackbar } from "notistack";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { usePlaylists } from "@/hooks/usePlaylists";
 import { useClipper } from "@/hooks/useClipper";
 import { useSavestateBatch } from "@/hooks/useSavestateBatch";
 import { SavestatesFromReplaysDialog } from "@/components/playlists/SavestatesFromReplaysDialog";
-import { useMemcardIpcListeners } from "@/hooks/memcard/useMemcardIpcListeners";
+import { useTrash } from "@/hooks/useTrash";
 import { PipelineSettingsDialog } from "@/components/memcard/PipelineSettingsDialog";
 import { AppHeader } from "@/components/playlists/AppHeader";
 import { PlaylistBar } from "@/components/playlists/PlaylistBar";
@@ -18,10 +17,9 @@ import { useHotkeys } from "@/hotkeys";
 import type { CustomPlaylist } from "@/components/playlists/types";
 
 export default function App() {
-  const { enqueueSnackbar } = useSnackbar();
-  useMemcardIpcListeners(enqueueSnackbar);
   const settings = useAppSettings();
   const playlists = usePlaylists();
+  const trash = useTrash();
   const clipper = useClipper();
   const batch = useSavestateBatch();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -29,8 +27,8 @@ export default function App() {
   const [dialog, setDialog] = useState<{ open: boolean; editing: CustomPlaylist | null; first?: string[] }>({ open: false, editing: null });
 
   const view = playlists.view;
-  // Undo delete lives on the main screen, so deleting the last scenario doesn't leave it.
-  const isEmpty = view !== null && view.recordingCount + view.archiveCount === 0 && !playlists.undoName;
+  // The Trash is on the main screen, so deleting the last scenario doesn't leave it.
+  const isEmpty = view !== null && view.recordingCount + view.archiveCount === 0 && !trash.items.length;
   useHotkeys({ settings: { down: () => setSettingsOpen(true) } });
   const openEdit = async (id: string) => {
     const s = await window.memcard.getUserSettings();
@@ -96,10 +94,9 @@ export default function App() {
           />
           <CardScreen
             view={view}
-            undoName={playlists.undoName}
+            trash={trash}
             onRename={playlists.rename}
-            onUndo={playlists.undoTrash}
-            onDelete={(recordings) => void playlists.trash(recordings)}
+            onDelete={playlists.trash}
             onSetInPlaylist={(id, recordings, isIn) => void playlists.setInPlaylist(id, recordings, isIn)}
             onSetOpponentTag={(recordings, tag) => window.memcard.setOpponentTag(recordings.map((r) => r.id), tag)}
             onNewPlaylist={(recordings) => setDialog({ open: true, editing: null, first: recordings.map((r) => r.id) })}

@@ -11,8 +11,3 @@
 body {
   margin: 0;
 }
-
-/* Messages sit in the header's empty middle, clear of everything you press. */
-.notistack-SnackbarContainer {
-  top: -2px !important;
-}

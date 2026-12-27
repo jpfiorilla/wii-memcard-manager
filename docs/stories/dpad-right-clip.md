@@ -16,6 +16,10 @@ I just hit something good. I want to keep it without stopping, pausing or rememb
 I was still playing. I pressed right 5 seconds after the combo, or on the respawn platform after they died.
 *Worked when:* the whole thing is in there anyway, because the clip starts well before I pressed.
 
+**2b. It ends when they're dead.**
+I took the stock and pressed 4 seconds later, so a third of the clip is me standing there and the next stock starting.
+*Worked when:* the clip is that stock, from when they came back to when they died, and a couple of seconds after.
+
 **3. It wasn't a combo.**
 A sick edgeguard, a ledgedash, a DI mixup, or something dumb.
 *Worked when:* it works the same. The app doesn't try to work out what was good.
@@ -112,6 +116,18 @@ Friends who play want to see actual Melee: real characters, real stage, real sou
 **23. It can't make one here.**
 No Slippi Launcher, no Melee ISO, or a replay that's gone.
 *Worked when:* it says which one is missing before it starts, not 10 minutes in.
+
+## What a press keeps (changed December 27, 2026)
+
+The whole stock, and 2.5 seconds after. No judging what was good in it: a stock already is a beginning, a middle and an end.
+
+1. The one you took in the last 8 seconds.
+2. Or the one you take in the next 10.
+3. Or the one you lost in the last 8.
+4. If nobody died around then, 20 seconds before the press and 3 after, like it always did.
+
+It starts when they're off the respawn platform. In 106 of your games half the stocks last under 41 seconds, and 1 in 10 over 78, so some
+clips are longer now. Clips you already have stay the way they are.
 
 ## What we already have
 

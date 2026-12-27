@@ -2,6 +2,8 @@
 import { useState } from "react";
 
 export const SHOWS_HITBOXES = "preview.showHitboxes";
+/** While it plays. Paused, it's always there. */
+export const SHOWS_DI = "preview.showDi";
 export const SHOWS_INPUTS = "preview.showInputs";
 /** On until it's turned off. */
 export const SHOWS_PLUS = "preview.showPlusMinus";

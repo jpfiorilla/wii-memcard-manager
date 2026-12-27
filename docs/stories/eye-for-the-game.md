@@ -55,6 +55,9 @@ Every move that was really pressed in 8 games was tried the same way, and compar
 - When it hits, it's on the right frame about 4 times in 5, and within one frame 9 times in 10.
 - Hits on shield: 78 of 83 found.
 - Not in the table: 137 where the clip went another way first, like getting hit or landing. Then it says it can't tell.
+- **From a walk, a turn or a landing:** it used to only try grounded moves from standing or crouching. Checked on every grounded move in 104
+  games: out of a walk, 188 of 198 it said hit did (95%), 68 of 87 barely hits (78%), and 256 of 257 misses. They slide from the speed they had.
+- **fSmash turns around.** The C-stick does that in the game, so it's tried facing the other player. Before, it was tried whichever way you faced.
 - **Left out:** grabs, which came out wrong more often than right.
 - **Specials:** Marth neutralB, sideB and upB, Shine and Rest, moved the way 427 replays say the game moves them. On every one that was
   really used in 104 games, it was right about 368 of 390 it said hit (94%), 70 of 96 that barely did (73%), and 1,587 of 1,600 misses. The

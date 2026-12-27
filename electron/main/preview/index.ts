@@ -4,6 +4,7 @@
  * contents so renaming or filing it away doesn't lose it.
  */
 import crypto from 'node:crypto'
+import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { app, ipcMain } from 'electron'
@@ -12,6 +13,7 @@ import { readUserSettings } from '../userSettings'
 import { sharing } from '../shared'
 import { track } from '../usage'
 import { readLedger } from '../clipper/ledger'
+import { replayNameOf } from '../clipper/scenarioPlayers'
 import { clipIdOf } from '../clips/ids'
 import { clipWith, readClipMotion } from '../clips/store'
 import { ArtStore } from './art'
@@ -97,6 +99,25 @@ async function lookForMotion(file: string, gciPath: string, save: Savestate): Pr
   }
   noReplay.add(file)
   return kept
+}
+
+/** Replays that could be the one it's from. The first is the one it was made from, when that was written down. */
+export async function replaysFor(id: string, gciPath: string): Promise<string[]> {
+  const ledger = readLedger()
+  const name = replayNameOf(id)
+  const known = Object.keys(ledger).filter((replay) => path.basename(replay) === name)
+  return [...new Set([...known, ...likelyReplays(ledger, (await fs.stat(gciPath)).mtimeMs)])].filter((replay) => existsSync(replay))
+}
+/** Whether its movement is kept here. */
+export const hasMotion = async (gciPath: string) => existsSync(motionFile(await fs.readFile(gciPath)))
+
+/** Everything that's known about a scenario's file. Null when it can't be read. */
+export async function readScenarioFile(gciPath: string) {
+  const gci = await fs.readFile(gciPath)
+  const save = readSavestate(gci)
+  if (!save) return null
+  const header = decodeTmceExportHeader(gci)
+  return { save, motion: await findMotion(gci, gciPath, save), inputs: readInputs(gci), hmnCostume: header?.hmnCostume ?? 0, cpuCostume: header?.cpuCostume ?? 0 }
 }
 
 /** A clip has everything with it already. */

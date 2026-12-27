@@ -1,6 +1,6 @@
 # Clips by date
 
-**Status:** three designs, nothing built. After [reps](https://github.com/jpfiorilla/wii-memcard-manager/pull/99).
+**Status:** A is built.
 
 Clips are one long list, newest first. The date is at the end of every name, where the grid cuts it off.
 
@@ -49,6 +49,12 @@ once it's another year. Under anything longer than a day, each clip shows its ow
   Worth it with hundreds of clips. With ten, it takes room from the pictures and goes nowhere.
 
 **Pick: A.** C can go on top of it later, once there are enough clips to get lost in.
+
+## Decided
+
+- **Thursday, not "4 days ago".** You remember a session by the day you played. "4 days ago" is different every morning, and you have to count back.
+- **In the grid, the date is on the picture.** Beside the name it cut the name off again.
+- **Renaming still shows the whole name,** date included. It's only left out of the list.
 
 ## To decide
 

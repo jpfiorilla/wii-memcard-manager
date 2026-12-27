@@ -10,6 +10,7 @@ import type { Inputs } from '../preview/inputs'
 import { cutMotion, lacksStage, readReplayFrames, withStage, type Motion } from '../preview/motion'
 import { YOSHIS } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
+import { sharing } from '../shared'
 import type { Span } from './find'
 
 export type Clip = Span & {
@@ -147,7 +148,10 @@ export async function dropDeleted() {
 /** Clips whose replay couldn't say what the stage was doing, so it's only read once. */
 const noStage = new Set<string>()
 
-async function readWhole(id: string): Promise<ClipMotion> {
+const reading = sharing<ClipMotion>()
+const readWhole = (id: string) => reading(id, () => readKept(id))
+
+async function readKept(id: string): Promise<ClipMotion> {
   const kept = JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
   const { stage } = kept.base
   if (noStage.has(id) || !lacksStage(kept.motion, stage)) return kept

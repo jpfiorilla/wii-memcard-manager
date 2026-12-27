@@ -10,6 +10,7 @@ import path from 'node:path'
 import { app, ipcMain } from 'electron'
 import { decodeTmceExportHeader } from '../gcmemcard/tmceExportHeader'
 import { readUserSettings } from '../userSettings'
+import { sharing } from '../shared'
 import { track } from '../usage'
 import { readLedger } from '../clipper/ledger'
 import { replayNameOf } from '../clipper/scenarioPlayers'
@@ -65,8 +66,10 @@ export async function carryMotion(before: Uint8Array, after: Uint8Array) {
 /** Savestates already looked up this run without finding their replay. */
 const noReplay = new Set<string>()
 
-async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promise<Motion | null> {
-  const file = motionFile(gci)
+const finding = sharing<Motion | null>()
+const findMotion = (gci: Buffer, gciPath: string, save: Savestate) => finding(motionFile(gci), () => lookForMotion(motionFile(gci), gciPath, save))
+
+async function lookForMotion(file: string, gciPath: string, save: Savestate): Promise<Motion | null> {
   let kept: Motion | null = null
   try {
     kept = JSON.parse(await fs.readFile(file, 'utf8')) as Motion

@@ -2,7 +2,7 @@
 import crypto from 'node:crypto'
 import path from 'node:path'
 import Anthropic from '@anthropic-ai/sdk'
-import { app, ipcMain, shell } from 'electron'
+import { app, clipboard, ipcMain, shell } from 'electron'
 import { mcpDir } from '../assistant'
 import { runTool } from '../assistant/actions'
 import { during } from '../activity'
@@ -14,6 +14,7 @@ import { readClip } from '../preview'
 import { track } from '../usage'
 import { askClaude, explain, type Question } from './ask'
 import { askClaudeCode, planStatus, type PlanStatus } from './claudeCode'
+import { chatAsText } from './copied'
 import { describeClip, startersFor } from './events'
 import * as store from './store'
 import type { Reach } from './tools'
@@ -188,6 +189,10 @@ export function registerChatIpc() {
   ipcMain.handle('chat:setSettings', (_e, change: Partial<store.ChatSettings>) => store.saveSettings(change))
   ipcMain.handle('chat:markWrong', (_e, gciPath: string, turnId: string, why: string | null) => markWrong(gciPath, turnId, why))
   ipcMain.handle('chat:answerOffer', (_e, gciPath: string, turnId: string, text: string | null) => answerOffer(gciPath, turnId, text))
+  ipcMain.handle('chat:copy', async (_e, gciPath: string, failed?: { question: string; text: string }) => {
+    const { id, name } = await recordingAt(gciPath)
+    clipboard.writeText(chatAsText({ clip: name, version: app.getVersion(), turns: await store.readTurns(id), failed }))
+  })
   ipcMain.handle('chat:clear', async (_e, gciPath: string) => store.clearTurns((await recordingAt(gciPath)).id))
   ipcMain.handle('chat:notes', (): Promise<Note[]> => store.readNotes())
   ipcMain.handle('chat:editNote', async (_e, id: string, text: string) => {

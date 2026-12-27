@@ -35,26 +35,19 @@ Those need different practice. *Worked when:* it tells them apart: the right ide
 **10. The drill got too easy.**
 The CPU does the same thing every rep. *Worked when:* it says I've got this version, and offers more slots or random DI.
 
-## What a rep has to keep
+## How it gets here: as replays, while you play
 
-Inputs alone aren't enough. The app can't run Melee, and with random DI the same inputs go differently every time. So each frame keeps
-your inputs and, for both players: action state and its frame, position, facing, % and whether they're on the ground.
+No card and no quitting. Training Mode sends each rep out the way SlippWii sends a game, so it lands on the laptop as its own `.slp` through the
+same Console Mirror. The app already reads those, with hitboxes, inputs and frame data.
 
-Cut from real games, a 6.5 second rep is 10.5 KB, and about **1.9 KB** packed. That's 4 reps to a memory card block, so 100 reps are about 25 blocks.
-(Packed with zlib. Training Mode packs with its own LZ77, so that number needs checking there.)
-
-## How it would get here
-
-| Step | Today | To build |
+| Piece | Today | To build |
 |---|---|---|
-| Split up reps | Auto restore and D-pad left both go through `Record_Restart` in `lab.c` | Close the rep and start the next one there |
-| Keep them | Only recording slots, in RAM | A buffer for reps, oldest out first |
-| Know which scenario | The file's name is read when it loads | Keep it with the reps |
-| Write them | Saving a recording from the menu | One file per scenario, `TMREP…`, on the way out of the Lab. The Lab only lists `TMREC`, so they don't clutter it |
-| Send them | TM Sync sends the card's directory when it starts, before it gets a new card | Send the rep files too, **before** the new card replaces them |
-| Show them | Replays and scenarios | Read a rep as a clip |
-
-**When they arrive:** TM Sync runs before Training Mode, so reps from tonight arrive the next time it's started, not when you stop playing.
+| Split up reps | Auto restore and D-pad left both go through `Record_Restart` in `lab.c` | End the replay and start the next one there |
+| Send frames | Slippi codes send them, but only in Versus, and they'd clash with Training Mode (both patch `800679bc`) | Send the same events from the Lab itself: `0x35` to `0x3C`, layouts in `slippi-ssbm-asm/Recording` |
+| Know which scenario | The file's name is read when it loads | Put it in the replay's match id, which Versus leaves empty |
+| Get them off the Wii | Slippi Nintendont streams to the laptop, but a memory card doesn't work in it: slot A's transfers are thrown away in `kernel/EXI.c`. Regular Nintendont has the card, but no stream | Slippi Nintendont with slot A's card back on, and without its own codes for `GTME`. The card is at `0x11000000`, the stream's buffer at `0x12B80000`, so they don't overlap |
+| Start it | TM Sync starts regular Nintendont | Start this one, with its settings |
+| Show them | Mirrored games are in the Spectate folder | Tell reps from games by the match id |
 
 ## What it can and can't judge
 
@@ -67,13 +60,17 @@ Cut from real games, a 6.5 second rep is 10.5 KB, and about **1.9 KB** packed. T
 
 ## Not known yet, so first
 
-1. **Is there enough RAM for the buffer?** Saving a recording already needs a lot at once.
-2. **How long does writing the file take** on the way out of the Lab?
-3. **What's lost if you turn the Wii off** without leaving the Lab? As designed, everything since the last write.
+1. **Does sending cost frames?** Versus sends about as much per frame without dropping any, but the Lab does more.
+2. **Does the memory card work next to the stream?** It should from the code. Only a Wii can say.
 
 ## Order
 
-1. On the Wii only: keep the reps, write the file, look at it by hand. Answers all three questions.
-2. TM Sync sends it, and the app plays reps as clips (2, 3). Useful before any AI.
-3. Counting and comparing, without Claude (1, 8).
-4. Claude on top (4-7), then the later ones (9, 10).
+1. The Lab sends reps. Slippi Dolphin on the laptop has the same receiver, so this can be tried without the Wii.
+2. Nintendont with both. Tried on the Wii.
+3. The app plays reps as clips (2, 3). Useful before any AI.
+4. Counting and comparing, without Claude (1, 8), then Claude on top (4-7), then the later ones (9, 10).
+
+## Where this goes
+
+A Melee assistant that watches every game, so nobody has to press D-pad down. SlippWii games already arrive by themselves, and with this, practice does
+too. What's left is choosing the spots: missed punishes are the first kind it finds without a press.

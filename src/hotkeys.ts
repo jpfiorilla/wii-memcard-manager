@@ -38,6 +38,10 @@ export const HOTKEYS = {
   plusMinus: { keys: ["p"], cap: "P" },
   frameData: { keys: ["f"], cap: "F" },
   frameDataMode: { keys: ["f"], cap: "Shift F", withShift: true },
+  trim: { keys: ["t"], cap: isMac ? "⌘ T" : "Ctrl T", withCommand: true },
+  finish: { keys: ["Enter"], cap: "Return" },
+  startHere: { keys: ["["], cap: "[" },
+  endHere: { keys: ["]"], cap: "]" },
   previous: { keys: ["ArrowUp"], cap: "↑" },
   next: { keys: ["ArrowDown"], cap: "↓" },
   // Clicks, so nothing to bind: only for showing.
@@ -77,7 +81,7 @@ window.addEventListener("keydown", (e) => (lastWasTab = e.key === "Tab"), true);
 window.addEventListener("pointerdown", () => (lastWasTab = false), true);
 window.addEventListener("focusin", () => (isTabbedTo = lastWasTab), true);
 
-/** Typing, a dialog or an open menu comes first, and so does a control reached with Tab when it's Space. */
+/** Typing, a dialog or an open menu comes first, and so does a control reached with Tab when it's Space or Enter. */
 function isTaken(e: KeyboardEvent, withCommand = false): boolean {
   if (e.altKey) return true;
   if (document.querySelector('[role="dialog"], [role="menu"]')) return true;
@@ -85,7 +89,7 @@ function isTaken(e: KeyboardEvent, withCommand = false): boolean {
   if (e.metaKey || e.ctrlKey) return true;
   if (!(e.target instanceof Element)) return false;
   if (e.target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) return true;
-  return e.key === " " && isTabbedTo;
+  return (e.key === " " || e.key === "Enter") && isTabbedTo;
 }
 
 /** Holding a key runs `down` once; repeat it yourself between `down` and `up` if it should. */

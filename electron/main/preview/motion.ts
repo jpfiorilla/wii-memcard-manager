@@ -145,6 +145,20 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
   return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true }
 }
 
+/** Part of it. The state each of them starts and ends in still knows how much of it there was outside the part. */
+export function cutMotion({ frames, around, ...rest }: Motion, from: number, to: number): Motion {
+  const aroundOf = (who: 'hmn' | 'cpu', { lead, tail }: Around): Around => {
+    const all = [...lead, ...frames.map((f) => f[who][0]), ...tail]
+    const [first, end] = [from + lead.length, to + lead.length]
+    let start = first
+    while (start > 0 && first - start < MOST_AROUND && isSameState(all[start - 1], all[start])) start--
+    let stop = end
+    while (stop < all.length && stop - end < MOST_AROUND && isSameState(all[stop - 1], all[stop])) stop++
+    return { lead: all.slice(start, first), tail: all.slice(end, stop) }
+  }
+  return { ...rest, frames: frames.slice(from, to), around: around && { hmn: aroundOf('hmn', around.hmn), cpu: aroundOf('cpu', around.cpu) } }
+}
+
 /** Slippi's button bits, and TM:CE's for the same button. */
 const BUTTONS: [slippi: number, tmce: number][] = [[0x0010, 1], [0x0020, 2], [0x0040, 4], [0x0400, 8], [0x0800, 16], [0x0200, 32], [0x0100, 64], [0x0008, 128]]
 

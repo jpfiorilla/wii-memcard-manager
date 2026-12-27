@@ -26,6 +26,11 @@ export function useClips() {
     await window.clips.rename(path, name);
     return path;
   }, []);
+  /** What's kept, counted in the whole clip, or null for all of it. */
+  const trim = useCallback(async (path: string, part: CardRecording["trim"] | null) => {
+    await window.clips.trim(path, part ?? null);
+    setClips(await window.clips.list());
+  }, []);
   const remove = useCallback((gone: CardRecording[]) => {
     const paths = gone.map((c) => c.path);
     setClips((now) => now.filter((c) => !paths.includes(c.path)));
@@ -40,5 +45,5 @@ export function useClips() {
     return paths;
   }, [deleted]);
   const undoName = deleted.length ? (deleted.length > 1 ? `${deleted.length} clips` : deleted[0].name) : null;
-  return { clips, isLoaded, rename, remove, undo, undoName };
+  return { clips, isLoaded, rename, trim, remove, undo, undoName };
 }

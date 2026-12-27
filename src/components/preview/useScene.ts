@@ -12,9 +12,9 @@ function remember(key: string, result: Result) {
   if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
 }
 
-/** What a savestate looks like, or null while it's being read. `still` skips finding its movement. */
-export function useScene({ path, mtimeMs }: CardRecording, still = false): Result | null {
-  const key = `${still}:${mtimeMs}:${path}`;
+/** What a savestate looks like, or null while it's being read. `still` skips finding its movement, `whole` goes past where a clip is trimmed. */
+export function useScene({ path, mtimeMs, trim }: CardRecording, still = false, whole = false): Result | null {
+  const key = `${still}:${mtimeMs}:${whole || !trim ? "" : `${trim.from}-${trim.to}`}:${path}`;
   const [loaded, setLoaded] = useState<{ key: string; result: Result } | null>(null);
   const cached = cache.get(key);
 
@@ -22,7 +22,7 @@ export function useScene({ path, mtimeMs }: CardRecording, still = false): Resul
     if (cache.has(key)) return;
     let isCurrent = true;
     window.preview
-      .get(path, still)
+      .get(path, still, whole)
       .then((r) => {
         if (r.ok) remember(key, { scene: r.scene });
         if (isCurrent) setLoaded({ key, result: r.ok ? { scene: r.scene } : { error: r.error } });
@@ -31,7 +31,7 @@ export function useScene({ path, mtimeMs }: CardRecording, still = false): Resul
     return () => {
       isCurrent = false;
     };
-  }, [key, path, still]);
+  }, [key, path, still, whole]);
 
   return cached ?? (loaded?.key === key ? loaded.result : null);
 }

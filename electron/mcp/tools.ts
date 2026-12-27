@@ -36,7 +36,7 @@ export const TOOLS = {
   },
   frame_data: {
     title: 'Frame data',
-    description: "A Melee character's jumpsquat, and for each move: how many frames it lasts, the first frame they can act on (iasa), and the frames its hitboxes are out. No damage or knockback, and no specials.",
+    description: "A Melee character's jumpsquat, and for each move: how many frames it lasts, the first frame they can act on (iasa), and the frames its hitboxes are out. Specials are counted from the press, by the quickest way through them. No damage or knockback.",
     input: { character: z.string(), moves: z.array(z.string()).max(12).optional().describe('Such as "upAir". Leave out for all of them.') },
     annotations: { readOnlyHint: true },
   },

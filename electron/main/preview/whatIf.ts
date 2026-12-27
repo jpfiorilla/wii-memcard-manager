@@ -5,17 +5,19 @@
  * How far to trust it is in docs/stories/eye-for-the-game.md: it was run on every move that really was used in 8 games.
  */
 import { facingOf, shapeOf } from '../../../src/components/preview/outline'
-import { AERIALS, FREE_IN_AIR, GROUNDED, couldStart, isAerial, type Cell, type Ghost, type Move, type Tries, type Verdict } from '../../../src/components/preview/tries'
+import { STAGES, groundUnder } from '../../../src/components/preview/stages'
+import { AERIALS, FREE_IN_AIR, couldStart, isAerial, isInAir, isSpecial, movesFor, type Cell, type Ghost, type Move, type Special, type Tries, type Verdict } from '../../../src/components/preview/tries'
 import { animationName, characters, type ArtStore } from './art'
 import { moveData, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { FighterPose } from './readSavestate'
 import type { Scene, SceneSprite } from './scene'
+import { motionOf, poseOn, specialsOf } from './specials'
 
 type Point = [x: number, y: number]
 export type Who = 'you' | 'them'
 
-export const ACTIONS: Record<Move, number> = { nAir: 65, fAir: 66, bAir: 67, upAir: 68, dAir: 69, jab: 44, fTilt: 53, upTilt: 56, dTilt: 57, fSmash: 60, upSmash: 63, dSmash: 64 }
+export const ACTIONS: Record<Exclude<Move, Special>, number> = { nAir: 65, fAir: 66, bAir: 67, upAir: 68, dAir: 69, jab: 44, fTilt: 53, upTilt: 56, dTilt: 57, fSmash: 60, upSmash: 63, dSmash: 64 }
 /** What can go on during an aerial without changing where it goes. */
 const SAME_FLIGHT = new Set<string>([...FREE_IN_AIR].filter((n) => n !== 'Double jump').concat(AERIALS))
 /** Longer than any of these moves. */
@@ -80,8 +82,54 @@ export function shapeOn(scene: Scene, who: Who, at: number, now: SceneSprite): P
   return shapeOf(scene.outlines[before.o], before.t).map(([x, y]) => [x + now.x - before.x, y + now.y - before.y])
 }
 
+/** Names of states that end on the ground, so a sideB before them doesn't count any more. */
+const TOUCHED_GROUND = /land$|^(Land|Waveland|Stand|Crouch|Dash|Run|Walk|Turn|Jumpsquat|Ledge|Shield|Respawn)/i
+
+const isAirborne = (scene: Scene, who: Who, at: number) => isInAir(scene.states?.[sideOf(who)] ?? [], at) === true
+
+function hasUsedSideB(scene: Scene, who: Who, at: number): boolean {
+  const before = (scene.states?.[sideOf(who)] ?? []).filter((s) => s.from < at)
+  const since = before.slice(before.findLastIndex((s) => TOUCHED_GROUND.test(s.name)) + 1)
+  return since.some((s) => s.name === 'sideB')
+}
+
+export const specialHere = (scene: Scene, who: Who, move: Move, at: number) => {
+  const where = isAirborne(scene, who, at) ? 'air' : 'ground'
+  return specialsOf(ckindOf(scene, who)).find((s) => s.name === move && s.where === where)
+}
+
+/** A special moves them its own way, from however fast they were going. They'd turn to face the other one for it. */
+function specialFlight(scene: Scene, who: Who, move: Special, at: number, last: number, faces?: number) {
+  const special = specialHere(scene, who, move, at)
+  const from = spriteOf(scene, who, at - 1) ?? spriteOf(scene, who, at)
+  const them = spriteOf(scene, other(who), at)
+  if (!special || !from || !them) return []
+  const earlier = spriteOf(scene, who, at - 2) ?? from
+  const facing = faces ?? (them.x < from.x ? -1 : 1)
+  const ckind = ckindOf(scene, who)
+  const going = { inAir: isAirborne(scene, who, at), vx: (from.x - earlier.x) * facing, vy: from.y - earlier.y, isAgain: hasUsedSideB(scene, who, at) }
+  let floor = -Infinity
+  const out: { pose: FighterPose; hitboxes: Hitbox[] }[] = []
+  for (let n = 1; at + n - 1 <= last; n++) {
+    const moved = motionOf(ckind, move, going, n)
+    if (!moved) break
+    const x = from.x + moved[0] * facing
+    let y = from.y + moved[1]
+    // It goes on when they land in it.
+    const before = out[out.length - 1]?.pose.y ?? from.y
+    for (const height of [0, ...heightsOf(scene, x)]) if (before >= height - 0.01 && y < height && groundUnder(scene.stage, x, height)) floor = height
+    y = Math.max(y, floor)
+    const pose = { ckind, x, y, facing, ...poseOn(special, n) } as FighterPose
+    out.push({ pose, hitboxes: hitboxesOf(pose, facing) })
+  }
+  return out
+}
+
+const heightsOf = (scene: Scene, x: number) => (STAGES[scene.stage]?.moving ? [] : (STAGES[scene.stage]?.platforms ?? [])).filter(([l, r]) => x >= l && x <= r).map(([, , height]) => height)
+
 /** Where it would be, frame by frame. In the air they go the way they went, and on the ground they stay put. */
-function flightOf(scene: Scene, who: Who, move: Move, at: number, last: number) {
+function flightOf(scene: Scene, who: Who, move: Move, at: number, last: number, faces?: number) {
+  if (isSpecial(move)) return specialFlight(scene, who, move, at, last, faces)
   const start = spriteOf(scene, who, at)
   if (!start) return []
   const facing = facingOf(start.t)
@@ -93,11 +141,11 @@ function flightOf(scene: Scene, who: Who, move: Move, at: number, last: number) 
 }
 
 /** Exported for checking it against moves that did happen. */
-export function tryMove(scene: Scene, who: Who, move: Move, at: number): NonNullable<Cell> {
-  const data = moveData(ckindOf(scene, who)).moves.find((m) => m.name.toLowerCase() === move.toLowerCase())
+export function tryMove(scene: Scene, who: Who, move: Move, at: number, faces?: number): NonNullable<Cell> {
+  const data = isSpecial(move) ? specialHere(scene, who, move, at) : moveData(ckindOf(scene, who)).moves.find((m) => m.name.toLowerCase() === move.toLowerCase())
   const last = lastSure(scene, who, move, at)
   if (!data?.hits.length) return { verdict: 'unknown', on: at }
-  const flight = flightOf(scene, who, move, at, last)
+  const flight = flightOf(scene, who, move, at, last, faces)
   let deepest = -Infinity
   let nearestOn = Math.min(last, at + data.hits[0][0] - 1)
   let touches: number | undefined
@@ -125,7 +173,8 @@ export function tryMove(scene: Scene, who: Who, move: Move, at: number): NonNull
 /** Every move they could have pressed on each of these frames, or just the ones given. Frames count from 0, and `to` is the last. */
 export function tryMoves(scene: Scene, who: Who, from: number, to: number, only?: Move[]): Tries {
   const states = scene.states?.[sideOf(who)] ?? []
-  const rows = (only ?? [...AERIALS, ...GROUNDED]).map((move) => ({
+  const all = movesFor(ckindOf(scene, who))
+  const rows = (only?.filter((m) => all.includes(m)) ?? all).map((move) => ({
     move,
     cells: Array.from({ length: to - from + 1 }, (_, i): Cell => (couldStart(states, move, from + i) ? tryMove(scene, who, move, from + i) : null)),
   }))
@@ -161,12 +210,16 @@ export async function ghostOf(scene: Scene, art: Pick<ArtStore, 'load'>, who: Wh
   const { verdict, on, isBarely } = tryMove(scene, who, move, at)
   const ckind = ckindOf(scene, who)
   const { scale } = characters[ckind]
-  const name = animationName(ckind, ACTIONS[move])
-  const outlines = (await art.load(ckind, new Set([name]))).get(name) ?? []
-  const frames = flightOf(scene, who, move, at, on).map(({ pose, hitboxes }) => ({
-    o: outlines.length ? Math.min(outlines.length - 1, pose.animFrame) : -1,
-    t: `translate(${pose.x} ${pose.y}) scale(${scale * pose.facing} ${scale}) scale(.1 -.1) translate(-500 -500)`,
-    hitboxes,
-  }))
-  return { who, move, from: at, outlines: outlines.slice(0, on - at + 2), frames, verdict, on, ...(isBarely && { isBarely }) }
+  const flight = flightOf(scene, who, move, at, on)
+  const loaded = await art.load(ckind, new Set(flight.map(({ pose }) => animationName(ckind, pose.action))))
+  const outlines: string[] = []
+  const frames = flight.map(({ pose, hitboxes }) => {
+    const drawn = loaded.get(animationName(ckind, pose.action)) ?? []
+    return {
+      o: drawn.length ? outlines.push(drawn[Math.min(drawn.length - 1, pose.animFrame)]) - 1 : -1,
+      t: `translate(${pose.x} ${pose.y}) scale(${scale * pose.facing} ${scale}) scale(.1 -.1) translate(-500 -500)`,
+      hitboxes,
+    }
+  })
+  return { who, move, from: at, outlines, frames, verdict, on, ...(isBarely && { isBarely }) }
 }

@@ -6,7 +6,7 @@ import type { Pointer } from "./AnswerText";
 
 const SHIELD = "#b18cff";
 const ROW = 22;
-const NAMES = 62;
+const NAMES = 72;
 
 /** How tall and what color a frame is. A miss is only a line, so what hits stands out. */
 const LOOKS = {

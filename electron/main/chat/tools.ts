@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { ckindFromName, ckindName } from '../gcmemcard/tmceExportHeader'
 import { moveData } from '../preview/frameStates'
 import type { Scene } from '../preview/scene'
-import { AERIALS, GROUNDED, type Tries } from '../../../src/components/preview/tries'
+import { AERIALS, GROUNDED, SPECIALS, movesFor, type Tries } from '../../../src/components/preview/tries'
+import { describeSpecials, specialsOf } from '../preview/specials'
 import { describeTries, tryMoves } from '../preview/whatIf'
 import { MOST_FRAMES, describeClip, lookAt } from './events'
 import { SKILLS, skillNamed } from './skills'
@@ -42,12 +43,12 @@ const inputs = {
   }),
   frame_data: z.object({
     character: z.string().describe('Such as "Marth"'),
-    moves: z.array(z.string()).max(12).optional().describe('Such as "upAir". Leave out for all of them.'),
+    moves: z.array(z.string()).max(12).optional().describe('Such as "upAir", "neutralB" or "shieldbreaker", or "specials" for all of those. Leave out for everything.'),
   }),
   try_moves: z.object({
     from: z.number().int().min(1).describe('First frame they could have pressed it on'),
     to: z.number().int().min(1).describe(`Last frame, at most ${MOST_PRESSES} in all`),
-    moves: z.array(z.enum([...AERIALS, ...GROUNDED])).optional().describe('Leave out for all of them, which is usually best'),
+    moves: z.array(z.enum([...AERIALS, ...GROUNDED, ...SPECIALS])).optional().describe('Leave out for all of them, which is usually best'),
     who: z.enum(['you', 'them']).optional().describe('"you" unless given'),
   }),
   offer_note: z.object({
@@ -73,9 +74,9 @@ type ToolName = keyof typeof inputs
 
 const ABOUT: Record<ToolName, string> = {
   look: "This clip frame by frame: what each player is doing and how far into it, where they are, their percent and what they're pressing.",
-  frame_data: "A character's jumpsquat, and for each move: how many frames it lasts, the first frame they can act on (iasa), and the frames its hitboxes are out. No damage or knockback, and no specials.",
+  frame_data: "A character's jumpsquat, and for each move: how many frames it lasts, the first frame they can act on (iasa), and the frames its hitboxes are out. Specials are counted from the press, by the quickest way through them. No damage or knockback.",
   try_moves:
-    "What every move would have done instead: the game's hitboxes, put where the player really was, on every frame they could have pressed it, against where the other one really was. Says when it hits, when it misses, and when it's too close to say. It assumes the other player keeps doing what they did. Aerials follow the way they really went, and grounded moves are from standing still.",
+    "What every move would have done instead: the game's hitboxes, put where the player really was, on every frame they could have pressed it, against where the other one really was. Says when it hits, when it misses, and when it's too close to say. It assumes the other player keeps doing what they did. Aerials follow the way they really went, and grounded moves are from standing still. Specials move the way the game moves them, facing the other player, but only some have been worked out: Marth neutralB, sideB and upB, Shine, and Rest. For the rest, use frame_data and say you couldn't try it.",
   offer_note: 'Offer to remember something they told you, for every later chat. They get a Remember button under your answer.',
   read_skill: 'How a good coach would think about one kind of question. The list of them is in your instructions.',
   save_note: 'Remember something you saw in at least two of their scenarios.',
@@ -101,12 +102,16 @@ export function describeMoves(character: string, wanted?: string[]): string {
   const ckind = ckindFromName(character)
   if (ckind === null) throw new Error(`There's no Melee character called "${character}".`)
   const { jumpsquat, moves } = moveData(ckind)
-  const want = wanted?.map((m) => m.toLowerCase().replace(/[^a-z]/g, ''))
-  const picked = moves.filter((m) => m.hits.length && (!want || want.some((w) => m.name.toLowerCase().replace(/[^a-z]/g, '').startsWith(w))))
-  if (!picked.length) return `Nothing on that for ${ckindName(ckind)}. There's data on: ${[...new Set(moves.filter((m) => m.hits.length).map((m) => m.name))].join(', ')}.`
+  const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const want = wanted?.map(plain).filter(Boolean)
+  const picked = moves.filter((m) => m.hits.length && (!want || want.some((w) => plain(m.name).startsWith(w))))
+  const all = specialsOf(ckind)
+  const specials = all.filter((s) => !want || want.some((w) => w === 'specials' || plain(s.name).startsWith(w) || plain(s.called).startsWith(w)))
+  if (!picked.length && !specials.length) return `Nothing on that for ${ckindName(ckind)}. There's data on: ${[...new Set([...moves.filter((m) => m.hits.length), ...all].map((m) => m.name))].join(', ')}.`
   return [
     `${ckindName(ckind)}, jumpsquat ${jumpsquat}`,
     ...picked.map((m) => `${m.name}: ${m.length} frames${m.iasa ? `, iasa ${m.iasa}` : ''}, hitboxes ${m.hits.map(([a, b]) => (a === b ? a : `${a}-${b}`)).join(', ')}`),
+    ...describeSpecials(specials),
   ].join('\n')
 }
 
@@ -138,6 +143,9 @@ export async function runChatTool(name: string, args: unknown, at: { scene: Scen
         const { from, to, moves, who = 'you' } = inputs.try_moves.parse(args)
         const last = Math.min(scene.frames.length, to, from + MOST_PRESSES - 1)
         if (from > last) throw new Error(`This clip has frames 1 to ${scene.frames.length}, and the last frame can't be before the first.`)
+        const can = movesFor(who === 'you' ? scene.hmn : scene.cpu)
+        const cannot = moves?.filter((m) => !can.includes(m)) ?? []
+        if (moves?.length && cannot.length === moves.length) throw new Error(`${cannot.join(' and ')} can't be tried for ${ckindName(who === 'you' ? scene.hmn : scene.cpu)}: how far it moves them isn't worked out. frame_data still has its frames.`)
         const tries = tryMoves(scene, who, from - 1, last - 1, moves)
         if (!tries.rows.some((r) => r.cells.some(Boolean))) throw new Error("They couldn't have started any of those on those frames: they were still in something. Look at when they could act.")
         trail.tried = tries

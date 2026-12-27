@@ -89,6 +89,7 @@ contextBridge.exposeInMainWorld('chat', {
   markWrong: (gciPath: string, turnId: string, why: string | null) => ipcRenderer.invoke('chat:markWrong', gciPath, turnId, why),
   answerOffer: (gciPath: string, turnId: string, text: string | null) => ipcRenderer.invoke('chat:answerOffer', gciPath, turnId, text),
   clear: (gciPath: string) => ipcRenderer.invoke('chat:clear', gciPath),
+  copy: (gciPath: string, failed?: { question: string; text: string }) => ipcRenderer.invoke('chat:copy', gciPath, failed),
   notes: () => ipcRenderer.invoke('chat:notes'),
   editNote: (id: string, text: string) => ipcRenderer.invoke('chat:editNote', id, text),
   deleteNotes: (ids: string[]) => ipcRenderer.invoke('chat:deleteNotes', ids),

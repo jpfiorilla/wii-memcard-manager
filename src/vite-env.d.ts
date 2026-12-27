@@ -337,6 +337,8 @@ export type ChatApi = {
   /** Null turns it down. */
   answerOffer: (gciPath: string, turnId: string, text: string | null) => Promise<ChatTurn[]>
   clear: (gciPath: string) => Promise<void>
+  /** Puts the whole chat on the clipboard, with the question that went wrong when there is one. */
+  copy: (gciPath: string, failed?: { question: string; text: string }) => Promise<void>
   notes: () => Promise<ChatNote[]>
   editNote: (id: string, text: string) => Promise<ChatNote[]>
   deleteNotes: (ids: string[]) => Promise<ChatNote[]>

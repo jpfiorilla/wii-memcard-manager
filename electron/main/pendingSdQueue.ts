@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { app } from 'electron'
+import { takingTurns, writeWhole } from './wholeFile'
 
 const FILE_NAME = 'pending-sd-queue.json'
 
@@ -32,35 +33,18 @@ async function readStore(): Promise<StoreShape> {
 }
 
 async function writeStore(s: StoreShape): Promise<void> {
-  await fs.mkdir(path.dirname(storePath()), { recursive: true })
-  await fs.writeFile(storePath(), JSON.stringify(s, null, 2), 'utf-8')
+  await writeWhole(storePath(), JSON.stringify(s, null, 2))
 }
 
-export async function enqueuePendingSd(item: PendingSdItem): Promise<void> {
-  const s = await readStore()
-  s.items = s.items.filter((i) => i.fileName !== item.fileName)
-  s.items.push(item)
-  await writeStore(s)
-}
+const inTurn = takingTurns()
 
-export async function dequeuePendingSd(): Promise<PendingSdItem | null> {
-  const s = await readStore()
-  const first = s.items.shift()
-  if (first) await writeStore(s)
-  return first ?? null
-}
+const change = (edit: (items: PendingSdItem[]) => PendingSdItem[]) => inTurn(async () => writeStore({ items: edit((await readStore()).items) }))
+
+export const enqueuePendingSd = (item: PendingSdItem): Promise<void> => change((items) => [...items.filter((i) => i.fileName !== item.fileName), item])
 
 export async function peekPendingSdAll(): Promise<PendingSdItem[]> {
   const s = await readStore()
   return [...s.items]
 }
 
-export async function removePendingByLocalPath(localPath: string): Promise<void> {
-  const s = await readStore()
-  s.items = s.items.filter((i) => i.localPath !== localPath)
-  await writeStore(s)
-}
-
-export async function clearPendingQueue(): Promise<void> {
-  await writeStore({ items: [] })
-}
+export const removePendingByLocalPath = (localPath: string): Promise<void> => change((items) => items.filter((i) => i.localPath !== localPath))

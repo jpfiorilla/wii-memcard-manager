@@ -12,6 +12,7 @@ import type { Recording } from '../playlists'
 import { DELETED_ON_WII_DIR, readRecording } from '../recordingLibrary'
 import { isPathInsideRoot } from '../sdTransfer'
 import { readUserSettings } from '../userSettings'
+import { takingTurns, writeWhole } from '../wholeFile'
 
 export const KEPT_DAYS = 30
 const DAY_MS = 86_400_000
@@ -46,19 +47,9 @@ const load = (): Promise<Kept> =>
       return fresh
     },
   ))
-async function write(now: Kept) {
-  await fs.mkdir(dir(), { recursive: true })
-  await fs.writeFile(`${listFile()}.tmp`, JSON.stringify(now))
-  await fs.rename(`${listFile()}.tmp`, listFile())
-}
+const write = (now: Kept) => writeWhole(listFile(), JSON.stringify(now))
 
-let last: Promise<unknown> = Promise.resolve()
-/** One change at a time, so two never write the list at once. */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const mine = last.then(work)
-  last = mine.catch(() => null)
-  return mine
-}
+const inTurn = takingTurns()
 
 /** Only once there's a copy, and it's on the list, does the original go. */
 export const moveToTrash = (file: string): Promise<string> =>

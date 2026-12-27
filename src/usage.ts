@@ -17,7 +17,7 @@ type Kind = "click" | "view";
 const CONTROL =
   'button, a, [role="button"], [role="menuitem"], [role="option"], [role="tab"], [role="switch"], [role="checkbox"], input[type="checkbox"], input[type="radio"], summary';
 
-const send = (kind: Kind, id: string, detail?: string) => window.ipcRenderer?.send("usage:track", kind, id, detail);
+const send = (kind: Kind, id: string, detail?: string) => window.usage?.track(kind, id, detail);
 
 /** Keys are counted apart from clicks, so the report shows which way each thing gets used. */
 export const reportHotkey = (id: string) => send("click", `Hotkey > ${id}`);
@@ -74,7 +74,7 @@ function scan() {
       newlySeen.push(id);
     }
   }
-  if (newlySeen.length) window.ipcRenderer?.send("usage:seen", "click", newlySeen);
+  if (newlySeen.length) window.usage?.seen("click", newlySeen);
 
   // Views: count each time one appears (not while it stays up).
   const now = new Set<string>();
@@ -88,7 +88,7 @@ function scan() {
 let installed = false;
 
 export function installUsageTracking() {
-  if (installed || !window.ipcRenderer) return;
+  if (installed || !window.usage) return;
   installed = true;
 
   document.addEventListener(

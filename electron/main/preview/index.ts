@@ -13,6 +13,7 @@ import { readUserSettings } from '../userSettings'
 import { sharing } from '../shared'
 import { isTrashed, trashedFile } from '../trash/store'
 import { track } from '../usage'
+import { writeWhole } from '../wholeFile'
 import { readLedger } from '../clipper/ledger'
 import { replayNameOf } from '../clipper/scenarioPlayers'
 import { clipIdOf } from '../clips/ids'
@@ -36,11 +37,7 @@ const motionFile = (gci: Uint8Array) =>
 let art: ArtStore | null = null
 export const artStore = () => (art ??= new ArtStore(path.join(app.getPath('userData'), 'preview-art')))
 
-async function saveMotion(file: string, motion: Motion) {
-  await fs.mkdir(path.dirname(file), { recursive: true })
-  await fs.writeFile(`${file}.tmp`, JSON.stringify(motion))
-  await fs.rename(`${file}.tmp`, file)
-}
+const saveMotion = (file: string, motion: Motion) => writeWhole(file, JSON.stringify(motion))
 
 /** Called right after savestates are made from `replay`, while it's certainly still there. Never throws. */
 export async function rememberMotion(gciPaths: string[], replay: string) {

@@ -15,6 +15,7 @@ import { readUserSettings } from './userSettings'
 import { say } from './messages'
 import { trashChanged } from './trash/changed'
 import { track } from './usage'
+import { writeWhole } from './wholeFile'
 
 const MAX_SNAPSHOTS = 12
 type Snapshot = { at: string; saves: CardSave[] }
@@ -43,7 +44,7 @@ async function rememberSaves(etag: string, saves: CardSave[]) {
     .sort((a, b) => b[1].at.localeCompare(a[1].at))
     .slice(0, MAX_SNAPSHOTS)
   try {
-    await fs.writeFile(snapshotsFile(), JSON.stringify(Object.fromEntries(newest)))
+    await writeWhole(snapshotsFile(), JSON.stringify(Object.fromEntries(newest)))
   } catch (e) {
     console.warn('[wii-deletions] could not save delivered-cards.json', e)
   }

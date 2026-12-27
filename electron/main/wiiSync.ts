@@ -122,10 +122,3 @@ export async function getWiiSyncStatus(): Promise<WiiSyncStatus> {
     lastRequest,
   }
 }
-
-export async function stopWiiSync(): Promise<void> {
-  if (handle) {
-    await handle.close()
-    handle = null
-  }
-}

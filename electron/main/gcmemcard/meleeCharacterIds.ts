@@ -30,35 +30,6 @@ export enum MeleeExternalCharacterId {
   Ganondorf = 24,
 }
 
-/** Human-readable names for UI / logs (subset of roster). */
-export const MELEE_CHARACTER_LABEL: Record<MeleeExternalCharacterId, string> = {
-  [MeleeExternalCharacterId.Mario]: "Mario",
-  [MeleeExternalCharacterId.Fox]: "Fox",
-  [MeleeExternalCharacterId.CaptainFalcon]: "Falcon",
-  [MeleeExternalCharacterId.DonkeyKong]: "DK",
-  [MeleeExternalCharacterId.Kirby]: "Kirby",
-  [MeleeExternalCharacterId.Bowser]: "Bowser",
-  [MeleeExternalCharacterId.Link]: "Link",
-  [MeleeExternalCharacterId.Sheik]: "Sheik",
-  [MeleeExternalCharacterId.Ness]: "Ness",
-  [MeleeExternalCharacterId.Peach]: "Peach",
-  [MeleeExternalCharacterId.IceClimbers]: "Icies",
-  [MeleeExternalCharacterId.Nana]: "Nana",
-  [MeleeExternalCharacterId.Pikachu]: "Pikachu",
-  [MeleeExternalCharacterId.Jigglypuff]: "Puff",
-  [MeleeExternalCharacterId.DrMario]: "Doc",
-  [MeleeExternalCharacterId.YoungLink]: "Yink",
-  [MeleeExternalCharacterId.Falco]: "Falco",
-  [MeleeExternalCharacterId.Samus]: "Samus",
-  [MeleeExternalCharacterId.Pichu]: "Pichu",
-  [MeleeExternalCharacterId.MrGameAndWatch]: "GnW",
-  [MeleeExternalCharacterId.Marth]: "Marth",
-  [MeleeExternalCharacterId.Roy]: "Roy",
-  [MeleeExternalCharacterId.Mewtwo]: "Mewtwo",
-  [MeleeExternalCharacterId.Zelda]: "Zelda",
-  [MeleeExternalCharacterId.Ganondorf]: "Ganon",
-};
-
 /**
  * Canonical **very short** Latin slug per roster ID for TM:CE / GTME dentry filenames (hyphen style).
  * This is the single map from character → short name used when sanitizing with `tmce-short`.
@@ -94,12 +65,6 @@ export const MELEE_CHARACTER_SHORT_SLUG: Record<
   [MeleeExternalCharacterId.Zelda]: "sheik",
   [MeleeExternalCharacterId.Ganondorf]: "ganon",
 };
-
-export function canonicalShortSlugForMeleeId(
-  id: MeleeExternalCharacterId,
-): string {
-  return MELEE_CHARACTER_SHORT_SLUG[id];
-}
 
 /** First path segment in filenames like `dk-low-upB` from rwing exports (lowercase). */
 const SLUG_TO_ID: Record<string, MeleeExternalCharacterId> = {

@@ -13,6 +13,7 @@ import { parseGciFile } from './gcmemcard/gci'
 import { ckindName, decodeTmceExportHeader, opponentSide } from './gcmemcard/tmceExportHeader'
 import { readSavestate, type FighterPose } from './preview/readSavestate'
 import type { Recording, StartPose } from './playlists'
+import { writeWhole } from './wholeFile'
 
 type Indexed = {
   mtimeMs: number
@@ -62,7 +63,7 @@ async function saveIndex() {
   if (!index || !indexDirty) return
   indexDirty = false
   try {
-    await fs.writeFile(indexFile(), JSON.stringify(Object.fromEntries(index)), 'utf-8')
+    await writeWhole(indexFile(), JSON.stringify(Object.fromEntries(index)))
   } catch (e) {
     console.warn('[library] could not save recording-index.json', e)
   }

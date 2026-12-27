@@ -6,7 +6,6 @@ import {
 } from './constants'
 import { setHeaderChecksum, setDirectoryChecksum, setBatChecksum } from './checksum'
 import { gcTimestampSecondsFromUnixMs } from './gcTime'
-import { MemcardImage } from './memcardImage'
 
 /** Create a new empty formatted card image (matches Dolphin `GCMemcard::Format` layout). */
 export function formatEmptyCard(sizeMb: number = MemCard2043Mb, formatGcSeconds?: number): Buffer {
@@ -56,13 +55,4 @@ export function formatEmptyCard(sizeMb: number = MemCard2043Mb, formatGcSeconds?
   }
 
   return card
-}
-
-export function createEmptyMemcard(sizeMb: number = MemCard2043Mb, formatGcSeconds?: number): MemcardImage {
-  const raw = formatEmptyCard(sizeMb, formatGcSeconds)
-  const loaded = MemcardImage.load(raw)
-  if (!loaded.ok) {
-    throw new Error(loaded.error)
-  }
-  return loaded.card
 }

@@ -8,6 +8,7 @@
  *   GET  /tmsync/v1/ping                 -> "tmsync 1\n"
  *   GET  /tmsync/v1/saves/<CODE>.raw     -> the card image
  *   HEAD /tmsync/v1/saves/<CODE>.raw     -> headers only
+ *   POST /tmsync/v1/reps                 -> keeps one rep, sent by Training Mode itself while you play
  *
  * Change detection: every image gets a strong ETag derived from its CRC32 + size.
  * The Wii stores the ETag of the last image it pulled and sends it back as
@@ -26,6 +27,8 @@ import os from 'node:os'
 export const TMSYNC_DEFAULT_HTTP_PORT = 8642
 export const TMSYNC_DISCOVERY_PORT = 8643
 const SAVE_ROUTE = /^\/tmsync\/v1\/saves\/([A-Za-z0-9]{4})\.raw$/
+/** Thirty seconds is about 220 KB. */
+const MOST_REP = 512 * 1024
 const CARD_DIR_ROUTE = /^\/tmsync\/v1\/card-dir\/([A-Za-z0-9]{4})\/([A-Za-z0-9%-]{1,80})$/
 
 // ---------------------------------------------------------------------------
@@ -92,6 +95,8 @@ export type WiiSyncServerOptions = {
   /** TM Sync's upload of the directory of the card it has now, with the ETag of the card it last pulled. */
   onCardDirectory?: (dir: Buffer, etag: string, remote: string | undefined) => Promise<void>
   onRequest?: (r: WiiSyncRequestLog) => void
+  /** One rep. False when it isn't one, so the Wii doesn't send it again. */
+  onRep?: (data: Buffer, remote: string | undefined) => Promise<boolean>
   /** Called with the Wii's own TM Sync log when it uploads one (POST /tmsync/v1/log). */
   onWiiLog?: (text: string, remoteAddress: string | undefined) => void | Promise<void>
   /** This app's version; TM Sync on the Wii should match it (they ship as one release). */
@@ -157,6 +162,16 @@ export async function startWiiSyncServer(opts: WiiSyncServerOptions): Promise<Wi
         )
       }
 
+      if (req.method === 'POST' && url === '/tmsync/v1/reps' && opts.onRep) {
+        const chunks: Buffer[] = []
+        let size = 0
+        for await (const c of req) {
+          size += (c as Buffer).length
+          if (size > MOST_REP) return send(413, 'rep too large\n')
+          chunks.push(c as Buffer)
+        }
+        return (await opts.onRep(Buffer.concat(chunks), remote)) ? send(200, 'ok\n') : send(400, 'not a rep\n')
+      }
       if (req.method === 'POST' && url === '/tmsync/v1/log') {
         const chunks: Buffer[] = []
         let size = 0

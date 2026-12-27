@@ -81,6 +81,18 @@ export async function trimPunishes() {
   for (const id of old) await fs.rm(motionFile(id), { force: true })
 }
 
+/** Drops every one, and forgets which games were looked through, so they'd be found again if this comes back. */
+export async function dropPunishes() {
+  const { clips, punished } = await load()
+  const ids = clips.filter((c) => c.punish).map((c) => c.id)
+  if (!ids.length && !punished) return
+  await change((now) => {
+    now.clips = now.clips.filter((c) => !c.punish)
+    delete now.punished
+  })
+  for (const id of ids) await fs.rm(motionFile(id), { force: true })
+}
+
 export async function addClip(clip: Clip, motion: ClipMotion) {
   await write(motionFile(clip.id), motion)
   await change((now) => void now.clips.push(clip))

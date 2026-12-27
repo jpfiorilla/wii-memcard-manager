@@ -9,6 +9,7 @@ import { resolveStagingDir } from './gciBatchPipeline'
 import { removePendingByLocalPath } from './pendingSdQueue'
 import { readUserSettings } from './userSettings'
 import { applyWiiCardDirectory, rememberDeliveredCard } from './deletedOnWii'
+import { say } from './messages'
 import { keepRep } from './reps/store'
 import {
   lanIPv4Addresses,
@@ -80,6 +81,7 @@ async function doReconfigure(broadcast: Broadcast) {
         fs.readFile(d.localPath).then((buf) => rememberDeliveredCard(d.etag, buf)).catch(() => null)
         broadcast('memcard:wii-sync-delivered', d)
         for (const fn of deliveredListeners) fn(d)
+        void say({ about: 'other', title: 'The Wii has the new card' })
       },
       onCardDirectory: async (dir, etag, remote) => {
         const r = await applyWiiCardDirectory(dir, etag)

@@ -107,7 +107,6 @@ contextBridge.exposeInMainWorld('clips', {
   list: () => ipcRenderer.invoke('clips:list'),
   rename: (path: string, name: string) => ipcRenderer.invoke('clips:rename', path, name),
   remove: (paths: string[]) => ipcRenderer.invoke('clips:delete', paths),
-  restore: (paths: string[]) => ipcRenderer.invoke('clips:restore', paths),
   trim: (path: string, trim: { from: number; to: number } | null) => ipcRenderer.invoke('clips:trim', path, trim),
   toCard: (paths: string[]) => ipcRenderer.invoke('clips:toCard', paths),
   whyNotConvert: (paths: string[]) => ipcRenderer.invoke('convert:whyNot', paths),
@@ -117,6 +116,24 @@ contextBridge.exposeInMainWorld('clips', {
     ipcRenderer.on('clips:changed', listener)
     return () => ipcRenderer.removeListener('clips:changed', listener)
   },
+})
+
+contextBridge.exposeInMainWorld('trash', {
+  list: () => ipcRenderer.invoke('trash:list'),
+  putBack: (paths: string[]) => ipcRenderer.invoke('trash:putBack', paths),
+  remove: (paths: string[]) => ipcRenderer.invoke('trash:delete', paths),
+  onChanged: (callback: () => void) => {
+    const listener = () => callback()
+    ipcRenderer.on('trash:changed', listener)
+    return () => ipcRenderer.removeListener('trash:changed', listener)
+  },
+})
+
+contextBridge.exposeInMainWorld('messages', {
+  notify: (id: number, title: string, body?: string) => ipcRenderer.invoke('messages:notify', id, title, body),
+  onSay: (callback: (news: unknown) => void) => void ipcRenderer.on('messages:say', (_e, news) => callback(news)),
+  onShow: (callback: (news: unknown) => void) => void ipcRenderer.on('messages:show', (_e, news) => callback(news)),
+  onClicked: (callback: (id: number) => void) => void ipcRenderer.on('messages:clicked', (_e, id: number) => callback(id)),
 })
 
 contextBridge.exposeInMainWorld('savestates', {
@@ -170,7 +187,6 @@ contextBridge.exposeInMainWorld('memcard', {
   setOpponentTag: (scenarios: string[], tag: string) => ipcRenderer.invoke('memcard:setOpponentTag', scenarios, tag),
   deletePlaylist: (id: string) => ipcRenderer.invoke('memcard:deletePlaylist', id),
   trashRecording: (filePath: string) => ipcRenderer.invoke('memcard:trashRecording', filePath),
-  undoTrash: (filePath: string) => ipcRenderer.invoke('memcard:undoTrash', filePath),
   renameRecording: (filePath: string, name: string) => ipcRenderer.invoke('memcard:renameRecording', filePath, name),
   onPlaylistsChanged: (callback: () => void) => {
     const listener = () => callback()
@@ -186,44 +202,6 @@ contextBridge.exposeInMainWorld('memcard', {
       callback(data)
     ipcRenderer.on('memcard:folder-changed', listener)
     return () => ipcRenderer.removeListener('memcard:folder-changed', listener)
-  },
-  onBatchBuilt: (
-    callback: (data: { outputs: { path: string; gameCode: string }[]; errors: string[] }) => void,
-  ) => {
-    const listener = (
-      _event: Electron.IpcRendererEvent,
-      data: { outputs: { path: string; gameCode: string }[]; errors: string[] },
-    ) => callback(data)
-    ipcRenderer.on('memcard:batch-built', listener)
-    return () => ipcRenderer.removeListener('memcard:batch-built', listener)
-  },
-  onBatchBuildError: (callback: (data: { error: string }) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: { error: string }) => callback(data)
-    ipcRenderer.on('memcard:batch-build-error', listener)
-    return () => ipcRenderer.removeListener('memcard:batch-build-error', listener)
-  },
-  onVolumeMounted: (callback: (data: { mountPath: string; savesDir: string }) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: { mountPath: string; savesDir: string }) =>
-      callback(data)
-    ipcRenderer.on('memcard:volume-mounted', listener)
-    return () => ipcRenderer.removeListener('memcard:volume-mounted', listener)
-  },
-  onVolumeUnmounted: (callback: (data: { mountPath: string }) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: { mountPath: string }) => callback(data)
-    ipcRenderer.on('memcard:volume-unmounted', listener)
-    return () => ipcRenderer.removeListener('memcard:volume-unmounted', listener)
-  },
-  onSdTransferDone: (callback: (data: { destPath: string; localPath: string }) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: { destPath: string; localPath: string }) =>
-      callback(data)
-    ipcRenderer.on('memcard:sd-transfer-done', listener)
-    return () => ipcRenderer.removeListener('memcard:sd-transfer-done', listener)
-  },
-  onSdTransferError: (callback: (data: { error: string; localPath: string }) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, data: { error: string; localPath: string }) =>
-      callback(data)
-    ipcRenderer.on('memcard:sd-transfer-error', listener)
-    return () => ipcRenderer.removeListener('memcard:sd-transfer-error', listener)
   },
   getWiiSyncStatus: () => ipcRenderer.invoke('memcard:getWiiSyncStatus'),
   onWiiSyncStatus: (callback: (data: unknown) => void) => {

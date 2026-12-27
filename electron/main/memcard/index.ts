@@ -11,7 +11,7 @@ import { rebuildNow, rebuildAndWait, checkSdCards } from './build'
 import { reconfigureVolumeWatcher } from './sdCard'
 import { startFolderWatch, stopFolderWatch } from './watch'
 import { getPlaylistView, setActivePlaylist, savePlaylist, setInPlaylist, deletePlaylist, registerReshuffleOnSync } from './playlistActions'
-import { putBackRecording, renameRecording, trashRecording } from './recordings'
+import { renameRecording, trashRecording } from './recordings'
 
 export { onPlaylistsChanged } from './broadcast'
 export * from './playlistActions'
@@ -47,7 +47,6 @@ export async function resumeMemcardSession() {
 
 export function registerMemcardIpc() {
   ipcMain.handle('memcard:trashRecording', async (_e, filePath: string) => trashRecording(filePath))
-  ipcMain.handle('memcard:undoTrash', async (_e, filePath: string) => putBackRecording(filePath))
   ipcMain.handle('memcard:renameRecording', async (_e, filePath: string, name: string) => renameRecording(filePath, name))
   ipcMain.handle('memcard:getPlaylistView', async () => getPlaylistView())
   ipcMain.handle('memcard:setActivePlaylist', async (_e, id: string) => setActivePlaylist(id))

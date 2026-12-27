@@ -14,8 +14,9 @@ export type Sent = { path: string; part: Part; mark?: Mark; ghost?: Ghost };
 
 export type LastState = {
   /** In each list. */
-  picked: Record<Source, Selection>;
-  source: Source;
+  picked: Record<Exclude<Source, "trash">, Selection>;
+  /** It doesn't open in the Trash. */
+  source: Exclude<Source, "trash">;
   tab: SideTab;
   sent: Sent | null;
   /** The player, and the scenario or clip that was in it. */

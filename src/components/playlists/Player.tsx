@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Box, ButtonBase, Tooltip, Typography } from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
 import ContentCutIcon from "@mui/icons-material/ContentCut";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import UndoIcon from "@mui/icons-material/Undo";
 import { PreviewBox, type PlayerLink } from "@/components/preview/PreviewBox";
 import type { Part } from "@/components/preview/part";
 import { FPS } from "@/components/preview/useLoop";
@@ -17,12 +18,13 @@ const UNTYPABLE = /[^A-Za-z0-9 \-,.!%^()]/g;
 
 const button = { height: CONTROL, borderRadius: RADIUS.control, border: `1px solid ${LINE}`, fontSize: SIZE.body, fontWeight: 600, "&:hover": { bgcolor: HOVER }, "&.Mui-disabled": { opacity: 0.4 }, ...FOCUS };
 
-function NameField({ name, onRename }: { name: string; onRename: (name: string) => void }) {
+/** Without `onRename` it only says the name. */
+function NameField({ name, onRename }: { name: string; onRename?: (name: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     const next = draft?.trim();
     setDraft(null);
-    if (next && next !== name) onRename(next);
+    if (next && next !== name) onRename?.(next);
   };
   return (
     <Box sx={{ flex: 1, minWidth: 0, position: "relative", display: "flex", alignItems: "center" }}>
@@ -32,6 +34,7 @@ function NameField({ name, onRename }: { name: string; onRename: (name: string) 
         value={draft ?? name}
         maxLength={NAME_MAX}
         spellCheck={false}
+        readOnly={!onRename}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value.replace(UNTYPABLE, ""))}
         onBlur={commit}
         onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -53,7 +56,7 @@ function NameField({ name, onRename }: { name: string; onRename: (name: string) 
           ...FOCUS,
         }}
       />
-      <EditOutlinedIcon sx={{ position: "absolute", right: 12, fontSize: 20, color: "text.secondary", pointerEvents: "none" }} />
+      {onRename && <EditOutlinedIcon sx={{ position: "absolute", right: 12, fontSize: 20, color: "text.secondary", pointerEvents: "none" }} />}
     </Box>
   );
 }
@@ -98,8 +101,6 @@ function TrimBar({ part, total, onSave, onCancel, onAll }: Trimming) {
 type PlayerProps = {
   recording: CardRecording | null;
   link: PlayerLink;
-  /** The last thing done to one that can be taken back: the button, and what it does. */
-  undoable: { label: string; tip: string } | null;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
   onRename: (name: string) => void;
   /** How many Delete is about. */
@@ -112,11 +113,12 @@ type PlayerProps = {
   trimming: Trimming | null;
   /** For missed punishes, which can be made into scenarios. */
   onToCard: (() => void) | null;
-  onUndo: () => void;
+  /** When it's in the Trash, where deleting is for good. */
+  onPutBack: (() => void) | null;
 };
 
 /** The picked scenario or clip, big, with everything you do to one right under it. */
-export function Player({ recording, link, undoable, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onUndo }: PlayerProps) {
+export function Player({ recording, link, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onPutBack }: PlayerProps) {
   return (
     <Box component="section" aria-label={isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -134,13 +136,14 @@ export function Player({ recording, link, undoable, onMenu, onRename, deletes, i
 
       <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px", containerType: "inline-size" }}>
         {trimming ? <TrimBar {...trimming} /> : <>
-        {recording ? <NameField key={recording.path} name={recording.name} onRename={onRename} /> : <Box sx={{ flex: 1 }} />}
-        {undoable && (
-          <Tooltip describeChild title={undoable.tip}>
-            <ButtonBase data-track={undoable.label} onClick={onUndo} sx={{ ...button, border: 0, px: "12px", color: "primary.light", whiteSpace: "nowrap" }}>
-              {undoable.label}
+        {recording ? <NameField key={recording.path} name={recording.name} onRename={onPutBack ? undefined : onRename} /> : <Box sx={{ flex: 1 }} />}
+        {onPutBack && (
+          <Tip lines={[{ label: "Back where it was, the way it was", hotkeys: ["putBack"] }]}>
+            <ButtonBase data-track="Put back" onClick={onPutBack} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
+              <UndoIcon sx={{ fontSize: 20 }} />
+              Put back {deletes > 1 && deletes}
             </ButtonBase>
-          </Tooltip>
+          </Tip>
         )}
         {onToCard && (
           <Tip lines={[{ label: "Practice it on your Wii" }]} note="It starts 2 seconds before the hit on shield">
@@ -160,11 +163,13 @@ export function Player({ recording, link, undoable, onMenu, onRename, deletes, i
             </ButtonBase>
           </Tip>
         )}
-        <Tip lines={[{ label: isClip ? "Delete this clip" : "Move to the Trash", hotkeys: ["delete"] }]}>
+        <Tip lines={[{ label: onPutBack ? "Delete it for good" : "Move to the Trash", hotkeys: ["delete"] }]}>
           <span>
-            <ButtonBase data-track="Delete recording" data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px" }}>
+            <ButtonBase data-track="Delete recording" aria-label={onPutBack ? "Delete for good" : undefined} data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
               <DeleteOutlineIcon sx={{ fontSize: 20 }} />
-              Delete {deletes > 1 && deletes}
+              <Box component="span" sx={onPutBack ? { "@container (max-width: 560px)": { display: "none" } } : undefined}>
+                Delete {deletes > 1 && deletes} {onPutBack && "for good"}
+              </Box>
             </ButtonBase>
           </span>
         </Tip>

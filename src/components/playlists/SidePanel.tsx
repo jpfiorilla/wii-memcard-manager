@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Box, ButtonBase } from "@mui/material";
+import { Box, ButtonBase, Tooltip } from "@mui/material";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import GridViewIcon from "@mui/icons-material/GridView";
 import { Tip } from "@/components/controls/Tip";
@@ -8,8 +9,9 @@ import { FIELD, FOCUS_BLUE, HOVER, LINE, QUIET, RAISED_ON, SIZE, TEXT, VOID } fr
 import type { CardView } from "./useCardView";
 import type { PlaylistView } from "./types";
 
-export type Source = "scenarios" | "clips";
-export type SideTab = Source | "chat";
+/** What the player can be on. The Trash opens in place of whichever list it was under. */
+export type Source = "scenarios" | "clips" | "trash";
+export type SideTab = "scenarios" | "clips" | "chat";
 
 const TAB = { height: 36, scenarios: 142, clips: 88, chat: 80 };
 /** How far the back tab sits lower than the open one. */
@@ -70,6 +72,44 @@ const WIDTH: Record<CardView, string> = { list: "336px", grid: "clamp(420px, 38v
 /** What the panel's own borders and padding take of it. */
 const AROUND = "25px";
 
+const COMPUTER = /mac/i.test(navigator.platform) ? "Mac" : "computer";
+
+/** Under both lists, always there, so nothing moves when you delete something. */
+const TrashRow = ({ count, isOpen, onClick }: { count: number; isOpen: boolean; onClick: () => void }) => (
+  <Tip placement="top" lines={[{ label: isOpen ? "Back to the list" : "What you deleted, here or on the Wii", hotkeys: ["trash"] }]}>
+    <ButtonBase
+      data-track="Open the Trash"
+      aria-pressed={isOpen}
+      aria-label={`Trash, ${count}`}
+      onClick={onClick}
+      sx={{
+        flex: "none",
+        height: 32,
+        mx: "-11px",
+        px: "12px",
+        gap: "8px",
+        justifyContent: "flex-start",
+        borderTop: `1px solid ${LINE}`,
+        borderRadius: "0 0 8px 8px",
+        bgcolor: isOpen ? RAISED_ON : "transparent",
+        color: isOpen ? TEXT : QUIET,
+        fontSize: SIZE.body,
+        fontWeight: 500,
+        "&:hover": { bgcolor: isOpen ? RAISED_ON : HOVER },
+        "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
+      }}
+    >
+      <DeleteOutlineIcon sx={{ fontSize: 18 }} />
+      Trash
+      {count > 0 && (
+        <Box component="span" sx={{ fontSize: SIZE.small, fontWeight: 400, fontVariantNumeric: "tabular-nums" }}>
+          {count}
+        </Box>
+      )}
+    </ButtonBase>
+  </Tip>
+);
+
 type SidePanelProps = {
   tab: SideTab;
   onTab: (tab: SideTab) => void;
@@ -80,11 +120,15 @@ type SidePanelProps = {
   cardView: CardView;
   onCardView: (view: CardView) => void;
   selectedCount: number;
+  trashCount: number;
+  isTrashOpen: boolean;
+  /** Opens it, or goes back to the list. */
+  onTrash: () => void;
   children: ReactNode;
 };
 
 /** What's beside the player: folders, one open at a time. */
-export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCardView, selectedCount, children }: SidePanelProps) {
+export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCardView, selectedCount, trashCount, isTrashOpen, onTrash, children }: SidePanelProps) {
   const isList = tab !== "chat";
   const picking: ComponentProps<typeof Tip>["lines"] = [
     { label: "Previous or next", hotkeys: ["previous", "next"] },
@@ -108,7 +152,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
       component="aside"
       aria-label="Scenarios, clips and chat"
       data-track-area="Side panel"
-      data-track-view={tab === "scenarios" ? `Scenarios on the card: ${cardView}` : tab === "clips" ? `Clips: ${cardView}` : "Chat"}
+      data-track-view={isTrashOpen ? "Trash" : tab === "scenarios" ? `Scenarios on the card: ${cardView}` : tab === "clips" ? `Clips: ${cardView}` : "Chat"}
       onTransitionEnd={(e) => e.target === e.currentTarget && setIsGliding(false)}
       sx={{ flex: "none", width: WIDTH[cardView], ...(isGliding && { transition: "width 220ms cubic-bezier(0.2, 0, 0, 1)" }), "@media (prefers-reduced-motion: reduce)": { transition: "none" }, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
@@ -167,7 +211,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
           flex: 1,
           minHeight: 0,
           mt: "-1px",
-          p: isList ? "6px 11px 4px" : "14px 11px 11px",
+          p: isList ? "6px 11px 0" : "14px 11px 11px",
           display: "flex",
           flexDirection: "column",
           border: `1.5px solid ${RAISED_ON}`,
@@ -178,7 +222,22 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
         }}
       >
         {/* Already as wide as it's going to be, so the edge uncovers it instead of squeezing it. */}
-        <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", ...(isGliding && { width: `calc(${WIDTH[cardView]} - ${AROUND})` }) }}>{children}</Box>
+        <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", ...(isGliding && { width: `calc(${WIDTH[cardView]} - ${AROUND})` }) }}>
+          {isTrashOpen && (
+            <Box sx={{ flex: "none", height: 24, display: "flex", alignItems: "center", fontSize: SIZE.body }}>
+              <Box component="span" sx={{ mr: "auto", fontWeight: 600 }}>
+                In the Trash
+              </Box>
+              <Tooltip describeChild title={`After that, scenarios go to the Trash on your ${COMPUTER}, and clips are gone`}>
+                <Box component="span" sx={{ color: QUIET }}>
+                  Kept for 30 days
+                </Box>
+              </Tooltip>
+            </Box>
+          )}
+          {children}
+        </Box>
+        {isList && <TrashRow count={trashCount} isOpen={isTrashOpen} onClick={onTrash} />}
       </Box>
     </Box>
   );

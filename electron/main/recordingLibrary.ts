@@ -123,6 +123,30 @@ async function describe(file: string, mtimeMs: number): Promise<Indexed> {
   }
 }
 
+function toRecording(file: string, mtimeMs: number, { saveName, tmName, hmn, cpu, costumes, about }: Indexed, mainCharacter: number | null): Recording {
+  const side = hmn === null || cpu === null ? null : opponentSide({ hmn, cpu }, mainCharacter)
+  const you = about?.[side === 'hmn' ? 'cpu' : 'hmn']
+  const them = about?.[side === 'hmn' ? 'hmn' : 'cpu']
+  return {
+    id: saveName,
+    path: file,
+    name: tmName || path.basename(file).replace(/\.gci$/i, ''),
+    mtimeMs,
+    opponent: side && (side === 'hmn' ? hmn : cpu),
+    opponentCostume: side ? costumes?.[side] : undefined,
+    stage: about?.stage ?? null,
+    date: about?.date ?? null,
+    start: you && them ? { you, them } : null,
+  }
+}
+
+/** One file, wherever it is. Null when it isn't a save. */
+export async function readRecording(file: string, mainCharacter: number | null): Promise<Recording | null> {
+  const { mtimeMs } = await fs.stat(file)
+  const info = await describe(file, mtimeMs)
+  return info.gameCode ? toRecording(file, mtimeMs, info, mainCharacter) : null
+}
+
 export async function scanLibrary(
   root: string,
   opts: { includeArchive: boolean; mainCharacter: number | null; gameCode: string; onStep?: (s: string) => void },
@@ -163,21 +187,7 @@ export async function scanLibrary(
       archiveCount++
       if (!opts.includeArchive) continue
     }
-    const { hmn, cpu, costumes, about } = info
-    const side = hmn === null || cpu === null ? null : opponentSide({ hmn, cpu }, opts.mainCharacter)
-    const you = about?.[side === 'hmn' ? 'cpu' : 'hmn']
-    const them = about?.[side === 'hmn' ? 'hmn' : 'cpu']
-    recordings.push({
-      id: info.saveName,
-      path: f.path,
-      name: info.tmName || path.basename(f.path).replace(/\.gci$/i, ''),
-      mtimeMs: st.mtimeMs,
-      opponent: side && info[side],
-      opponentCostume: side ? costumes?.[side] : undefined,
-      stage: about?.stage ?? null,
-      date: about?.date ?? null,
-      start: you && them ? { you, them } : null,
-    })
+    recordings.push(toRecording(f.path, st.mtimeMs, info, opts.mainCharacter))
   }
 
   // Forget files that are gone so the index doesn't grow forever.

@@ -5,7 +5,6 @@ import type { CardRecording } from "@/vite-env";
 export function useClips() {
   const [clips, setClips] = useState<CardRecording[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [deleted, setDeleted] = useState<CardRecording[]>([]);
   useEffect(() => {
     let isCurrent = true;
     const refresh = () => void window.clips.list().then((list) => {
@@ -31,19 +30,12 @@ export function useClips() {
     await window.clips.trim(path, part ?? null);
     setClips(await window.clips.list());
   }, []);
-  const remove = useCallback((gone: CardRecording[]) => {
+  const remove = useCallback(async (gone: CardRecording[]) => {
     const paths = gone.map((c) => c.path);
     setClips((now) => now.filter((c) => !paths.includes(c.path)));
-    setDeleted(gone);
-    void window.clips.remove(paths);
-  }, []);
-  const undo = useCallback(async () => {
-    const paths = deleted.map((c) => c.path);
-    setDeleted([]);
-    await window.clips.restore(paths);
-    setClips(await window.clips.list());
+    await window.clips.remove(paths);
+    // A clip is called the same in the Trash.
     return paths;
-  }, [deleted]);
-  const undoName = deleted.length ? (deleted.length > 1 ? `${deleted.length} clips` : deleted[0].name) : null;
-  return { clips, isLoaded, rename, trim, remove, undo, undoName };
+  }, []);
+  return { clips, isLoaded, rename, trim, remove };
 }

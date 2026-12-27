@@ -1,10 +1,9 @@
 import { useRef } from "react";
-import { useSnackbar } from "notistack";
+import { say, sayProblem } from "@/components/messages/messages";
 import type { CardRecording } from "@/vite-env";
 
 /** Makes missed punishes into scenarios, which puts them on the card. One go at a time. */
 export function useToCard() {
-  const { enqueueSnackbar } = useSnackbar();
   const isBusy = useRef(false);
   return async (recordings: CardRecording[]) => {
     if (isBusy.current) return;
@@ -12,8 +11,8 @@ export function useToCard() {
     const name = recordings.length > 1 ? `${recordings.length} missed punishes` : recordings[0].name;
     try {
       const { made, error } = await window.clips.toCard(recordings.map((r) => r.path));
-      if (made === recordings.length) enqueueSnackbar(`${name} ${made > 1 ? "are" : "is"} in Scenarios now`, { variant: "success" });
-      else enqueueSnackbar(`Could not put ${made ? recordings.length - made : name} on the card: ${error ?? "nothing came out"}`, { variant: "error" });
+      if (made === recordings.length) say({ title: `${name} ${made > 1 ? "are" : "is"} in Scenarios now` });
+      else sayProblem(`Could not put ${made ? recordings.length - made : name} on the card`, error ?? "nothing came out");
     } finally {
       isBusy.current = false;
     }

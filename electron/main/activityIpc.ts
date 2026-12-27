@@ -5,16 +5,17 @@ import { currentActivity, during, onActivityChanged } from './activity'
  * Not work: waiting for you to pick a file, or handing over something already known. Restarting to update isn't either, or
  * it would wait for itself. Answering a question says so itself.
  */
-const NOT_WORK = /^(usage:|activity:|updates:|chat:|assistant:|open-win$|check-update$|memcard:pick|preview:beginExport$|preview:endExport$|preview:showExport$|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
+const NOT_WORK = /^(usage:|messages:|activity:|updates:|chat:|assistant:|open-win$|check-update$|memcard:pick|preview:beginExport$|preview:endExport$|preview:showExport$|memcard:getUserSettings$|memcard:getWiiSyncStatus$|clipper:getState$|savestates:getProgress$)/
 
 /** Only looks, so there's nothing to lose if the app closes. */
-const READING = /^(memcard:getPlaylistView|preview:get|savestates:(tree|scan|getSetup|knownTags|tagFolders|learnTags))$/
+const READING = /^(memcard:getPlaylistView|trash:list|preview:get|savestates:(tree|scan|getSetup|knownTags|tagFolders|learnTags))$/
 
 const WORDS: Record<string, string> = {
   'memcard:getPlaylistView': 'Reading your scenarios folder',
   'memcard:renameRecording': 'Renaming a scenario',
   'memcard:trashRecording': 'Deleting a scenario',
-  'memcard:undoTrash': 'Putting a scenario back',
+  'trash:putBack': 'Putting back what you deleted',
+  'trash:delete': 'Deleting for good',
   'preview:get': 'Loading scenario previews',
   'savestates:tree': 'Looking through your replay folders',
   'savestates:scan': 'Checking which replays still need scenarios',

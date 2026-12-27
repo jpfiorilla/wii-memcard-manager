@@ -6,7 +6,6 @@ import { ckindFromName, ckindName } from '../gcmemcard/tmceExportHeader'
 import {
   deletePlaylist,
   getPlaylistView,
-  putBackRecording,
   readLibrary,
   renameRecording,
   savePlaylist,
@@ -19,13 +18,12 @@ import { howToAnswerInApp } from '../chat/prompt'
 import { describeMoves } from '../chat/tools'
 import { addNote, readNotes, readSettings } from '../chat/store'
 import { readClip } from '../preview'
+import { putBack } from '../trash'
+import { trashedScenarios } from '../trash/store'
 import { readUserSettings } from '../userSettings'
 import { stageNames, matchesStage } from './stages'
 
 const MAX_LISTED = 100
-
-/** Deleted through here since the app opened: scenario id -> where it was. */
-const deleted = new Map<string, { path: string; name: string }>()
 
 const need = <T,>(v: T | undefined | null, error: string): T => {
   if (v === undefined || v === null) throw new Error(error)
@@ -142,7 +140,6 @@ const actions: { [N in ToolName]: (args: ToolArgs<N>) => Promise<unknown> } = {
     const done: Outcome[] = []
     for (const rec of findAll(await library(), [...new Set(ids)])) {
       const r = await trashRecording(rec.path)
-      if (r.ok) deleted.set(rec.id, { path: rec.path, name: rec.name })
       done.push({ id: rec.id, name: rec.name, ...(r.ok ? {} : { error: r.error }) })
     }
     return { deleted: done }
@@ -150,11 +147,11 @@ const actions: { [N in ToolName]: (args: ToolArgs<N>) => Promise<unknown> } = {
 
   async restore_scenarios({ ids }) {
     const done: Outcome[] = []
+    const inTrash = (await trashedScenarios()).sort((a, b) => b.deletedAt - a.deletedAt)
     for (const id of ids) {
-      const was = deleted.get(id)
-      const r = was ? await putBackRecording(was.path) : { ok: false as const, error: "It wasn't deleted here since the app opened. Look in the Trash." }
-      if (r.ok) deleted.delete(id)
-      done.push({ id, name: was?.name ?? '', ...(r.ok ? {} : { error: r.error }) })
+      const was = inTrash.find((t) => t.id === id)
+      const { error } = was ? await putBack([was.path]) : { error: "It isn't in the Trash." }
+      done.push({ id, name: was?.name ?? '', ...(error && { error }) })
     }
     return { restored: done }
   },

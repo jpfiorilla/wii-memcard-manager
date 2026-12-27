@@ -1,23 +1,21 @@
 import { useRef } from "react";
-import { useSnackbar } from "notistack";
+import { say as sayMessage } from "@/components/messages/messages";
 import type { UpdateState } from "@/vite-env";
 
 /** Restarts in the new version, or says why not yet. */
 export function useInstallUpdate() {
-  const { enqueueSnackbar } = useSnackbar();
   return async () => {
     const r = await window.updates.install();
-    if (!r.ok) enqueueSnackbar(r.error, { variant: "info" });
+    if (!r.ok) sayMessage({ title: r.error });
   };
 }
 
 /** The same, but looks for a new version first when none is ready. It always says what came of it. */
 export function useUpdateNow() {
-  const { enqueueSnackbar } = useSnackbar();
   const install = useInstallUpdate();
   const isLooking = useRef(false);
   return async () => {
-    const say = (what: string) => enqueueSnackbar(what, { variant: "info" });
+    const say = (what: string) => sayMessage({ title: what });
     const { status, version, canUpdate } = await window.updates.get();
     if (!canUpdate) return void say("This copy can't update itself");
     if (status === "ready") return install();

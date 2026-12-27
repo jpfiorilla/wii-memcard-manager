@@ -10,7 +10,7 @@ import { pointTmSyncAtThisMac } from '../tmSyncConfig'
 import { syncTmSyncOnCard } from '../tmSyncInstall'
 import { readUserSettings, type MemcardUserSettings } from '../userSettings'
 import { peekPendingSdAll, removePendingByLocalPath } from '../pendingSdQueue'
-import { showMemcardNotification } from '../notifications'
+import { say, sayProblem } from '../messages'
 import { copyLocalRawToSdSaves, isPathInsideRoot } from '../sdTransfer'
 import { startVolumeWatcherMacos, stopVolumeWatcher } from '../volumeWatcher'
 import { applyWiiCardDirectory, rememberDeliveredCard } from '../deletedOnWii'
@@ -20,13 +20,11 @@ import { broadcast } from './broadcast'
 async function processSdTransfersForSavesDir(
   savesDir: string,
   s: MemcardUserSettings,
-  opts?: { notifyEachCopy?: boolean; mountPath?: string },
-) {
-  if (!s.autoCopyToSd) return
-  const notifyEachCopy = opts?.notifyEachCopy !== false
-
+  mountPath: string,
+): Promise<number> {
+  if (!s.autoCopyToSd) return 0
   const items = await peekPendingSdAll()
-  if (items.length === 0) return
+  let copied = 0
 
   for (const item of items) {
     try {
@@ -58,16 +56,18 @@ async function processSdTransfersForSavesDir(
       localPath: item.localPath,
       savesDir,
       destFileName: item.fileName,
-      notify: notifyEachCopy && process.platform === 'darwin',
     })
     if (r.ok) {
       await removePendingByLocalPath(item.localPath)
-      if (opts?.mountPath) await markCardDeliveredBySd(opts.mountPath, item.localPath, item.fileName)
+      await markCardDeliveredBySd(mountPath, item.localPath, item.fileName)
+      copied++
       broadcast('memcard:sd-transfer-done', { destPath: r.destPath, localPath: item.localPath })
     } else {
       broadcast('memcard:sd-transfer-error', { error: r.error, localPath: item.localPath })
+      await sayProblem('Could not copy to the SD card', r.error)
     }
   }
+  return copied
 }
 
 const loggedTmSyncSkips = new Set<string>()
@@ -75,7 +75,7 @@ const loggedTmSyncSkips = new Set<string>()
  * Copy pending staging .raw files to any mounted SD that exposes `nintendont/saves` (or configured path).
  * When scenarios were deleted on the Wii it stops there: the card has to be rebuilt first, and that copies it.
  */
-export async function copyToSdCards(opts?: { notifyEachCopy?: boolean }): Promise<{ needsRebuild: boolean }> {
+export async function copyToSdCards(): Promise<{ needsRebuild: boolean }> {
   if (process.platform !== 'darwin') return { needsRebuild: false }
   const s = await readUserSettings()
   const names = await fs.readdir('/Volumes').catch(() => [])
@@ -97,8 +97,9 @@ export async function copyToSdCards(opts?: { notifyEachCopy?: boolean }): Promis
         const r = await syncTmSyncOnCard(mountPath)
         if (r.action === 'installed' || r.action === 'updated') {
           const what = r.action === 'installed' ? `installed TM Sync ${r.version}` : `updated TM Sync ${r.from} -> ${r.version}`
+          const title = r.action === 'installed' ? 'TM Sync is on the SD card' : `TM Sync on the SD card is ${r.version} now`
           log.info(`[tm-sync-install] ${mountPath}: ${what}`)
-          void showMemcardNotification('TM Sync', `${what} on ${path.basename(mountPath)}. Launch it from the Homebrew Channel.`)
+          void say({ about: 'other', title, body: 'Open it from the Homebrew Channel' })
         } else if (r.action === 'skipped' && !loggedTmSyncSkips.has(`${mountPath}:${r.reason}`)) {
           loggedTmSyncSkips.add(`${mountPath}:${r.reason}`)
           log.info(`[tm-sync-install] ${mountPath}: skipped (${r.reason})`)
@@ -121,7 +122,7 @@ export async function copyToSdCards(opts?: { notifyEachCopy?: boolean }): Promis
       return { needsRebuild: true }
     }
     if (!s.autoCopyToSd) continue
-    await processSdTransfersForSavesDir(savesDir, s, { ...opts, mountPath })
+    await processSdTransfersForSavesDir(savesDir, s, mountPath)
   }
   return { needsRebuild: false }
 }
@@ -162,34 +163,6 @@ async function markCardDeliveredBySd(mountPath: string, localPath: string, fileN
   }
 }
 
-async function notifySdVolumeMountedMacos(latest: MemcardUserSettings, volName: string) {
-  if (process.platform !== 'darwin') return
-  if (!latest.autoCopyToSd) {
-    await showMemcardNotification(
-      'SD card ready',
-      `${volName}. Automatic copying is off.`,
-    )
-    return
-  }
-  const pending = await peekPendingSdAll()
-  if (pending.length === 0) {
-    await showMemcardNotification(
-      'SD card ready',
-      `${volName} is already up to date.`,
-    )
-    return
-  }
-  await showMemcardNotification(
-    'SD card ready',
-    `Copying the latest memory card to ${volName}.`,
-  )
-}
-
-async function notifyVolumeUnmountedMacos(mountPath: string) {
-  if (process.platform !== 'darwin') return
-  await showMemcardNotification('SD card ejected', path.basename(mountPath))
-}
-
 export function reconfigureVolumeWatcher() {
   stopVolumeWatcher()
   void (async () => {
@@ -198,18 +171,9 @@ export function reconfigureVolumeWatcher() {
       nintendontSavesRelativePath: s.nintendontSavesRelativePath,
       onMount: async (info) => {
         if (!isPathInsideRoot(info.mountPath, info.savesDir)) return
-        broadcast('memcard:volume-mounted', {
-          mountPath: info.mountPath,
-          savesDir: info.savesDir,
-        })
         const latest = await readUserSettings()
-        const volName = path.basename(info.mountPath)
-        await notifySdVolumeMountedMacos(latest, volName)
-        await during('Copying the card to the SD card', () => processSdTransfersForSavesDir(info.savesDir, latest))
-      },
-      onUnmount: (mountPath) => {
-        broadcast('memcard:volume-unmounted', { mountPath })
-        void notifyVolumeUnmountedMacos(mountPath)
+        const copied = await during('Copying the card to the SD card', () => processSdTransfersForSavesDir(info.savesDir, latest, info.mountPath))
+        if (latest.autoCopyToSd && (copied || !(await peekPendingSdAll()).length)) await say({ about: 'other', title: copied ? 'The SD card has the new card' : 'The SD card is up to date' })
       },
     })
   })()

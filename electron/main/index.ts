@@ -14,6 +14,8 @@ import { registerPreviewIpc } from './preview'
 import { registerClipsIpc } from './clips'
 import { registerConvertIpc } from './convert'
 import { registerExportIpc } from './preview/exportIpc'
+import { registerTrashIpc, startTrash } from './trash'
+import { registerMessagesIpc, setOpenWindow } from './messages'
 import { registerActivityIpc } from './activityIpc'
 import { registerAssistantIpc, startAssistant } from './assistant'
 import { registerChatIpc } from './chat'
@@ -173,6 +175,8 @@ registerAssistantIpc()
 registerChatIpc()
 registerUpdatesIpc()
 registerExportIpc()
+registerTrashIpc()
+registerMessagesIpc()
 
 /**
  * Packaged macOS builds run as a background menu-bar app: registered as a login item the first
@@ -209,6 +213,18 @@ app.whenReady().then(async () => {
   startClipper()
   startAssistant()
   startUpdates()
+  startTrash()
+  const showMainWindow = () => {
+    track('view', 'Main window')
+    app.dock?.show()
+    if (win) {
+      win.show()
+      win.focus()
+    } else {
+      void createWindow()
+    }
+  }
+  setOpenWindow(showMainWindow)
   if (process.platform === 'darwin') {
     const img = createTrayMenuBarImage(process.env.APP_ROOT, process.env.VITE_PUBLIC)
     if (img.isEmpty()) {
@@ -216,16 +232,6 @@ app.whenReady().then(async () => {
     }
     tray = new Tray(img)
     tray.setToolTip('Wii Memcard Manager — mirroring the Wii, clipping games, and serving GTME.raw')
-    const showMainWindow = () => {
-      track('view', 'Main window')
-      app.dock?.show()
-      if (win) {
-        win.show()
-        win.focus()
-      } else {
-        void createWindow()
-      }
-    }
     const buildTrayMenu = async (withPlaylists: boolean) => {
       let playlists: Awaited<ReturnType<typeof trayPlaylists>> = []
       if (withPlaylists) {

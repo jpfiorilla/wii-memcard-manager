@@ -5,12 +5,17 @@ import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import { signed } from "@/components/preview/plusMinus";
 import { StillPreview } from "@/components/preview/StillPreview";
 import type { CardRecording, MissedPunish } from "@/vite-env";
-import { FOCUS_BLUE, RADIUS, PINK, PINK_TEXT, QUIET, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
+import { FIELD, FOCUS_BLUE, HOVER, ON_STAGE_BACKGROUND, RADIUS, PINK, PINK_TEXT, QUIET, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
+import { byDate, shortDate, withoutDate } from "./dateGroups";
 import type { ClickKeys } from "./selection";
 import type { CardView } from "./useCardView";
+import { useNow } from "@/hooks/useNow";
 
 /** Keeps a passing pointer from setting off every still it crosses. */
 const HOVER_DELAY_MS = 120;
+
+/** How tall a date is, so what you go to doesn't end up behind one. */
+const HEADING = 34;
 
 const nameSx = { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 
@@ -31,8 +36,41 @@ const WhatFor = ({ punish: { plus, move } }: { punish: MissedPunish }) => (
   </Box>
 );
 
+/** When a clip was, where its heading is longer than a day. */
+const When = ({ at }: { at: number }) => (
+  <Box component="span" sx={{ flex: "none", fontSize: SIZE.small, fontWeight: 400, color: QUIET, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+    {shortDate(at)}
+  </Box>
+);
+
+/** Stays at the top while what's under it scrolls by. */
+const headingSx = { gridColumn: "1 / -1", position: "sticky", top: 0, zIndex: 1, flex: "none", m: 0, height: HEADING, bgcolor: FIELD, display: "flex", alignItems: "flex-end", pb: "3px", fontSize: SIZE.body, lineHeight: "20px", fontWeight: 600, color: TEXT };
+
+const Count = ({ of }: { of: number }) => (
+  <Box component="span" sx={{ fontWeight: 400, color: QUIET, fontVariantNumeric: "tabular-nums" }}>
+    {of}
+  </Box>
+);
+
+/** Clicking it selects everything under it. */
+const DateHeading = ({ title, items, onSelectAll }: { title: string; items: CardRecording[]; onSelectAll: (paths: string[]) => void }) => (
+  <Box component="h2" sx={headingSx}>
+    <ButtonBase
+      data-track="Select everything under a date"
+      aria-label={`Select all ${items.length} from ${title}`}
+      onClick={() => onSelectAll(items.map((r) => r.path))}
+      sx={{ font: "inherit", color: "inherit", px: "5px", py: "2px", gap: "6px", borderRadius: RADIUS.small, "&:hover": { bgcolor: HOVER }, "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" } }}
+    >
+      {title} <Count of={items.length} />
+    </ButtonBase>
+  </Box>
+);
+
 type CardListProps = {
   card: CardRecording[];
+  /** Under Today, Yesterday and so on, with the date off their names. */
+  isByDate: boolean;
+  onSelectAll: (paths: string[]) => void;
   cardView: CardView;
   /** The one in the player. */
   selected: CardRecording | null;
@@ -48,11 +86,14 @@ type CardListProps = {
 };
 
 /** Scenarios on the card, or clips, by name or by first moment. Pointing at a still plays it in place. */
-export function CardList({ card, cardView, selected, chosen, hoveredPath, onHover, onSelect, menuPaths, onMenu }: CardListProps) {
+export function CardList({ card, isByDate, onSelectAll, cardView, selected, chosen, hoveredPath, onHover, onSelect, menuPaths, onMenu }: CardListProps) {
   const selectedRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isGrid = cardView === "grid";
   const hasMany = chosen.length > 1;
+  const now = useNow();
+  const punishes = card.filter((r) => r.punish);
+  const groups = isByDate ? byDate(card.filter((r) => !r.punish), now) : [];
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => void selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path, cardView]);
@@ -88,6 +129,85 @@ export function CardList({ card, cardView, selected, chosen, hoveredPath, onHove
     };
   };
 
+  /** `isOneDay` when a heading over it already says which, null without one. */
+  const itemFor = (r: CardRecording, isOneDay: boolean | null) => {
+    const name = isOneDay === null ? r.name : withoutDate(r.name);
+    const date = isOneDay === false && <When at={r.mtimeMs} />;
+    const isSelected = r.path === selected?.path;
+    const isChosen = chosen.includes(r);
+    return isGrid ? (
+      <ButtonBase
+        key={r.path}
+        {...rowProps(r)}
+        sx={{
+          p: "5px",
+          minWidth: 0,
+          borderRadius: RADIUS.control,
+          color: isChosen ? "text.primary" : "text.secondary",
+          display: "flex",
+          flexDirection: "column",
+          gap: "5px",
+          ...(hasMany ? (isChosen ? chosenOfMany : notChosen) : picked(isChosen)),
+          // The one in the player has the ring.
+          ...(hasMany && isSelected && { boxShadow: `inset 0 0 0 2px ${TEXT}` }),
+          "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
+        }}
+      >
+        <Box sx={{ position: "relative", width: "100%", aspectRatio: "440 / 260", borderRadius: RADIUS.small, overflow: "hidden", bgcolor: STAGE }}>
+          <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
+          {/* Beside the name it would cut it off. */}
+          {date && <Box sx={{ position: "absolute", top: 5, left: 5, px: "5px", borderRadius: "4px", lineHeight: "16px", display: "flex", bgcolor: ON_STAGE_BACKGROUND }}>{date}</Box>}
+          {hasMany && isChosen && (
+            <Box sx={{ position: "absolute", top: 6, right: 6 }}>
+              <Check size={22} />
+            </Box>
+          )}
+        </Box>
+        <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: SIZE.body, lineHeight: "18px", fontWeight: isSelected ? 500 : 400, textAlign: "left" }}>
+          {r.opponent !== null && <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={16} />}
+          <Box component="span" sx={nameSx}>
+            {name}
+          </Box>
+        </Box>
+        {r.punish && (
+          <Box sx={{ width: "100%", mt: "-5px", textAlign: "left" }}>
+            <WhatFor punish={r.punish} />
+          </Box>
+        )}
+      </ButtonBase>
+    ) : (
+      <ButtonBase
+        key={r.path}
+        {...rowProps(r)}
+        sx={{
+          // Rows give up height before the list has to scroll, so a full card fits the window.
+          flex: "1 1 24px",
+          minHeight: 20,
+          maxHeight: 28,
+          px: "5px",
+          gap: "8px",
+          borderRadius: RADIUS.small,
+          textAlign: "left",
+          fontSize: SIZE.body,
+          fontWeight: isSelected ? 600 : 400,
+          color: isChosen ? "text.primary" : "text.secondary",
+          ...(hasMany ? (isChosen ? chosenOfMany : notChosen) : picked(isChosen)),
+          // The one in the player has the ring.
+          ...(hasMany && isSelected && { boxShadow: `inset 0 0 0 2px ${TEXT}` }),
+          "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
+        }}
+      >
+        {r.opponent !== null ? <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={18} /> : <Box sx={{ width: 18, flex: "none" }} />}
+        <Box component="span" sx={nameSx}>
+          {name}
+        </Box>
+        {date}
+        {r.punish && <WhatFor punish={r.punish} />}
+        {hasMany && isChosen && <Check size={16} />}
+      </ButtonBase>
+    );
+  };
+
   return (
     <Box
       onMouseLeave={() => hover(null)}
@@ -95,6 +215,7 @@ export function CardList({ card, cardView, selected, chosen, hoveredPath, onHove
         flex: 1,
         minHeight: 0,
         overflowY: "auto",
+        scrollPaddingTop: isByDate ? `${HEADING}px` : undefined,
         // Picked and hovered backgrounds reach past the edges, so what's in them lines up.
         mx: "-5px",
         display: isGrid ? "grid" : "flex",
@@ -104,90 +225,19 @@ export function CardList({ card, cardView, selected, chosen, hoveredPath, onHove
         gap: isGrid ? "4px" : 0,
       }}
     >
-      {card.map((r, i) => {
-        const missed = r.punish && !card[i - 1]?.punish ? card.length - i : 0;
-        const isSelected = r.path === selected?.path;
-        const isChosen = chosen.includes(r);
-        const item = isGrid ? (
-          <ButtonBase
-            {...rowProps(r)}
-            sx={{
-              p: "5px",
-              minWidth: 0,
-              borderRadius: RADIUS.control,
-              color: isChosen ? "text.primary" : "text.secondary",
-              display: "flex",
-              flexDirection: "column",
-              gap: "5px",
-              ...(hasMany ? (isChosen ? chosenOfMany : notChosen) : picked(isChosen)),
-              // The one in the player has the ring.
-              ...(hasMany && isSelected && { boxShadow: `inset 0 0 0 2px ${TEXT}` }),
-              "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
-            }}
-          >
-            <Box sx={{ position: "relative", width: "100%", aspectRatio: "440 / 260", borderRadius: RADIUS.small, overflow: "hidden", bgcolor: STAGE }}>
-              <StillPreview recording={r} isPlaying={r.path === hoveredPath} />
-              {hasMany && isChosen && (
-                <Box sx={{ position: "absolute", top: 6, right: 6 }}>
-                  <Check size={22} />
-                </Box>
-              )}
-            </Box>
-            <Box sx={{ width: "100%", display: "flex", alignItems: "center", gap: "5px", fontSize: SIZE.body, lineHeight: "18px", fontWeight: isSelected ? 500 : 400, textAlign: "left" }}>
-              {r.opponent !== null && <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={16} />}
-              <Box component="span" sx={nameSx}>
-                {r.name}
-              </Box>
-            </Box>
-            {r.punish && (
-              <Box sx={{ width: "100%", mt: "-5px", textAlign: "left" }}>
-                <WhatFor punish={r.punish} />
-              </Box>
-            )}
-          </ButtonBase>
-        ) : (
-          <ButtonBase
-            {...rowProps(r)}
-            sx={{
-              // Rows give up height before the list has to scroll, so a full card fits the window.
-              flex: "1 1 24px",
-              minHeight: 20,
-              maxHeight: 28,
-              px: "5px",
-              gap: "8px",
-              borderRadius: RADIUS.small,
-              textAlign: "left",
-              fontSize: SIZE.body,
-              fontWeight: isSelected ? 600 : 400,
-              color: isChosen ? "text.primary" : "text.secondary",
-              ...(hasMany ? (isChosen ? chosenOfMany : notChosen) : picked(isChosen)),
-              // The one in the player has the ring.
-              ...(hasMany && isSelected && { boxShadow: `inset 0 0 0 2px ${TEXT}` }),
-              "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
-            }}
-          >
-            {r.opponent !== null ? <CharacterIcon ckind={r.opponent} costume={r.opponentCostume} size={18} /> : <Box sx={{ width: 18, flex: "none" }} />}
-            <Box component="span" sx={nameSx}>
-              {r.name}
-            </Box>
-            {r.punish && <WhatFor punish={r.punish} />}
-            {hasMany && isChosen && <Check size={16} />}
-          </ButtonBase>
-        );
-        return (
-          <Fragment key={r.path}>
-            {missed > 0 && (
-              <Box component="h2" sx={{ gridColumn: "1 / -1", flex: "none", m: 0, px: "5px", pt: i ? "14px" : "4px", pb: "4px", fontSize: SIZE.body, lineHeight: "20px", fontWeight: 600, color: QUIET }}>
-                Missed punishes{" "}
-                <Box component="span" sx={{ fontWeight: 400, fontVariantNumeric: "tabular-nums" }}>
-                  {missed}
-                </Box>
-              </Box>
-            )}
-            {item}
-          </Fragment>
-        );
-      })}
+      {groups.map(({ title, isOneDay, items }) => (
+        <Fragment key={title}>
+          <DateHeading title={title} items={items} onSelectAll={onSelectAll} />
+          {items.map((r) => itemFor(r, isOneDay))}
+        </Fragment>
+      ))}
+      {!isByDate && card.filter((r) => !r.punish).map((r) => itemFor(r, null))}
+      {punishes.length > 0 && (
+        <Box component="h2" sx={{ ...headingSx, px: "5px", gap: "6px" }}>
+          Missed punishes <Count of={punishes.length} />
+        </Box>
+      )}
+      {punishes.map((r) => itemFor(r, null))}
     </Box>
   );
 }

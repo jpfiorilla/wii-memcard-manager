@@ -227,6 +227,13 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
           <CardList
             key={tab}
             card={card}
+            isByDate={isClips}
+            onSelectAll={(all) => {
+              // The one in the player stays there if it's one of them.
+              const lead = selected && all.includes(selected.path) ? selected.path : all[0];
+              setPicked({ lead, anchor: lead, others: all.filter((p) => p !== lead) });
+              setHovered(null);
+            }}
             cardView={cardView}
             selected={selected}
             chosen={chosen}

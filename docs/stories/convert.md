@@ -70,4 +70,4 @@ Undo is converting it back.
 Under Export MP4 and above Delete, in both tabs: **Convert to scenario** with the SD card icon, **Convert to clip** with the film icon. With several
 selected, "Convert 6 to clips".
 
-Hotkey: C converts it, whichever way it goes. Never Command, Shift and a number, which take screenshots.
+Hotkey: Shift C converts it, whichever way it goes. Never Command, Shift and a number, which take screenshots.

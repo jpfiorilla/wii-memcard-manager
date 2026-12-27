@@ -95,6 +95,17 @@ it('Command, Shift and a number does nothing, since that takes a screenshot', as
   expect(await app.page.getByRole('tab', { name: /^Scenarios/ }).getAttribute('aria-selected')).toBe('true')
 })
 
+it('Shift C converts, and C on its own does not', async () => {
+  const said = app.page.getByText('Could not convert')
+  await app.rows.nth(0).click()
+  await app.page.keyboard.press('c')
+  await app.page.waitForTimeout(500)
+  expect(await said.count()).toBe(0)
+  // These have no replay, so it can't, but it tried.
+  await app.page.keyboard.press('Shift+C')
+  await said.waitFor()
+})
+
 it('Command 2 opens Clips, which says how to make one and leaves the scenario in the player', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   const name = await app.page.getByLabel('Name', { exact: true }).inputValue()

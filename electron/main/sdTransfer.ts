@@ -1,17 +1,13 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { touchFileAccessAndModified, writeFileReplacingBirthtime } from './fileTimes'
-import { showMemcardNotification } from './notifications'
 
 export async function copyLocalRawToSdSaves(opts: {
   localPath: string
   savesDir: string
   destFileName: string
-  /** macOS: show Notification Center messages (backup + copy steps). */
-  notify?: boolean
 }): Promise<{ ok: true; destPath: string } | { ok: false; error: string }> {
   const destPath = path.join(opts.savesDir, opts.destFileName)
-  const notify = opts.notify === true && process.platform === 'darwin'
 
   try {
     await fs.mkdir(opts.savesDir, { recursive: true })
@@ -23,12 +19,6 @@ export async function copyLocalRawToSdSaves(opts: {
     const st = await fs.stat(destPath)
     if (st.isFile()) {
       const backupsDir = path.join(opts.savesDir, 'backups')
-      if (notify) {
-        await showMemcardNotification(
-          'Backing up the SD card save',
-          `The old ${opts.destFileName} goes in the backups folder first.`,
-        )
-      }
       await fs.mkdir(backupsDir, { recursive: true })
       const stamp = new Date().toISOString().replace(/[:.]/g, '-')
       const ext = path.extname(opts.destFileName) || '.raw'
@@ -37,13 +27,6 @@ export async function copyLocalRawToSdSaves(opts: {
     }
   } catch {
     /* dest missing */
-  }
-
-  if (notify) {
-    await showMemcardNotification(
-      'Copying to SD card',
-      opts.destFileName,
-    )
   }
 
   try {

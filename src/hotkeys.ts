@@ -15,6 +15,8 @@ type Hotkey = {
   /** With Command, or Ctrl off the Mac. Works while typing too, since it types nothing. */
   withCommand?: boolean;
   withShift?: boolean;
+  /** Means something else in a text field. */
+  notInText?: boolean;
 };
 
 export const HOTKEYS = {
@@ -22,6 +24,9 @@ export const HOTKEYS = {
   exportVideo: { keys: ["e"], cap: isMac ? "⌘ E" : "Ctrl E", withCommand: true },
   scenarios: { keys: ["1"], cap: isMac ? "⌘ 1" : "Ctrl 1", withCommand: true },
   clips: { keys: ["2"], cap: isMac ? "⌘ 2" : "Ctrl 2", withCommand: true },
+  trash: { keys: ["3"], cap: isMac ? "⌘ 3" : "Ctrl 3", withCommand: true },
+  undo: { keys: ["z"], cap: isMac ? "⌘ Z" : "Ctrl Z", withCommand: true, notInText: true },
+  putBack: { keys: ["Backspace"], cap: isMac ? "⌘ ⌫" : "Ctrl ⌫", withCommand: true, notInText: true },
   // With Shift the number row types these instead, on some keyboards.
   toScenario: { keys: ["1", "!"], cap: isMac ? "⇧ ⌘ 1" : "Ctrl Shift 1", withCommand: true, withShift: true },
   toClip: { keys: ["2", "@"], cap: isMac ? "⇧ ⌘ 2" : "Ctrl Shift 2", withCommand: true, withShift: true },
@@ -81,14 +86,16 @@ window.addEventListener("keydown", (e) => (lastWasTab = e.key === "Tab"), true);
 window.addEventListener("pointerdown", () => (lastWasTab = false), true);
 window.addEventListener("focusin", () => (isTabbedTo = lastWasTab), true);
 
+const isText = (at: EventTarget | null) => at instanceof Element && at.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]') !== null;
+
 /** Typing, a dialog or an open menu comes first, and so does a control reached with Tab when it's Space or Enter. */
-function isTaken(e: KeyboardEvent, withCommand = false): boolean {
+function isTaken(e: KeyboardEvent, { withCommand, notInText }: Hotkey): boolean {
   if (e.altKey) return true;
   if (document.querySelector('[role="dialog"], [role="menu"]')) return true;
-  if (withCommand) return false;
+  if (withCommand) return Boolean(notInText) && isText(e.target);
   if (e.metaKey || e.ctrlKey) return true;
   if (!(e.target instanceof Element)) return false;
-  if (e.target.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) return true;
+  if (isText(e.target)) return true;
   return (e.key === " " || e.key === "Enter") && isTabbedTo;
 }
 
@@ -102,7 +109,7 @@ export function useHotkeys(actions: Partial<Record<HotkeyId, Action>>) {
     const onDown = (e: KeyboardEvent) => {
       const id = idFor(e);
       const action = id && latest.current[id];
-      if (!action || isTaken(e, (HOTKEYS[id] as Hotkey).withCommand)) return;
+      if (!action || isTaken(e, HOTKEYS[id])) return;
       e.preventDefault();
       if (e.repeat) return;
       reportHotkey(id);

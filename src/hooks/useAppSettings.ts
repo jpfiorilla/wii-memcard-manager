@@ -1,10 +1,9 @@
 /** Settings the window edits directly: the recordings folder and the settings dialog's options. */
 import { useCallback, useEffect, useState } from "react";
-import { useSnackbar } from "notistack";
+import { sayProblem } from "@/components/messages/messages";
 import type { GciFilenameSanitizeStyle, PipelineSettingsState } from "@/types/memcard";
 
 export function useAppSettings() {
-  const { enqueueSnackbar } = useSnackbar();
   const [hydrated, setHydrated] = useState(false);
   const [gciFolder, setGciFolder] = useState<string | null>(null);
   const [pipeline, setPipeline] = useState<PipelineSettingsState | null>(null);
@@ -54,8 +53,8 @@ export function useAppSettings() {
     setGciFolder(p);
     const r = await window.memcard.startWatch(p);
     await window.memcard.mergeUserSettings({ gciFolder: p, folderWatchEnabled: Boolean(r?.ok) });
-    if (!r?.ok) enqueueSnackbar("Could not watch that folder for new scenarios", { variant: "error" });
-  }, [gciFolder, enqueueSnackbar]);
+    if (!r?.ok) sayProblem("Could not watch that folder for new scenarios");
+  }, [gciFolder]);
 
   return { hydrated, gciFolder, pipeline, updatePipeline, pickGciFolder };
 }

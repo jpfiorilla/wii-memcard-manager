@@ -36,7 +36,6 @@ async function savesDirReady(mountPath: string, nintendontSavesRelativePath: str
 export function startVolumeWatcherMacos(opts: {
   nintendontSavesRelativePath: string
   onMount: (info: VolumeMountInfo) => void
-  onUnmount: (mountPath: string) => void
   pollMs?: number
 }): void {
   if (process.platform !== 'darwin') return
@@ -68,7 +67,6 @@ export function startVolumeWatcherMacos(opts: {
 
     for (const k of knownMounts) {
       if (!current.has(k)) {
-        opts.onUnmount(k)
         mountsReady.delete(k)
       }
     }

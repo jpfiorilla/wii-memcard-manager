@@ -10,11 +10,12 @@ import { listReplays } from '../clipper/watcher'
 import { playlistsChanged } from '../memcard/broadcast'
 import { scheduleAutoBatch } from '../memcard/build'
 import { artStore } from '../preview'
+import { trashChanged } from '../trash/changed'
 import { track } from '../usage'
 import { readUserSettings } from '../userSettings'
 import { asRecording, clipIdOf } from './ids'
 import { makeClips, makePunishes } from './make'
-import { clipWith, dropDeleted, dropPunishes, hasEnoughPunishes, readClipMotion, readClips, renameClip, setDeleted, setTrim, wasLookedAt, wasPunished, type Clip } from './store'
+import { adoptDeleted, clipWith, dropPunishes, hasEnoughPunishes, readClipMotion, readClips, renameClip, setDeleted, setTrim, wasLookedAt, wasPunished, type Clip } from './store'
 
 export function changed() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('clips:changed')
@@ -62,7 +63,6 @@ const BETWEEN_MS = 1500
 
 /** Games from before there were clips, or played while the app was closed. */
 export async function catchUp(config: Config) {
-  await dropDeleted()
   const settledBefore = Date.now() - config.stalledSeconds * 1000
   const settled: { replay: string; size: number }[] = []
   // Newest first, since those are the ones you'd look for.
@@ -117,13 +117,13 @@ async function toCard(paths: string[], config: Config | null): Promise<{ made: n
 const idsIn = (paths: string[]) => paths.flatMap((p) => clipIdOf(p) ?? [])
 
 export function registerClipsIpc(getConfig: () => Config | null) {
-  const ready = FINDS_PUNISHES ? null : dropPunishes()
+  const ready = Promise.all([adoptDeleted(), FINDS_PUNISHES ? null : dropPunishes()])
   ipcMain.handle('clips:list', async () => {
     await ready
     return (await readClips()).map(asRecording)
   })
   ipcMain.handle('clips:rename', (_e, at: string, name: string) => renameClip(clipIdOf(at) ?? '', String(name).trim()).then(changed))
-  ipcMain.handle('clips:delete', (_e, paths: string[]) => setDeleted(idsIn(paths), true).then(changed))
+  ipcMain.handle('clips:delete', (_e, paths: string[]) => setDeleted(idsIn(paths), true).then(changed).then(trashChanged))
   ipcMain.handle('clips:trim', async (_e, at: string, trim: { from: number; to: number } | null) => {
     const id = clipIdOf(at) ?? ''
     const count = (await readClipMotion(id, true)).motion.frames.length
@@ -134,5 +134,4 @@ export function registerClipsIpc(getConfig: () => Config | null) {
     changed()
   })
   ipcMain.handle('clips:toCard', (_e, paths: string[]) => toCard(paths, getConfig()))
-  ipcMain.handle('clips:restore', (_e, paths: string[]) => setDeleted(idsIn(paths), false).then(changed))
 }

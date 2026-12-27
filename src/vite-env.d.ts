@@ -59,7 +59,9 @@ export type PlaylistSummary = {
 /** `name` is the one TM:CE's list shows. */
 /** What's known about someone, from most to least identifying. */
 export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
-export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish; /** What's left of a clip, counted in all of it. */ trim?: { from: number; to: number } }
+export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish; /** What's left of a clip, counted in all of it. */ trim?: { from: number; to: number }; trashed?: Trashed }
+/** When it was deleted, and where. */
+export type Trashed = { at: number; from: 'scenarios' | 'clips' | 'wii' }
 /** What there was, how plus you were, and where in the clip. */
 export type MissedPunish = { move: string; plus: number; at: number }
 
@@ -115,10 +117,8 @@ export type MemcardApi = {
   /** Says who scenarios are against; '' forgets it. */
   setOpponentTag: (scenarios: string[], tag: string) => Promise<void>
   deletePlaylist: (id: string) => Promise<void>
-  /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. */
-  trashRecording: (filePath: string) => Promise<{ ok: true } | { ok: false; error: string }>
-  /** Puts back a recording trashed since the app started, exactly as it was. */
-  undoTrash: (filePath: string) => Promise<{ ok: true; path: string } | { ok: false; error: string }>
+  /** Moves a .gci from the GCI folder to the Trash and rebuilds the card. Resolves to what it's called in there. */
+  trashRecording: (filePath: string) => Promise<{ ok: true; path: string } | { ok: false; error: string }>
   /** Changes the name TM:CE shows, and the file name to match. */
   renameRecording: (
     filePath: string,
@@ -130,14 +130,6 @@ export type MemcardApi = {
   startWatch: (dir: string) => Promise<{ ok: true } | { ok: false; error: string }>
   stopWatch: (dir: string) => Promise<{ ok: true }>
   onFolderChanged: (callback: (data: MemcardFolderEvent) => void) => () => void
-  onBatchBuilt: (
-    callback: (data: { outputs: { path: string; gameCode: string }[]; errors: string[] }) => void,
-  ) => () => void
-  onBatchBuildError: (callback: (data: { error: string }) => void) => () => void
-  onVolumeMounted: (callback: (data: { mountPath: string; savesDir: string }) => void) => () => void
-  onVolumeUnmounted: (callback: (data: { mountPath: string }) => void) => () => void
-  onSdTransferDone: (callback: (data: { destPath: string; localPath: string }) => void) => () => void
-  onSdTransferError: (callback: (data: { error: string; localPath: string }) => void) => () => void
   getWiiSyncStatus: () => Promise<WiiSyncStatus>
   onWiiSyncStatus: (callback: (data: WiiSyncStatus) => void) => () => void
   onWiiSyncDelivered: (callback: (data: WiiSyncDelivery) => void) => () => void
@@ -341,7 +333,6 @@ export type ClipsApi = {
   list: () => Promise<CardRecording[]>
   rename: (path: string, name: string) => Promise<void>
   remove: (paths: string[]) => Promise<void>
-  restore: (paths: string[]) => Promise<void>
   /** Keeps only that part, counted in the whole clip. Null puts back all of it. */
   trim: (path: string, trim: { from: number; to: number } | null) => Promise<void>
   /** Makes scenarios of missed punishes. Resolves to how many it made, and why not the others. */
@@ -353,12 +344,34 @@ export type ClipsApi = {
   onChanged: (callback: () => void) => () => void
 }
 
+/** What you deleted in the last 30 days (main process: electron/main/trash). A scenario has `trash:` and a key where it had its file. */
+export type TrashApi = {
+  list: () => Promise<CardRecording[]>
+  /** Resolves to where they are now. */
+  putBack: (paths: string[]) => Promise<{ done: { path: string; to: 'clips' | 'scenarios' }[]; error?: string }>
+  /** For good. */
+  remove: (paths: string[]) => Promise<void>
+  onChanged: (callback: () => void) => () => void
+}
+
+/** What the app has to say (main process: electron/main/messages.ts). */
+export type MessagesApi = {
+  /** False when there can't be a notification. Clicking it comes back through onClicked. */
+  notify: (id: number, title: string, body?: string) => Promise<boolean>
+  onSay: (callback: (news: import('./components/messages/words').News) => void) => void
+  /** Its notification was clicked. */
+  onShow: (callback: (news: import('./components/messages/words').News) => void) => void
+  onClicked: (callback: (id: number) => void) => void
+}
+
 declare global {
   /** From package.json, filled in by vite.config.ts. */
   const __APP_VERSION__: string
   interface Window {
     savestates: SavestatesApi
     clips: ClipsApi
+    trash: TrashApi
+    messages: MessagesApi
     preview: PreviewApi
     chat: ChatApi
     updates: UpdatesApi

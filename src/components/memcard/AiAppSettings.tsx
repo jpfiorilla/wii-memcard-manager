@@ -4,7 +4,7 @@ import CheckIcon from "@mui/icons-material/CheckRounded";
 import CopyIcon from "@mui/icons-material/ContentCopyRounded";
 import MoreIcon from "@mui/icons-material/MoreHorizRounded";
 import ReconnectIcon from "@mui/icons-material/SyncRounded";
-import { useSnackbar } from "notistack";
+import { say, sayProblem } from "@/components/messages/messages";
 import { SettingRow } from "@/components/controls/SettingRow";
 import { CONTROL, PINK_TEXT } from "@/theme/tokens";
 import type { ChatSettings } from "@/vite-env";
@@ -52,8 +52,6 @@ function Connected({ onReconnect, onOtherApp }: { onReconnect: () => void; onOth
 
 /** Connects Claude, or another app that supports MCP, so you can sort scenarios by talking to it. */
 export function AiAppSettings() {
-  const { enqueueSnackbar } = useSnackbar();
-
   const [settings, setSettings] = useState<ChatSettings | null>(null);
   useEffect(() => {
     const refresh = () => void window.chat.settings().then(setSettings);
@@ -64,12 +62,12 @@ export function AiAppSettings() {
 
   const connectClaude = async () => {
     const isOpen = await window.assistant.connectClaude();
-    if (isOpen) enqueueSnackbar("Finish connecting in Claude", { variant: "info" });
-    else enqueueSnackbar("Couldn't open Claude. Install its desktop app, then try again.", { variant: "error" });
+    if (isOpen) say({ title: "Finish connecting in Claude" });
+    else sayProblem("Couldn't open Claude", "Install its desktop app, then try again");
   };
   const copyConfig = async () => {
     await window.assistant.copyConfig();
-    enqueueSnackbar("Copied. Paste it into the MCP settings of the app.", { variant: "success" });
+    say({ title: "Copied", body: "Paste it into the MCP settings of the app" });
   };
 
   const connect = (

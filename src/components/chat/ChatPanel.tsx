@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, ButtonBase, CircularProgress, Tooltip, Typography } from "@mui/material";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import CloseIcon from "@mui/icons-material/CloseRounded";
 import StopIcon from "@mui/icons-material/StopRounded";
 import { useScene } from "@/components/preview/useScene";
 import type { CardRecording } from "@/vite-env";
@@ -49,7 +50,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const result = useScene(recording);
   const scene = result && "scene" in result ? result.scene : null;
-  const { chat, pending, error } = c;
+  const { chat, pending, waiting, error } = c;
   const isPendingHere = pending?.recordingId === recording.id;
   const turnCount = chat?.turns.length ?? 0;
   const isApp = chat?.settings.answers === "app";
@@ -61,7 +62,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [turnCount, isPendingHere, error, c.isOpenInApp, recording.id]);
+  }, [turnCount, isPendingHere, waiting.length, error, c.isOpenInApp, recording.id]);
   useEffect(() => {
     if (canAsk) boxRef.current?.focus();
   }, [canAsk]);
@@ -83,9 +84,11 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
     );
   }
 
+  /** Stop is there while the box is empty. With something in it, it sends. */
+  const isStop = isPendingHere && !draft.trim();
   const ask = (question: string) => {
     const q = question.trim();
-    if (!q || pending) return;
+    if (!q) return;
     setDraft("");
     void c.ask(q, (pointer.frameRef.current ?? 0) + 1);
   };
@@ -105,6 +108,18 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
             </Box>
           </>
         )}
+        {waiting.map((w) => (
+          <Box key={w.key} data-testid="waiting-question" sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "4px" }}>
+            <Tooltip describeChild title="Take it back">
+              <ButtonBase aria-label="Take it back" data-track="Chat: take back a waiting question" onClick={() => c.takeBack(w.key)} sx={{ flex: "none", width: 28, height: 28, borderRadius: "50%", color: QUIET, "&:hover": { bgcolor: HOVER, color: TEXT }, ...FOCUS }}>
+                <CloseIcon sx={{ fontSize: 18 }} />
+              </ButtonBase>
+            </Tooltip>
+            <Box sx={{ opacity: 0.6, minWidth: 0, display: "flex", flexDirection: "column", "& > *": { maxWidth: "100%" } }}>
+              <QuestionBubble>{w.question}</QuestionBubble>
+            </Box>
+          </Box>
+        ))}
         {isApp && c.isOpenInApp && !error && (
           <Typography role="status" sx={{ mt: turnCount ? 0 : "auto", fontSize: SIZE.reading, lineHeight: "29px", color: QUIET, textWrap: "pretty" }}>
             Your question is in the Claude app. Press send there.
@@ -123,7 +138,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
         )}
       </Box>
 
-      {!turnCount && !pending && !error && chat.starters.length > 0 && (
+      {!turnCount && !pending && !waiting.length && !error && chat.starters.length > 0 && (
         <Box sx={{ flex: "none", display: "flex", flexDirection: "column", gap: "6px" }}>
           {chat.starters.map((q) => (
             <ButtonBase
@@ -164,17 +179,17 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
             }}
             sx={{ flex: 1, minWidth: 0, boxSizing: "border-box", minHeight: CONTROL - 2, maxHeight: 155, pl: "12px", pr: 0, py: "4px", resize: "none", fieldSizing: "content", border: 0, outline: 0, bgcolor: "transparent", color: TEXT, font: "inherit", fontSize: SIZE.reading, lineHeight: "29px", "&::placeholder": { color: QUIET, opacity: 1 } }}
           />
-          <Tooltip describeChild placement="top" title={isPendingHere ? "Stop" : pending ? "Still answering about another scenario" : isApp ? "Open it in the Claude app" : "Ask"}>
+          <Tooltip describeChild placement="top" title={isStop ? "Stop" : pending ? "Send it after this answer" : isApp ? "Open it in the Claude app" : "Ask"}>
             <span>
               <ButtonBase
-                type={isPendingHere ? "button" : "submit"}
-                aria-label={isPendingHere ? "Stop" : "Ask"}
-                data-track={isPendingHere ? "Chat: stop" : "Chat: ask"}
-                disabled={!isPendingHere && (!draft.trim() || pending !== null)}
-                onClick={isPendingHere ? c.stop : undefined}
-                sx={{ width: 32, height: 32, m: "3px", borderRadius: "7px", bgcolor: draft.trim() && !pending ? PINK : RAISED, color: draft.trim() && !pending ? VOID : TEXT, "&.Mui-disabled": { opacity: 0.6 }, ...FOCUS }}
+                type={isStop ? "button" : "submit"}
+                aria-label={isStop ? "Stop" : "Ask"}
+                data-track={isStop ? "Chat: stop" : "Chat: ask"}
+                disabled={!isStop && !draft.trim()}
+                onClick={isStop ? c.stop : undefined}
+                sx={{ width: 32, height: 32, m: "3px", borderRadius: "7px", bgcolor: draft.trim() ? PINK : RAISED, color: draft.trim() ? VOID : TEXT, "&.Mui-disabled": { opacity: 0.6 }, ...FOCUS }}
               >
-                {isPendingHere ? <StopIcon sx={{ fontSize: 20 }} /> : <ArrowUpwardIcon sx={{ fontSize: 20 }} />}
+                {isStop ? <StopIcon sx={{ fontSize: 20 }} /> : <ArrowUpwardIcon sx={{ fontSize: 20 }} />}
               </ButtonBase>
             </span>
           </Tooltip>

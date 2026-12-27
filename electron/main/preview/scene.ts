@@ -6,6 +6,7 @@ import type { ControllerInput, Inputs } from './inputs'
 import { withLMisses } from './lCancels'
 import type { Motion, MotionFrame } from './motion'
 import type { FighterPose } from './readSavestate'
+import { platformsOf, type Standing } from '../../../src/components/preview/stadium'
 import { STAGES, type Platform } from '../../../src/components/preview/stages'
 import { punishesOf } from './outOfShield'
 import type { Punish } from '../../../src/components/preview/punishes'
@@ -30,7 +31,7 @@ export type SceneSprite = {
 }
 /** The ring a double jump leaves where it started. `age` is 0 on its first frame. */
 export type JumpRing = { x: number; y: number; age: number }
-export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; rings?: JumpRing[]; platforms?: Platform[]; randall?: Platform; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; rings?: JumpRing[]; platforms?: Platform[]; randall?: Platform; stadium?: Standing[]; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
 export type Scene = {
   stage: number
   hmn: number
@@ -159,6 +160,10 @@ export async function buildScene(
     if (f.moved?.fountain) {
       const [left, right] = f.moved.fountain
       frame.platforms = STAGES[base.stage].platforms.map(([l, r, y]): Platform => [l, r, l > 0 ? right : r < 0 ? left : y])
+    }
+    if (f.moved?.stadium) {
+      frame.stadium = f.moved.stadium
+      frame.platforms = platformsOf(f.moved.stadium)
     }
     if (f.moved?.randall) {
       const [left, height] = f.moved.randall

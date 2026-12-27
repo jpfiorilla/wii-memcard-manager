@@ -14,7 +14,7 @@ const AMBER = "#ffc145";
 
 export function QuestionBubble({ children }: { children: string }) {
   return (
-    <Box sx={{ alignSelf: "flex-end", maxWidth: "88%", px: "12px", py: "8px", borderRadius: "12px 12px 4px 12px", bgcolor: RAISED, fontSize: SIZE.reading, lineHeight: "29px", overflowWrap: "anywhere" }}>{children}</Box>
+    <Box sx={{ alignSelf: "flex-end", maxWidth: "88%", px: "12px", py: "8px", borderRadius: "12px 12px 4px 12px", bgcolor: RAISED, fontSize: SIZE.reading, lineHeight: "29px", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{children}</Box>
   );
 }
 

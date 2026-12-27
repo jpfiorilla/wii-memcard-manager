@@ -38,6 +38,7 @@ export const HOTKEYS = {
   skipBack: { keys: ["ArrowLeft"], cap: "←" },
   skipForward: { keys: ["ArrowRight"], cap: "→" },
   hitboxes: { keys: ["h"], cap: "H" },
+  di: { keys: ["d"], cap: "D" },
   inputs: { keys: ["i"], cap: "I" },
   wholeClip: { keys: ["Escape"], cap: "Esc" },
   plusMinus: { keys: ["p"], cap: "P" },

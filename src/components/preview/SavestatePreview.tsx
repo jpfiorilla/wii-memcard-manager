@@ -10,9 +10,9 @@ import { PINK, PINK_TEXT, SIZE } from "@/theme/tokens";
 import { Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
-import { HITBOX, THEM } from "./colors";
+import { HITBOX, HITSTUN, THEM } from "./colors";
 import { ScenePicture } from "./ScenePicture";
-import { cameraFor, coveredBy } from "./camera";
+import { cameraFor, camerasWithRoom, coveredBy } from "./camera";
 import { Marks, USUAL_WIDTH } from "./StageMarks";
 import { cameraWith, roomyCamera, drawingsFor, drawingsForGhost, type Mark } from "./marks";
 import type { Ghost } from "./tries";
@@ -21,7 +21,7 @@ import { FrameLanes, FrameStrip } from "./FrameDataView";
 import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
-import { aheadAt, roomFor } from "./hitstun";
+import { aheadAt, roomFor, roomWhilePlaying, sentAt } from "./hitstun";
 import { WhereTo, WhereToLabels } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
@@ -36,7 +36,7 @@ import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
 import { useScrub, type ScrubProps } from "./useScrub";
-import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
+import { SHOWS_DI, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -149,6 +149,15 @@ function HitboxIcon() {
   );
 }
 
+/** Everywhere from one end of DI to the other. */
+const DiIcon = () => (
+  <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke={HITSTUN} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 19 5.5 3.5A15 15 0 0 1 19.5 17.5Z" fill={HITSTUN} fillOpacity={0.35} stroke="none" />
+    <path d="M5.5 3.5A15 15 0 0 1 19.5 17.5" strokeWidth={2} />
+    <path d="M4 19 13 9.5" strokeWidth={2.2} strokeDasharray="0 3.9" />
+  </svg>
+);
+
 /** A plus over a minus, corner to corner. */
 const PlusMinusIcon = () => (
   <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
@@ -223,6 +232,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
+  const [showsDi, toggleDi] = useSavedToggle(SHOWS_DI);
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
   const [showsPlus, togglePlus] = useSavedToggle(SHOWS_PLUS);
   const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
@@ -283,10 +293,13 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const drawings = useMemo(() => (ghost ? drawingsForGhost(scene, ghost, at) : mark ? drawingsFor(scene, mark, at) : []), [scene, mark, ghost, at]);
   /** Makes room for all of it from the start, so the camera doesn't chase it. */
   const whole = useMemo(() => (ghost ? drawingsForGhost(scene, ghost) : mark ? drawingsFor(scene, mark) : []), [scene, mark, ghost]);
-  /** Only stopped on a frame. While it plays it would give away what's next, and there's no time to read it. */
-  const ahead = useMemo(() => (!isStill && isHeld && !isScrubbing && !mark ? aheadAt(scene, at) : []), [scene, at, isStill, isHeld, isScrubbing, mark]);
-  const wide = ahead.length ? roomyCamera(camera[at], roomFor(ahead)) : null;
-  const view = useEasedCamera(cameraWith(camera[at], [...whole, ...drawings]), wide);
+  const isStopped = isHeld && !isScrubbing;
+  /** Stopped on a frame it's always there. While it plays it gives away what's next, so that's up to them. */
+  const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
+  const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene), aspect) : null), [camera, scene, aspect, isStill, showsDi]);
+  const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
+  const wide = ahead.length && isStopped ? roomyCamera(playing, roomFor(ahead)) : null;
+  const view = useEasedCamera(cameraWith(playing, [...whole, ...drawings]), wide);
   const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
   const plus = isStill || mark || !showsPlus ? null : plusTag(scene, at, view, scale, isHeld && !isScrubbing);
   const lCancels = isStill || mark || !showsPlus ? [] : lCancelTags(scene, at, view, scale, clear, plus);
@@ -347,6 +360,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(part && !trimming && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
+    ...(!isStill && states && { di: { down: toggleDi } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
     ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
@@ -386,6 +400,18 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
               <HitboxIcon />
             </StageButton>
             <StageButton
+              label="Show DI while it plays"
+              does={!states ? "No DI without its replay" : showsDi ? "Only show DI when paused" : "Show DI while it plays"}
+              hotkey="di"
+              note={states ? "Where a hit sends them, and could have" : undefined}
+              track="Toggle DI"
+              isOn={showsDi && Boolean(states)}
+              isUnavailable={!states}
+              onClick={toggleDi}
+            >
+              <DiIcon />
+            </StageButton>
+            <StageButton
               label="Show controller inputs"
               does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
               hotkey="inputs"
@@ -422,7 +448,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
                 <Box component="span" sx={{ minWidth: `${String(scene.frames.length).length}ch`, textAlign: "right" }}>
                   {at + 1}
                 </Box>
-                <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary" }}>/ {scene.frames.length}</Box>
+                <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary", "@container (max-width: 520px)": { display: "none" } }}>/ {scene.frames.length}</Box>
               </Box>
             </>
           )}

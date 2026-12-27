@@ -5,9 +5,11 @@ import { BufferTarget, CanvasSource, Mp4OutputFormat, Output } from "mediabunny"
 import { characterIconUrl } from "@/components/memcard/CharacterIcon";
 import { ON_STAGE_BACKGROUND, PINK, PINK_TEXT } from "@/theme/tokens";
 import type { Scene } from "@/vite-env";
-import { cameraFor, coveredBy } from "./camera";
+import { cameraFor, camerasWithRoom, coveredBy } from "./camera";
 import { Controller } from "./Controller";
-import { THEM } from "./colors";
+import { HITSTUN, THEM } from "./colors";
+import { roomWhilePlaying, sentAt } from "./hitstun";
+import { DI_SIZE, WhereTo, labelSpots } from "./HitstunMarks";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
 import { LCANCEL_SIZE, lCancelTags } from "./lCancel";
@@ -77,22 +79,20 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
 /** In the canvas's own font, which a picture made of SVG doesn't have. */
 const plusFont = (size: number) => `700 ${size}px "DM Sans", system-ui, sans-serif`;
 
-/** Plus/minus and missed L-cancels. */
-function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camera: string, covered: number) {
+type Tag = { text: string; color: string; x: number; y: number; size: number; opacity: number };
+
+/** Words on the stage, where StageText puts them in the player. */
+function drawTags(ctx: CanvasRenderingContext2D, camera: string, scale: number, tags: Tag[]) {
   const [left, top, width] = camera.split(" ").map(Number);
   const zoom = WIDTH / width;
-  const scale = Math.max(1, width / USUAL_WIDTH);
-  const plus = plusTag(scene, at, camera, scale);
-  const tags = lCancelTags(scene, at, camera, scale, covered, plus).map((tag) => ({ ...tag, size: LCANCEL_SIZE, opacity: 1 }));
-  if (plus) tags.push({ ...plus, off: undefined, size: PLUS_SIZE, opacity: plus.isTooLate ? TOO_LATE_OPACITY : 1 });
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.lineJoin = "round";
   ctx.lineWidth = 1.8 * scale * zoom;
   ctx.strokeStyle = "#0b0716";
-  for (const { text, who, x, y, size, opacity } of tags) {
+  for (const { text, color, x, y, size, opacity } of tags) {
     ctx.font = plusFont(size * scale * zoom);
-    ctx.fillStyle = who === "you" ? PINK_TEXT : THEM;
+    ctx.fillStyle = color;
     const spot = [(x - left) * zoom, (-y - top) * zoom] as const;
     ctx.globalAlpha = opacity;
     ctx.strokeText(text, ...spot);
@@ -101,10 +101,19 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   ctx.globalAlpha = 1;
 }
 
-type Extras = { hitboxes: boolean; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
+/** Plus/minus and missed L-cancels. */
+function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camera: string, scale: number, covered: number) {
+  const colorOf = (who: "you" | "them") => (who === "you" ? PINK_TEXT : THEM);
+  const plus = plusTag(scene, at, camera, scale);
+  const tags = lCancelTags(scene, at, camera, scale, covered, plus).map(({ text, x, y, who }): Tag => ({ text, x, y, color: colorOf(who), size: LCANCEL_SIZE, opacity: 1 }));
+  if (plus) tags.push({ text: plus.text, x: plus.x, y: plus.y, color: colorOf(plus.who), size: PLUS_SIZE, opacity: plus.isTooLate ? TOO_LATE_OPACITY : 1 });
+  drawTags(ctx, camera, scale, tags);
+}
+
+type Extras = { hitboxes: boolean; di?: boolean; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, di = false, inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -116,7 +125,9 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
   const frameDataHeight = shown === "clip" ? LANES_HEIGHT : shown ? STRIP.height : 0;
   // Framed like the player, which goes by the whole clip either way.
   const covered = coveredBy(inputs && Boolean(scene.frames[0].inputs), shown);
-  const cameras = cameraFor(scene.frames, WIDTH / HEIGHT, covered);
+  const usual = cameraFor(scene.frames, WIDTH / HEIGHT, covered);
+  const showsDi = di && Boolean(states);
+  const cameras = showsDi ? camerasWithRoom(usual, roomWhilePlaying(scene), WIDTH / HEIGHT) : usual;
 
   const { from, to } = part ?? { from: 0, to: scene.frames.length };
 
@@ -133,12 +144,14 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
     for (let at = from; at < to; at++) {
       const frame = scene.frames[at];
       const held = (inputs && frame.inputs) || [];
+      const ahead = showsDi ? sentAt(scene, at) : [];
+      const scale = Math.max(1, Number(cameras[at].split(" ")[2]) / USUAL_WIDTH);
       flushSync(() =>
         root.render(
           createElement(
             Fragment,
             null,
-            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT }),
+            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT, behind: ahead.length > 0 && createElement(WhereTo, { scene, ahead, scale }) }),
             ...held.map((input, i) => input && createElement(Controller, { key: i, input, label: i ? "them" : "you" })),
           ),
         ),
@@ -147,7 +160,8 @@ export async function exportVideo(scene: Scene, { hitboxes, inputs, frameData, p
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
-      if (plus) drawPlus(ctx, scene, at, cameras[at], covered);
+      drawTags(ctx, cameras[at], scale, labelSpots(ahead, scale).map(([x, y]) => ({ text: "DI", color: HITSTUN, x, y, size: DI_SIZE, opacity: 1 })));
+      if (plus) drawPlus(ctx, scene, at, cameras[at], scale, covered);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {
         const y = HEIGHT - ABOVE_PERCENTS - (frameDataHeight && frameDataHeight + GAP) - CONTROLLER.height;

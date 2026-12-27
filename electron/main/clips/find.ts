@@ -53,20 +53,67 @@ export function pressesIn(slp: Buffer): Presses {
   return found
 }
 
-/** What a press at that frame keeps. */
-export const spanAt = (press: number, last: number): Span => ({ from: Math.max(FIRST, press - BEFORE), to: Math.min(last, press + AFTER), press })
+/** One stock, from when they were off the respawn platform to when they died. */
+export type Stock = { who: 'you' | 'them'; from: number; to: number }
 
-/** What each of your presses keeps. Ones that would overlap are one longer clip. */
-export function spansOf({ right, down, last }: Presses, you: number): Span[] {
+/** What someone was doing on a frame, as the game numbers it. */
+type Doing = { frame: number; action: number }
+/** Every way to die comes first, and the platform after that. */
+const LAST_DEAD = 0x0a
+const ON_PLATFORM = [0x0b, 0x0c, 0x0d]
+
+/** Every stock they had. A game is over on the frame someone dies, so the last one goes up to there. */
+export function stocksOf(who: Stock['who'], doing: Doing[]): Stock[] {
+  const stocks: Stock[] = []
+  let from: number | null = FIRST
+  for (const { frame, action } of doing) {
+    if (frame < FIRST) continue
+    if (action <= LAST_DEAD) {
+      if (from !== null) stocks.push({ who, from, to: frame })
+      from = null
+    } else if (from === null && !ON_PLATFORM.includes(action)) from = frame
+  }
+  const last = doing.at(-1)
+  if (from !== null && last && last.frame > from) stocks.push({ who, from, to: last.frame })
+  return stocks
+}
+
+/** You take a stock, and press once you can. */
+const LATE = 8 * 60
+/** Or you see it coming. */
+const SOON = 10 * 60
+const AFTER_STOCK = 150
+
+/** The stock a press is about: the one you just took, then the one you're about to, then the one you just lost. */
+function stockAt(press: number, stocks: Stock[]): Stock | undefined {
+  const just = (who: Stock['who']) => stocks.filter((s) => s.who === who && s.to <= press && press - s.to <= LATE).at(-1)
+  return just('them') ?? stocks.find((s) => s.who === 'them' && s.from <= press && s.to > press && s.to - press <= SOON) ?? just('you')
+}
+
+/** What a press at that frame keeps: the whole stock it's about, or the last 20 seconds when nobody died around then. */
+export function spanAt(press: number, last: number, stocks: Stock[] = []): Span {
+  const stock = stockAt(press, stocks)
+  if (stock) return { from: stock.from, to: Math.min(last, stock.to + AFTER_STOCK), press }
+  return { from: Math.max(FIRST, press - BEFORE), to: Math.min(last, press + AFTER), press }
+}
+
+/** What each of your presses keeps. Two in the same stock are one clip, and so are ones without a stock that would overlap. */
+export function spansOf({ right, down, last }: Presses, you: number, stocks: Stock[] = []): Span[] {
   const yours = (list: Press[]) => list.filter((p) => p.player === you).map((p) => p.frame)
   const downs = yours(down)
-  const spans: Span[] = []
+  const spans: (Span & { isStock: boolean })[] = []
   for (const press of yours(right)) {
     if (downs.some((d) => Math.abs(d - press) <= ROLL)) continue
-    const { from, to } = spanAt(press, last)
+    const span = { ...spanAt(press, last, stocks), isStock: stockAt(press, stocks) !== undefined }
     const before = spans.at(-1)
-    if (before && from <= before.to) before.to = to
-    else if (to > from) spans.push({ from, to, press })
+    if (before && before.isStock && span.isStock) {
+      // The end of one stock and the start of the next can overlap. They're still two.
+      if (span.from !== before.from) spans.push(span)
+    } else if (before && span.from <= before.to) {
+      before.from = Math.min(before.from, span.from)
+      before.to = Math.max(before.to, span.to)
+      before.isStock ||= span.isStock
+    } else if (span.to > span.from) spans.push(span)
   }
-  return spans
+  return spans.map(({ from, to, press }) => ({ from, to, press }))
 }

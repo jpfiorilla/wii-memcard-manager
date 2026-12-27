@@ -52,8 +52,23 @@ const Count = ({ of }: { of: number }) => (
   </Box>
 );
 
+/** A page of a calendar with the day on it, or a whole month of them. */
+const CalendarPage = ({ day }: { day?: number }) => (
+  <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke={QUIET} strokeWidth={1.4} strokeLinecap="round" aria-hidden style={{ flex: "none" }}>
+    <rect x={2} y={3.2} width={16} height={15} rx={3} />
+    <path d="M6.5 1.5v3M13.5 1.5v3" />
+    {day ? (
+      <text x={10} y={15} textAnchor="middle" fill={TEXT} stroke="none" fontSize={10} fontWeight={700} style={{ fontVariantNumeric: "tabular-nums" }}>
+        {day}
+      </text>
+    ) : (
+      <path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M6 13.5h.01M10 13.5h.01M14 13.5h.01" strokeWidth={2} />
+    )}
+  </svg>
+);
+
 /** Clicking it selects everything under it. */
-const DateHeading = ({ title, items, onSelectAll }: { title: string; items: CardRecording[]; onSelectAll: (paths: string[]) => void }) => (
+const DateHeading = ({ title, day, items, onSelectAll }: { title: string; day?: number; items: CardRecording[]; onSelectAll: (paths: string[]) => void }) => (
   <Box component="h2" sx={headingSx}>
     <ButtonBase
       data-track="Select everything under a date"
@@ -61,6 +76,7 @@ const DateHeading = ({ title, items, onSelectAll }: { title: string; items: Card
       onClick={() => onSelectAll(items.map((r) => r.path))}
       sx={{ font: "inherit", color: "inherit", px: "5px", py: "2px", gap: "6px", borderRadius: RADIUS.small, "&:hover": { bgcolor: HOVER }, "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" } }}
     >
+      <CalendarPage day={day} />
       {title} <Count of={items.length} />
     </ButtonBase>
   </Box>
@@ -227,10 +243,10 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
         gap: isGrid ? "4px" : 0,
       }}
     >
-      {groups.map(({ title, isOneDay, items }) => (
+      {groups.map(({ title, day, items }) => (
         <Fragment key={title}>
-          <DateHeading title={title} items={items} onSelectAll={onSelectAll} />
-          {items.map((r) => itemFor(r, isOneDay))}
+          <DateHeading title={title} day={day} items={items} onSelectAll={onSelectAll} />
+          {items.map((r) => itemFor(r, day !== undefined))}
         </Fragment>
       ))}
       {!isByDate && card.filter((r) => !r.punish).map((r) => itemFor(r, null))}

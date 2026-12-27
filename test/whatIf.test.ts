@@ -41,6 +41,54 @@ describe('trying moves', () => {
     expect(canDraw(scene, { does: 'try', who: 'you', move, at: from + 3 })).toBe(false)
   })
 
+  describe('from a walk', () => {
+    /** You walk right at 1.5 a frame until frame 10, with them behind you. */
+    const walking = (name: string, faces: 1 | -1 = 1) => {
+      const s = structuredClone(scene)
+      const long = s.frames.length
+      const open = (n: string, from: number, to: number) => ({ name: n, kind: 'open' as const, from, to, counts: Array.from({ length: to - from }, (_, i) => i + 1) })
+      s.states = [[open('Stand', 0, 5), open(name, 5, long)], [open('Stand', 0, long)]] as typeof s.states
+      s.frames.forEach((f, i) => {
+        for (const p of f.sprites) {
+          const x = p.you ? -20 + 1.5 * Math.min(i, 10) : -20
+          Object.assign(p, { x, y: 0, invul: undefined, shield: undefined, t: `translate(${x} 0) scale(${p.you ? faces : 1} 1) scale(.1 -.1) translate(-500 -500)` })
+        }
+      })
+      return s
+    }
+
+    it('can start any grounded move', () => {
+      const { rows } = tryMoves(walking('Walk'), 'you', 10, 10)
+      expect(rows.map((r) => r.move)).toEqual(expect.arrayContaining(['jab', 'fTilt', 'upTilt', 'dTilt', 'fSmash', 'upSmash', 'dSmash', 'neutralB', 'sideB', 'upB']))
+      expect(rows.map((r) => r.move)).not.toContain('fAir')
+      expect(tryMoves(walking('Run'), 'you', 10, 10).rows).toEqual([])
+    })
+
+    it('slides to a stop', async () => {
+      const s = walking('Walk')
+      const ghost = await ghostOf(s, { load: async () => new Map() }, 'you', 'fTilt', 10)
+      const at = ghost.frames.map((f) => Number(/translate\((\S+)/.exec(f.t)![1]))
+      // 1.5 a frame, less 0.06 every frame, from where he was the frame before.
+      expect(at[0]).toBeCloseTo(-20 + 1.5 * 9 + 1.44, 5)
+      expect(at[3] - at[2]).toBeCloseTo(1.26, 5)
+    })
+
+    it('turns around for an fSmash, and for nothing else', () => {
+      const tries = tryMoves(walking('Walk'), 'you', 10, 10, ['fSmash', 'fTilt'])
+      expect(tries.rows[0].cells[0]).toMatchObject({ verdict: 'hits', isTurned: true })
+      expect(tries.rows[1].cells[0]).toMatchObject({ verdict: 'misses' })
+      expect(tries.rows[1].cells[0]).not.toHaveProperty('isTurned')
+      expect(describeTries(tries)).toContain('turned around with the C-stick')
+    })
+
+    it('goes the new way out of a turn', async () => {
+      // Still drawn facing right on the first frames of it.
+      const s = walking('Turn')
+      const ghost = await ghostOf(s, { load: async () => new Map() }, 'you', 'fTilt', 10)
+      expect(ghost.frames[0].t).toMatch(/scale\(-/)
+    })
+  })
+
   it('knows how a shieldbreaker moves Marth in the air', () => {
     // From a replay: falling stops dead, and he keeps 80% of his speed.
     const falling = { inAir: true, vx: -0.8, vy: -0.18, isAgain: false }

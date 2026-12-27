@@ -12,7 +12,8 @@ import { app } from 'electron'
 import { findDeletedOnWii, savesInCardDirectory, type CardSave } from './cardDirectory'
 import { DELETED_ON_WII_DIR, indexedSaves, scanLibrary } from './recordingLibrary'
 import { readUserSettings } from './userSettings'
-import { showMemcardNotification } from './notifications'
+import { say } from './messages'
+import { trashChanged } from './trash/changed'
 import { track } from './usage'
 import { writeWhole } from './wholeFile'
 
@@ -33,6 +34,10 @@ async function readSnapshots(): Promise<Record<string, Snapshot>> {
 export async function rememberDeliveredCard(etag: string, card: Buffer) {
   const saves = savesInCardDirectory(card)
   if (!saves) return
+  await rememberSaves(etag, saves)
+}
+
+async function rememberSaves(etag: string, saves: CardSave[]) {
   const all = await readSnapshots()
   all[cleanTag(etag)] = { at: new Date().toISOString(), saves }
   const newest = Object.entries(all)
@@ -85,6 +90,7 @@ export async function applyWiiCardDirectory(dir: Buffer, etag: string): Promise<
   const moved: string[] = []
   const at = new Date().toISOString()
   const logLines: string[] = []
+  const done = new Set<string>()
   for (const save of found.deleted) {
     const matches = files.filter((f) => f.gameCode === save.gameCode && f.saveName === save.saveName)
     if (matches.length !== 1) {
@@ -96,6 +102,7 @@ export async function applyWiiCardDirectory(dir: Buffer, etag: string): Promise<
       const dest = await uniqueDest(target, path.basename(matches[0].path))
       await fs.rename(matches[0].path, dest)
       moved.push(path.basename(matches[0].path, '.gci'))
+      done.add(save.saveName)
       logLines.push(JSON.stringify({ at, from: matches[0].path, to: dest, saveName: save.saveName }))
       console.log(`[wii-deletions] deleted on the Wii: ${matches[0].path} -> ${dest}`)
     } catch (e) {
@@ -103,12 +110,12 @@ export async function applyWiiCardDirectory(dir: Buffer, etag: string): Promise<
     }
   }
   if (logLines.length) {
+    // The Wii can say so again before it has the next card, and by then you could've put one back.
+    await rememberSaves(etag, sent.saves.filter((s) => !done.has(s.saveName)))
     await fs.appendFile(path.join(target, '.deleted-on-wii-log.jsonl'), logLines.join('\n') + '\n').catch(() => null)
     track('flow', 'Deleted on Wii: moved', String(moved.length))
-    await showMemcardNotification(
-      `${moved.length} scenario${moved.length === 1 ? '' : 's'} deleted on the Wii`,
-      `Moved to ${DELETED_ON_WII_DIR}: ${moved.join(', ')}`,
-    )
+    trashChanged()
+    await say({ about: 'deletedOnWii', names: moved })
   }
   return { moved }
 }

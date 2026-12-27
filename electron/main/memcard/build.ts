@@ -5,8 +5,7 @@ import { beginActivity } from '../activity'
 import { batchStep, runGciBatchBuild } from '../gciBatchPipeline'
 import { readUserSettings } from '../userSettings'
 import { track } from '../usage'
-import { peekPendingSdAll } from '../pendingSdQueue'
-import { showMemcardNotification } from '../notifications'
+import { sayProblem } from '../messages'
 import { broadcast, playlistsChanged } from './broadcast'
 import { copyToSdCards } from './sdCard'
 
@@ -75,13 +74,14 @@ async function runBatchAndNotify(rootDir: string) {
     }
     if (!r.ok) {
       broadcast('memcard:batch-build-error', { error: r.error })
+      await sayProblem('Could not build the card', r.error)
       return
     }
     broadcast('memcard:batch-built', { outputs: r.outputs, errors: r.errors })
     if (r.outputs.length || r.organized?.length) playlistsChanged()
     // Queues another build, since this one is still running.
-    if ((await copyToSdCards({ notifyEachCopy: false })).needsRebuild) await rebuildNow()
-    await notifyAfterBatchPipelineMacos(r.outputs, r.errors)
+    if ((await copyToSdCards()).needsRebuild) await rebuildNow()
+    if (r.errors.length) await sayProblem('Problems building the card', r.errors.slice(0, 3).join(' · ') + (r.errors.length > 3 ? '…' : ''))
   } catch (e) {
     log.error('[batch] build failed', e)
   } finally {
@@ -97,40 +97,6 @@ async function runBatchAndNotify(rootDir: string) {
       }
     }
   }
-}
-
-async function notifyAfterBatchPipelineMacos(
-  outputs: { path: string; gameCode: string }[],
-  errors: string[],
-) {
-  if (process.platform !== 'darwin') return
-  if (errors.length > 0) {
-    const msg = errors.slice(0, 3).join(' · ')
-    await showMemcardNotification('Problems building the memory card', msg + (errors.length > 3 ? '…' : ''))
-  }
-  if (outputs.length === 0) return
-
-  const s = await readUserSettings()
-  const pending = await peekPendingSdAll()
-
-  if (!s.autoCopyToSd) {
-    await showMemcardNotification(
-      'Memory card ready',
-      'Waiting for the next TM Sync.',
-    )
-    return
-  }
-  if (pending.length === 0) {
-    await showMemcardNotification(
-      'Memory card ready',
-      'Copied to SD card.',
-    )
-    return
-  }
-  await showMemcardNotification(
-    'Memory card ready',
-    'Copies over when an SD card is in, or with the next TM Sync.',
-  )
 }
 
 export async function rebuildNow() {

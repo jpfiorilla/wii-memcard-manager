@@ -42,7 +42,7 @@ it('counts days when the clocks change', () => {
 
 it('groups them in order', () => {
   const clips = ['2026-12-27T09:00:00', '2026-12-26T23:00:00', '2026-12-26T20:00:00', '2026-11-03T20:00:00'].map((t) => ({ mtimeMs: at(t) }))
-  expect(byDate(clips, now()).map((g) => [g.title, g.items.length, g.isOneDay])).toEqual([['Today', 1, true], ['Yesterday', 2, true], ['Last month', 1, false]])
+  expect(byDate(clips, now(), (c) => c.mtimeMs).map((g) => [g.title, g.items.length, g.isOneDay])).toEqual([['Today', 1, true], ['Yesterday', 2, true], ['Last month', 1, false]])
 })
 
 it('takes the date off the end of a name', () => {

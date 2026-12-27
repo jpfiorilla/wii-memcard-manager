@@ -8,6 +8,7 @@ import { CONTROL, FOCUS, HOVER, LINE, PINK, QUIET, RADIUS, RAISED, SIZE, TEXT, V
 import type { Pointer } from "./AnswerText";
 import { ChatMenu } from "./ChatMenu";
 import { ConnectApp } from "./ConnectApp";
+import { CopyChat } from "./CopyChat";
 import { ChatTurnView, QuestionBubble } from "./ChatTurnView";
 import { KeySetup } from "./KeySetup";
 import { NotesDialog } from "./NotesDialog";
@@ -178,15 +179,18 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
             </span>
           </Tooltip>
         </Box>
-        <ChatMenu
-          settings={chat.settings}
-          hasKey={chat.hasKey}
-          hasTurns={turnCount > 0}
-          onChange={(next) => void c.change(next)}
-          onNotes={() => setIsNotesOpen(true)}
-          onClear={() => void c.clear()}
-          onRemoveKey={() => void window.chat.removeKey().then(c.refresh)}
-        />
+        <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+          <ChatMenu
+            settings={chat.settings}
+            hasKey={chat.hasKey}
+            hasTurns={turnCount > 0}
+            onChange={(next) => void c.change(next)}
+            onNotes={() => setIsNotesOpen(true)}
+            onClear={() => void c.clear()}
+            onRemoveKey={() => void window.chat.removeKey().then(c.refresh)}
+          />
+          {(turnCount > 0 || error) && <CopyChat onCopy={() => window.chat.copy(recording.path, error ? { question: error.question, text: error.text } : undefined)} />}
+        </Box>
       </Box>
       <NotesDialog isOpen={isNotesOpen} onClose={() => setIsNotesOpen(false)} />
     </Box>

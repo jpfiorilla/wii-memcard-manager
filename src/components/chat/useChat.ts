@@ -4,6 +4,8 @@ import type { CardRecording, ChatSettings, ChatState } from "@/vite-env";
 /** A question that hasn't been answered yet. */
 export type Pending = { recordingId: string; question: string; looked: string | null };
 
+const READ_AGAIN_MS = 500;
+
 /**
  * The chat about one scenario. Lives above the tabs, so an answer keeps coming while you're looking at
  * something else. Null until it's been read.
@@ -28,12 +30,17 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
   useEffect(() => {
     if (!isOpen || !id || !path) return;
     let isCurrent = true;
-    window.chat
-      .get(path)
-      .then((chat) => isCurrent && setState({ id, chat }))
-      .catch(() => {});
+    let again: ReturnType<typeof setTimeout>;
+    const read = () =>
+      window.chat
+        .get(path)
+        .then((chat) => isCurrent && setState({ id, chat }))
+        // Its files can be in the middle of being written. Without another go the tab would stay empty.
+        .catch(() => isCurrent && (again = setTimeout(read, READ_AGAIN_MS)));
+    void read();
     return () => {
       isCurrent = false;
+      clearTimeout(again);
     };
     // Again when an answer lands, since it may be for this one.
   }, [isOpen, id, path, isAnswering]);

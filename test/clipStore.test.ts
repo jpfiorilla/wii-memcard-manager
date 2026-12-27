@@ -22,3 +22,13 @@ it('drops missed punishes with their files, and leaves the ones you kept', async
   expect(fs.readdirSync(dir).sort()).toEqual(['clips.json', 'mine.json'])
   expect(JSON.parse(fs.readFileSync(list, 'utf8'))).toEqual({ clips: [clip('mine')], looked: { 'a.slp': 10 } })
 })
+
+it('brings a clip up to date once when the player and the still ask for it together', async () => {
+  const { addClip, readClipMotion } = await import('../electron/main/clips/store')
+  // Yoshi's Story from before the app knew where Randall was.
+  const base = { stage: 8, hmn: 9, cpu: 2, hmnCostume: 0, cpuCostume: 0 }
+  const frames = Array.from({ length: 3 }, () => ({ hmn: [], cpu: [] }))
+  await addClip({ id: 'yoshis', name: 'fox YS', replay: '', at: 1, opponent: 2, opponentCostume: 0, from: 0, to: 2, press: 1 }, { base, motion: { frames }, inputs: { hmn: [], cpu: [] } })
+  const both = await Promise.all([readClipMotion('yoshis'), readClipMotion('yoshis')])
+  expect(both.map(({ motion }) => Boolean(motion.frames[0].moved?.randall))).toEqual([true, true])
+})

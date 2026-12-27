@@ -47,6 +47,14 @@ describe('where they go from here', () => {
     expect(ahead.tens).toHaveLength(3)
     expect(aheadAt(clip(), 54)).toEqual([])
   })
+  it('is there for a hit that is too light to tumble, if it put them in the air', () => {
+    const [ahead] = aheadAt(clip({ length: 26 }), HIT + 1)
+    expect(ahead.path).toHaveLength(26)
+    expect(ahead.range).not.toBeNull()
+    const grounded = clip({ length: 26 })
+    grounded.frames.forEach((f) => Object.assign(f.sprites[0], { y: 0 }))
+    expect(aheadAt(grounded, HIT + 1)).toEqual([])
+  })
   it('stops where it really stopped', () => expect(aheadAt(clip({ counted: 25 }), START)[0].path).toHaveLength(25))
 })
 

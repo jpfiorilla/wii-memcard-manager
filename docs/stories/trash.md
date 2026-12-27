@@ -46,6 +46,15 @@ They're all called "fox BF 1.39".
 
 "Undo delete" goes away. Right after deleting, Undo is in the message that says it's in the Trash ([messages](messages.md)), and ⌘Z does the same.
 
+## Copy and look (changed December 27, 2026)
+
+"In the Trash", "Nothing in here", "Put back" and "Delete for good" read oddly, and the Scenarios tab looked open while you were in the Trash.
+
+- Trash is a place of its own: neither tab is open, it says **Trash** and how many at the top, and the row at the bottom takes you **Back to
+  Scenarios**.
+- **Restore** and **Delete forever**, like everywhere else. The messages say **Deleted fox DL 1.14** and **Restored fox DL 1.14**.
+- Empty, it says so and what goes in it.
+
 ## How it works
 
 - `electron/main/trash/` has it. Deleted scenarios are kept in `trash` in the app's data folder, and clips stay where they are, marked.

@@ -4,9 +4,15 @@ import type { FrameState } from "@/vite-env";
 export const AERIALS = ["nAir", "fAir", "bAir", "upAir", "dAir"] as const;
 /** From standing still, because sliding would put them somewhere else. */
 export const GROUNDED = ["jab", "fTilt", "upTilt", "dTilt", "fSmash", "upSmash", "dSmash"] as const;
-export type Move = (typeof AERIALS)[number] | (typeof GROUNDED)[number];
+export const SPECIALS = ["neutralB", "sideB", "upB", "downB"] as const;
+/** By character, the ones that can be tried: how far they move them has been worked out (see preview/specials.ts). */
+const TRIED: Record<number, readonly Special[]> = { 2: ["downB"], 9: ["neutralB", "sideB", "upB"], 15: ["downB"], 20: ["downB"] };
+export type Special = (typeof SPECIALS)[number];
+export type Move = (typeof AERIALS)[number] | (typeof GROUNDED)[number] | Special;
 export const isAerial = (move: string) => (AERIALS as readonly string[]).includes(move);
-export const isMove = (move: string): move is Move => isAerial(move) || (GROUNDED as readonly string[]).includes(move);
+export const isSpecial = (move: string): move is Special => (SPECIALS as readonly string[]).includes(move);
+export const isMove = (move: string): move is Move => isAerial(move) || (GROUNDED as readonly string[]).includes(move) || isSpecial(move);
+export const movesFor = (ckind: number): Move[] => [...AERIALS, ...GROUNDED, ...(TRIED[ckind] ?? [])];
 
 /** hits; close: within a unit, too close to say; shield: hits it; unknown: the clip goes another way before its hitboxes are over. */
 export type Verdict = "hits" | "close" | "misses" | "shield" | "unknown";
@@ -19,8 +25,26 @@ export type Tries = { who: "you" | "them"; from: number; rows: { move: Move; cel
 export const FREE_IN_AIR = new Set(["Fall", "Jump", "Double jump", "Tumble", "Float"]);
 const FREE_ON_GROUND = new Set(["Stand", "Crouch"]);
 
+/**
+ * Whether they're in the air. Null when what they're doing doesn't say.
+ */
+export function isInAir(states: FrameState[], at: number): boolean | null {
+  const i = states.findIndex((s) => at >= s.from && at < s.to);
+  // If they started something there, it's what they were doing before it that says.
+  for (const s of [states[i], states[i]?.from === at ? states[i - 1] : undefined]) {
+    if (!s) continue;
+    if (FREE_IN_AIR.has(s.name) || isAerial(s.name)) return true;
+    if (FREE_ON_GROUND.has(s.name) || (GROUNDED as readonly string[]).includes(s.name)) return false;
+  }
+  return null;
+}
+
 /** Whether they could have started it on that frame. If they started another one like it there, they could have. */
 export function couldStart(states: FrameState[], move: Move, at: number): boolean {
+  if (isSpecial(move)) {
+    const inAir = isInAir(states, at);
+    return inAir !== null && couldStart(states, inAir ? "nAir" : "dTilt", at);
+  }
   const i = states.findIndex((s) => at >= s.from && at < s.to);
   if (i < 0) return false;
   const free = isAerial(move) ? FREE_IN_AIR : FREE_ON_GROUND;

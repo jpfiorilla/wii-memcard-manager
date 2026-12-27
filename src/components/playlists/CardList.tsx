@@ -150,7 +150,7 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
   const itemFor = (r: CardRecording, isOneDay: boolean | null) => {
     // In the Trash the heading is about when it was deleted, so the date in the name says something else. It only fits in the list.
     const name = isOneDay === null || (r.trashed && !isGrid) ? r.name : withoutDate(r.name);
-    const note = r.trashed ? r.trashed.from !== "clips" && <Quiet>{r.trashed.from === "wii" ? "On the Wii" : "Scenario"}</Quiet> : isOneDay === false && <Quiet>{shortDate(r.mtimeMs)}</Quiet>;
+    const note = r.trashed ? r.trashed.from !== "clips" && <Quiet>{r.trashed.from === "wii" ? "Deleted on Wii" : "Scenario"}</Quiet> : isOneDay === false && <Quiet>{shortDate(r.mtimeMs)}</Quiet>;
     const isSelected = r.path === selected?.path;
     const isChosen = chosen.includes(r);
     return isGrid ? (

@@ -19,7 +19,7 @@ export function useTrash() {
   /** Resolves to where they are now. */
   const putBack = useCallback(async (paths: string[]) => {
     const { done, error } = await window.trash.putBack(paths);
-    if (error) sayProblem("Could not put it back", error);
+    if (error) sayProblem("Could not restore it", error);
     return done;
   }, []);
   const remove = useCallback(async (paths: string[]) => {

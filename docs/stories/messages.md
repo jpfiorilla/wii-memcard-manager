@@ -50,6 +50,7 @@ The app is behind everything, or I'm across the room.
 | MP4 exported | yes | yes | Show in Finder |
 | Claude answered, and you're in another tab | yes | yes | Show |
 | An update is ready | the button that's already there | | |
+| An update you asked for is downloading | a thin bar in the same spot, and then the app restarts | | |
 | Something failed | yes, until you close it | yes | |
 | Card built, copied, backed up, checked, looking for a new version | | | |
 

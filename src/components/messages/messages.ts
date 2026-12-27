@@ -41,6 +41,19 @@ export const useMessage = () => {
   return latest ?? problem;
 };
 
+/** A new version on its way that you asked for. The app restarts by itself at the end of it. */
+export type Updating = { version: string; progress: number };
+let updating: Updating | null = null;
+export const setUpdating = (next: Updating | null) => {
+  updating = next;
+  listeners.forEach((l) => l());
+};
+export const useUpdating = () =>
+  useSyncExternalStore(
+    (l) => (listeners.add(l), () => void listeners.delete(l)),
+    () => updating,
+  );
+
 const clicks = new Map<number, () => void>();
 
 /** For something that took a while: a Mac notification when you've gone to do something else, or here when you haven't. */

@@ -1,4 +1,6 @@
 /** Stage outlines from Slippi Lab (MIT, see electron/main/preview/SLIPPILAB-LICENSE), in game units. */
+import { floorsAt, type Standing } from "./stadium";
+
 /** The real stage's colors, dimmed to sit in the app, so you know the stage at a glance. */
 type StageColors = {
   sky: string;
@@ -18,7 +20,7 @@ export type StageShape = {
   moving?: boolean;
 };
 
-type Moment = { platforms?: Platform[]; randall?: Platform };
+type Moment = { platforms?: Platform[]; randall?: Platform; stadium?: Standing[] };
 
 /** What there is to stand on besides the stage itself. Platforms that move are left out when it isn't known where they were. */
 export function platformsOn(stage: number, moment: Moment = {}): Platform[] {
@@ -26,15 +28,19 @@ export function platformsOn(stage: number, moment: Moment = {}): Platform[] {
   return moment.randall ? [...platforms, moment.randall] : platforms;
 }
 
+/** The heights of the stage itself there, without its platforms. Only Pokemon Stadium has any but 0. */
+export const floorsOn = (moment: Moment = {}, x: number): number[] => (moment.stadium ? floorsAt(moment.stadium, x) : [0]);
+
 /** Where whoever stands there would run out of ground, or null when it can't be told. */
 export function groundUnder(stage: number, x: number, y: number, moment?: Moment): [left: number, right: number] | null {
   const shape = STAGES[stage];
   if (!shape) return null;
   const platform = platformsOn(stage, moment).find(([left, right, height]) => x >= left - 1 && x <= right + 1 && Math.abs(y - height) < 1);
   if (platform) return [platform[0], platform[1]];
+  const isOnFloor = y < 5 || floorsOn(moment, x).some((height) => Math.abs(y - height) < 1);
   const corners = shape.ground.split(" ").map((p) => p.split(",").map(Number));
   const across = corners.filter(([, cy]) => cy > -6).map(([cx]) => cx);
-  return y < 5 && across.length ? [Math.min(...across), Math.max(...across)] : null;
+  return isOnFloor && across.length ? [Math.min(...across), Math.max(...across)] : null;
 }
 
 /** Keyed by Melee's external stage id. */

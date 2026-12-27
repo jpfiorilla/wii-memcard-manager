@@ -6,6 +6,7 @@
 //! Usage: slp-savestates --slp <replay.slp> --out <folder> (--port <0-3> | --code <CONNECT#123>)
 //!                       [--frames 360] [--slots 2] [--button dpad-down|dpad-left|dpad-right]
 //!                       [--at <frame> [--named <frame>]] [--stamp 2026-12-18] [--time 2026-12-18T21:40:05]
+//! Presses less than half of that apart are one moment, and make one savestate that goes on to the last of them.
 //! If you die within two seconds of the start, it starts once you're off the respawn platform instead.
 //! --at makes one that ends on that frame instead, counted like Slippi (the game starts on -123),
 //! and --named is the frame its name gets the time from.
@@ -144,6 +145,20 @@ fn skip_dead_air(start: usize, press: usize, gone: impl Fn(usize) -> bool, can_s
         .unwrap_or(start)
 }
 
+/// Presses close together are about the same moment, so they make one savestate: (first press, last press).
+/// It starts where the first one would have and goes on to the last, so nothing any of them had is lost.
+/// "Close" is less than half a savestate from the first, which is when two would mostly be the same.
+fn moments(presses: &[usize], window: usize) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for &press in presses {
+        match out.last_mut() {
+            Some((first, last)) if press - *first < window / 2 => *last = press,
+            _ => out.push((press, press)),
+        }
+    }
+    out
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
@@ -213,9 +228,9 @@ fn run() -> Result<(), String> {
         t => format!(" {:04}-{:02}-{:02}", t.year, t.month, t.day),
     };
 
-    for (n, &press) in presses.iter().enumerate() {
+    for (n, &(press, last)) in moments(&presses, window).iter().enumerate() {
         let start = skip_dead_air(press.saturating_sub(window), press, |i| is_gone(&frames[i]), can_start);
-        let duration = press - start;
+        let duration = last - start;
         // Shown in TM-CE's savestate list: max 31 ASCII characters.
         let secs = named.unwrap_or(press as i64 - 123).max(0) / 60;
         // TM-CE only allows letters, digits, spaces and - , . ! % ^ ( ) in names, so no colon.
@@ -254,7 +269,21 @@ fn run() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::skip_dead_air;
+    use super::{moments, skip_dead_air};
+
+    #[test]
+    fn presses_close_together_are_one_moment() {
+        // Three presses at the end of a stock, from a real game, and one from earlier in it.
+        assert_eq!(moments(&[5545, 8237, 8253, 8374], 389), [(5545, 5545), (8237, 8374)]);
+        assert_eq!(moments(&[1000, 1193, 1194], 389), [(1000, 1193), (1194, 1194)]);
+        assert_eq!(moments(&[], 389), []);
+    }
+
+    /// Mashing doesn't make one that never ends: it's counted from the first.
+    #[test]
+    fn a_long_row_of_presses_is_more_than_one() {
+        assert_eq!(moments(&[1000, 1150, 1300, 1450], 389), [(1000, 1150), (1300, 1450)]);
+    }
 
     /// Dead or on the platform for these frames, with the press at 1000 and the start 420 before it.
     fn start_with(gone: std::ops::Range<usize>) -> usize {

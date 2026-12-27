@@ -191,19 +191,13 @@ const unfocus = (e: React.MouseEvent) => {
   (document.activeElement as HTMLElement | null)?.blur();
 };
 
-/** Too narrow for every button and a timeline worth dragging, so the two with the simplest hotkeys go. */
-const NARROW = "@container (max-width: 640px)";
-
-/** The buttons only show for the pointer, the keyboard or an open menu. Without them, the timeline runs from percent to percent. */
+/**
+ * The buttons only show for the pointer, the keyboard or an open menu. They're up top, away from the timeline, because
+ * pointing at something should never move or resize what's already there.
+ */
 const FADES = {
   "& .controls": { flex: "none", transition: "opacity 200ms" },
-  "& .timeline": { transition: "margin 200ms" },
-  "&:not(.awake):not(:has(:focus-visible, [aria-expanded=true]))": {
-    "& .controls": { opacity: 0 },
-    // As wide as the buttons on that side, and the gap beside them.
-    "& .timeline": { zIndex: 1, ml: "-96px", mr: "-192px", [NARROW]: { ml: 0 } },
-  },
-  [NARROW]: { "& .frame-buttons": { display: "none" } },
+  "&:not(.awake):not(:has(:focus-visible, [aria-expanded=true])) .controls": { opacity: 0 },
 };
 
 /**
@@ -339,19 +333,61 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
           data-track="Pause or play preview"
           onClick={playPause}
           sx={{ position: "absolute", inset: 0, borderRadius: "13px", "&.Mui-focusVisible": { outline: "2px solid #7dd3fc", outlineOffset: "-2px" } }}
+        />
+      )}
+      {!isStill && (
+        <Box
+          {...KEEPS_AWAKE}
+          onMouseDown={unfocus}
+          className={isAwake || isScrubbing ? "awake" : undefined}
+          sx={{ position: "absolute", left: 12, right: 12, top: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button": { pointerEvents: "auto" }, ...FADES }}
         >
-          <Box
-            data-testid="frame-number"
-            sx={{ ...ON_STAGE, position: "absolute", top: 12, right: 12, px: "12px", display: "flex", alignItems: "center", gap: "8px", fontSize: SIZE.title, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums", transition: "opacity 200ms", opacity: showsFrame ? 1 : 0 }}
-          >
-            {isHeld && <PauseIcon data-testid="paused" sx={{ fontSize: 24, ml: "-4px" }} />}
-            {/* As wide as the last one, so it doesn't shift while it counts. */}
-            <Box component="span" sx={{ minWidth: `${String(scene.frames.length).length}ch`, textAlign: "right" }}>
-              {at + 1}
-            </Box>
-            <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary" }}>/ {scene.frames.length}</Box>
+          <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
+            <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
+              <HitboxIcon />
+            </StageButton>
+            <StageButton
+              label="Show controller inputs"
+              does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
+              hotkey="inputs"
+              track="Toggle controller inputs"
+              isOn={showsInputs && hasInputs}
+              isUnavailable={!hasInputs}
+              onClick={toggleInputs}
+            >
+              <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
+            </StageButton>
+            <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
+              <PlusMinusIcon />
+            </StageButton>
+            <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
           </Box>
-        </ButtonBase>
+          <Box sx={{ flex: 1 }} />
+          {isLoop && (
+            <>
+              <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
+                <StageButton label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
+                  <ChevronLeftIcon />
+                </StageButton>
+                <StageButton label="Frame advance" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
+                  <ChevronRightIcon />
+                </StageButton>
+              </Box>
+              <Box
+                data-testid="frame-number"
+                sx={{ ...ON_STAGE, px: "12px", display: "flex", alignItems: "center", gap: "8px", fontSize: SIZE.title, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums", transition: "opacity 200ms", opacity: showsFrame ? 1 : 0 }}
+              >
+                {/* Keeps its room while it plays, so the buttons beside it stay put when it stops. */}
+                <PauseIcon data-testid={isHeld ? "paused" : undefined} sx={{ fontSize: 24, ml: "-4px", visibility: isHeld ? "visible" : "hidden" }} />
+                {/* As wide as the last one, so it doesn't shift while it counts. */}
+                <Box component="span" sx={{ minWidth: `${String(scene.frames.length).length}ch`, textAlign: "right" }}>
+                  {at + 1}
+                </Box>
+                <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary" }}>/ {scene.frames.length}</Box>
+              </Box>
+            </>
+          )}
+        </Box>
       )}
       {!isStill && (
         <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
@@ -381,61 +417,30 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
         <Box
           {...KEEPS_AWAKE}
           onMouseDown={unfocus}
-          className={isAwake || isScrubbing ? "awake" : undefined}
-          sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" }, ...FADES }}
+          sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}
         >
           <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)} />
           {isLoop && (
-            <>
-              <Box className="controls frame-buttons" sx={{ display: "flex", gap: "8px" }}>
-                <StageButton label="Frame back" hotkey="frameBack" note="Hold to keep going" track="Back one frame" onStep={() => step(-1)} onHold={() => startStepping(-1)}>
-                  <ChevronLeftIcon />
-                </StageButton>
-                <StageButton label="Frame advance" hotkey="frameForward" note="Hold to keep going" track="Forward one frame" onStep={() => step(1)} onHold={() => startStepping(1)}>
-                  <ChevronRightIcon />
-                </StageButton>
+            <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
+              <Box sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
+                <Tip
+                  placement="top"
+                  isHidden={isScrubbing}
+                  lines={[
+                    { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
+                    { label: `Back or forward ${SKIP_SECONDS} seconds`, hotkeys: ["skipBack", "skipForward"] },
+                    part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
+                  ]}
+                >
+                  <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
+                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
+                  </Box>
+                </Tip>
+                <PunishMarks missed={missed} count={scene.frames.length} onGoTo={goToMissed} />
               </Box>
-              <Box className="timeline" sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
-                <Box sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
-                  <Tip
-                    placement="top"
-                    isHidden={isScrubbing}
-                    lines={[
-                      { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
-                      { label: `Back or forward ${SKIP_SECONDS} seconds`, hotkeys: ["skipBack", "skipForward"] },
-                      part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
-                    ]}
-                  >
-                    <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
-                      <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
-                    </Box>
-                  </Tip>
-                  <PunishMarks missed={missed} count={scene.frames.length} onGoTo={goToMissed} />
-                </Box>
-              </Box>
-            </>
+            </Box>
           )}
           {!isLoop && <Box sx={{ flex: 1 }} />}
-          <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
-            <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
-              <HitboxIcon />
-            </StageButton>
-            <StageButton
-              label="Show controller inputs"
-              does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
-              hotkey="inputs"
-              track="Toggle controller inputs"
-              isOn={showsInputs && hasInputs}
-              isUnavailable={!hasInputs}
-              onClick={toggleInputs}
-            >
-              <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
-            </StageButton>
-            <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
-              <PlusMinusIcon />
-            </StageButton>
-            <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
-          </Box>
           <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} shake={percentShake(scene.frames, at, 1)} />
         </Box>
       )}

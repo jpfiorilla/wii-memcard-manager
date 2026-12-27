@@ -7,7 +7,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { PlayerNames } from '../clipper/whoPlayed'
 import type { Inputs } from '../preview/inputs'
-import { lacksStage, readReplayFrames, withStage, type Motion } from '../preview/motion'
+import { cutMotion, lacksStage, readReplayFrames, withStage, type Motion } from '../preview/motion'
 import { FOUNTAIN } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
 import type { Span } from './find'
@@ -22,6 +22,8 @@ export type Clip = Span & {
   opponentCostume: number
   against?: PlayerNames
   isDeleted?: true
+  /** What's left after trimming, in its movement, which stays whole so it can be put back. */
+  trim?: { from: number; to: number }
   /** Found by the app instead of kept by you: one you could have punished. `at` is in the clip, from 0, on the first frame you could act. */
   punish?: { move: string; plus: number; at: number; hit: number; until: number }
 }
@@ -105,6 +107,15 @@ export const renameClip = (id: string, name: string) =>
     if (clip) clip.name = name
   })
 
+/** Null puts back all of it. */
+export const setTrim = (id: string, trim: Clip['trim'] | null) =>
+  change((now) => {
+    const clip = now.clips.find((c) => c.id === id)
+    if (!clip) return
+    if (trim) clip.trim = trim
+    else delete clip.trim
+  })
+
 export const setDeleted = (ids: string[], isDeleted: boolean) =>
   change((now) => {
     for (const clip of now.clips.filter((c) => ids.includes(c.id))) {
@@ -121,7 +132,7 @@ export async function dropDeleted() {
 /** Clips whose replay couldn't say what the stage was doing, so it's only read once. */
 const noStage = new Set<string>()
 
-export async function readClipMotion(id: string): Promise<ClipMotion> {
+async function readWhole(id: string): Promise<ClipMotion> {
   const kept = JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
   const { stage } = kept.base
   if (noStage.has(id) || !lacksStage(kept.motion, stage)) return kept
@@ -140,4 +151,13 @@ export async function readClipMotion(id: string): Promise<ClipMotion> {
   const whole = { ...kept, motion }
   await write(motionFile(id), whole)
   return whole
+}
+
+/** The way it's trimmed, or `whole`. */
+export async function readClipMotion(id: string, isWhole = false): Promise<ClipMotion> {
+  const all = await readWhole(id)
+  const trim = isWhole ? undefined : (await clipWith(id))?.trim
+  if (!trim) return all
+  const { from, to } = trim
+  return { ...all, motion: cutMotion(all.motion, from, to), inputs: { hmn: all.inputs.hmn.slice(from, to), cpu: all.inputs.cpu.slice(from, to) } }
 }

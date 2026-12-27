@@ -16,6 +16,8 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
   const [error, setError] = useState<{ recordingId: string; question: string; text: string } | null>(null);
   const id = recording?.id ?? null;
   const path = recording?.path ?? null;
+  /** Its frames are counted from there, so the ones in the answers change with it. */
+  const start = recording?.trim?.from ?? 0;
 
   const refresh = useCallback(async () => {
     if (!id || !path) return;
@@ -43,7 +45,7 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
       clearTimeout(again);
     };
     // Again when an answer lands, since it may be for this one.
-  }, [isOpen, id, path, isAnswering]);
+  }, [isOpen, id, path, start, isAnswering]);
 
   useEffect(() => window.chat.onConnected(() => void refresh()), [refresh]);
   useEffect(() => window.chat.onLooked((looked) => setPending((p) => p && { ...p, looked })), []);

@@ -31,7 +31,7 @@ import { MOVE_SIZE, PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
 import { PunishMarks } from "./PunishMarks";
 import { missedIn } from "./punishes";
 import { StageText } from "./StageText";
-import type { Part } from "./part";
+import { partBetween, type Part } from "./part";
 import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
@@ -87,8 +87,12 @@ function Progress({ done }: { done: number }) {
   );
 }
 
+/** What it goes by at the ends while trimming. */
+const GRIP = { content: '""', position: "absolute", top: "50%", width: 2, height: 10, mt: "-5px", borderRadius: 1, bgcolor: "#0b0716" };
+
 /** The timeline: click or drag to go anywhere in the clip. */
 function Scrubber({ at, count, part, ...on }: ScrubProps) {
+  const isTrimming = Boolean(on.onEnd);
   const scrubProps = useScrub({ at, count, part, ...on }, "points");
   const pct = (frame: number) => `${(frame / (count - 1)) * 100}%`;
   return (
@@ -112,7 +116,12 @@ function Scrubber({ at, count, part, ...on }: ScrubProps) {
       {part && (
         <Box
           data-testid="part"
-          sx={{ position: "absolute", top: 9, height: 22, minWidth: 12, boxSizing: "border-box", borderRadius: "5px", border: `2px solid ${PINK}`, borderInlineWidth: 5, bgcolor: "rgba(255, 61, 154, 0.2)", cursor: "grab", "&:active": { cursor: "grabbing" } }}
+          sx={
+            isTrimming
+              ? // Around the part, so what's kept is between the handles and none of it is under them.
+                { position: "absolute", top: 3, height: 28, mx: "-12px", boxSizing: "content-box", borderRadius: "7px", border: `solid ${PINK}`, borderWidth: "3px 12px", "&::before": { ...GRIP, left: -7 }, "&::after": { ...GRIP, right: -7 } }
+              : { position: "absolute", top: 9, height: 22, minWidth: 12, boxSizing: "border-box", borderRadius: "5px", border: `2px solid ${PINK}`, borderInlineWidth: 5, bgcolor: "rgba(255, 61, 154, 0.2)", cursor: "grab", "&:active": { cursor: "grabbing" } }
+          }
           style={{ left: pct(part.from), width: `${((part.to - 1 - part.from) / (count - 1)) * 100}%` }}
         />
       )}
@@ -183,6 +192,8 @@ type SavestatePreviewProps = {
   heldRef?: RefObject<boolean>;
   /** How it was when the app was last open: it starts from there. */
   resume?: PlayerState | null;
+  /** Picking what to keep of a clip, starting from this much of it. */
+  trimming?: Part | null;
   /** The part that's picked on the timeline, or null for the whole clip. */
   onPart?: (part: Part | null) => void;
 };
@@ -206,7 +217,7 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, trimming = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
@@ -219,14 +230,20 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
-  const [part, setPartOnly] = useState(resume?.part ?? null);
-  const [at, jump] = useLoop(scene.frames.length, isHeld || isScrubbing, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
+  const [part, setPartOnly] = useState(trimming ?? resume?.part ?? null);
+  const [played, jump] = useLoop(scene.frames.length, isHeld || isScrubbing, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
+  /** While you drag an end, the frame it's on, so you can see what you're cutting. */
+  const [end, setEnd] = useState<{ frame: number; is: "start" | "end" } | null>(null);
+  const at = end?.frame ?? played;
   /** On their own, so it's no longer where they were sent. */
   const setPart = (next: Part | null) => {
+    if (trimming && !next) return;
     onLeave?.();
     setPartOnly(next);
   };
   const seek = (to: number) => {
+    // Past the ends too, to look for a better one.
+    if (trimming) return jump(to, true);
     if (!goTo) return jump(to);
     setPart(null);
     jump(to, true);
@@ -291,6 +308,21 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
     else seek(at + by);
   };
   /** Stopped, so it says what there was. */
+  /** Letting go of the start plays it from there. The end plays the last second up to it. */
+  const onEnd = (frame: number | null, is: "start" | "end" = "start") => {
+    if (frame !== null) return setEnd({ frame, is });
+    if (end && part) jump(end.is === "start" ? part.from : Math.max(part.from, part.to - FPS));
+    setEnd(null);
+  };
+  /** The frame on screen becomes the first or the last one that's kept. */
+  const endAt = (is: "start" | "end") => {
+    if (!part) return;
+    const next = is === "start" ? partBetween(at, part.to - 1, scene.frames.length) : partBetween(part.from, at, scene.frames.length);
+    if (!next || (is === "start" ? next.from !== at : next.to !== at + 1)) return;
+    setPart(next);
+    // It would go back to the start otherwise.
+    requestAnimationFrame(() => jumpRef.current(at));
+  };
   const goToMissed = (frame: number) => {
     setPart(null);
     setIsHeld(true);
@@ -312,7 +344,8 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
       skipBack: { down: () => startSkipping(-1), up: stopSkipping },
       skipForward: { down: () => startSkipping(1), up: stopSkipping },
     }),
-    ...(part && { wholeClip: { down: () => setPart(null) } }),
+    ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
+    ...(part && !trimming && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
     ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
@@ -414,7 +447,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
           )}
           {states && frameData === "clip" && (
             <Box {...KEEPS_AWAKE} onMouseDown={unfocus} sx={{ pointerEvents: "auto" }}>
-              <FrameLanes states={states} at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
+              <FrameLanes states={states} at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} onEnd={trimming ? onEnd : undefined} />
             </Box>
           )}
         </Box>
@@ -427,7 +460,7 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
         >
           <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)} />
           {isLoop && (
-            <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: "8px" }}>
+            <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: trimming ? "20px" : "8px" }}>
               <Box sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
                 <Tip
                   placement="top"
@@ -435,11 +468,16 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
                   lines={[
                     { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },
                     { label: `Back or forward ${SKIP_SECONDS} seconds`, hotkeys: ["skipBack", "skipForward"] },
-                    part ? { label: "Loop the whole clip", hotkeys: ["wholeClip"] } : { label: "Loop a part", hotkeys: ["selectPart"] },
+                    ...(trimming
+                      ? [
+                          { label: "Start here", hotkeys: ["startHere" as const] },
+                          { label: "End here", hotkeys: ["endHere" as const] },
+                        ]
+                      : [part ? { label: "Loop the whole clip", hotkeys: ["wholeClip" as const] } : { label: "Loop a part", hotkeys: ["selectPart" as const] }]),
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
-                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} />
+                    <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} onEnd={trimming ? onEnd : undefined} />
                   </Box>
                 </Tip>
                 <PunishMarks missed={missed} count={scene.frames.length} onGoTo={goToMissed} />

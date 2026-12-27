@@ -10,6 +10,8 @@ export type Turn = {
   /** The frame it was asked on, from 1. Not on ones from before 1.13.3. */
   frame?: number
   answer: string
+  /** Where the clip started when it was asked, if it was trimmed by then. Frames count from there. */
+  start?: number
   /** Everything it looked at, in words. */
   looked: string[]
   /** Numbers in the answer that aren't in anything it looked at. */

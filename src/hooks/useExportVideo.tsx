@@ -1,6 +1,5 @@
 import { useRef } from "react";
-import { Link } from "@mui/material";
-import { useSnackbar } from "notistack";
+import { say, sayProblem, sayWhenDone } from "@/components/messages/messages";
 import { exportVideo } from "@/components/preview/exportVideo";
 import { EXPORTS_WHAT_YOU_SEE, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, isSavedOn, savedFrameDataMode } from "@/components/preview/useSavedToggle";
 import { partLabel, type Part } from "@/components/preview/part";
@@ -10,7 +9,6 @@ const FOLDER_APP = /mac/i.test(navigator.platform) ? "Finder" : "folder";
 
 /** Saves a scenario, or part of it, as an MP4 in Downloads. One at a time. */
 export function useExportVideo() {
-  const { enqueueSnackbar } = useSnackbar();
   const isBusy = useRef(false);
   return async ({ path, name: scenario }: CardRecording, part: Part | null = null) => {
     const name = part ? `${scenario} ${partLabel(part)}` : scenario;
@@ -20,7 +18,7 @@ export function useExportVideo() {
       const loaded = await window.preview.get(path);
       if (!loaded.ok) throw new Error(loaded.error);
       if (loaded.scene.frames.length < 2) {
-        enqueueSnackbar("Nothing to export: this one is only a still", { variant: "info" });
+        say({ title: "Nothing to export: this one is only a still" });
         return;
       }
       await window.preview.beginExport();
@@ -34,18 +32,10 @@ export function useExportVideo() {
       });
       const saved = await window.preview.endExport(name, video);
       if (!saved.ok) throw new Error(saved.error);
-      enqueueSnackbar(
-        <span>
-          {name} is in Downloads{" "}
-          <Link component="button" data-track="Show exported video" onClick={() => void window.preview.showExport()} sx={{ ml: "8px", font: "inherit", fontWeight: 600, verticalAlign: "baseline" }}>
-            Show in {FOLDER_APP}
-          </Link>
-        </span>,
-        { variant: "success", autoHideDuration: 8000 },
-      );
+      await sayWhenDone({ title: `${name} is in Downloads`, action: { label: `Show in ${FOLDER_APP}`, run: () => void window.preview.showExport() } });
     } catch (e) {
       void window.preview.endExport(name);
-      enqueueSnackbar(`Could not export ${name}: ${e instanceof Error ? e.message : String(e)}`, { variant: "error" });
+      sayProblem(`Could not export ${name}`, e instanceof Error ? e.message : String(e));
     } finally {
       isBusy.current = false;
     }

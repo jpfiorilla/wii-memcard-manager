@@ -28,10 +28,10 @@ export function headingFor(ms: number, now: number): { title: string; isOneDay: 
 export type DateGroup<T> = { title: string; isOneDay: boolean; items: T[] };
 
 /** In the order they come, newest first. */
-export function byDate<T extends { mtimeMs: number }>(items: T[], now: number): DateGroup<T>[] {
+export function byDate<T>(items: T[], now: number, when: (item: T) => number): DateGroup<T>[] {
   const groups: DateGroup<T>[] = [];
   for (const item of items) {
-    const heading = headingFor(item.mtimeMs, now);
+    const heading = headingFor(when(item), now);
     const last = groups[groups.length - 1];
     if (last?.title === heading.title) last.items.push(item);
     else groups.push({ ...heading, items: [item] });

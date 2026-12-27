@@ -4,7 +4,7 @@ import type { CardRecording, ChatSettings, ChatState } from "@/vite-env";
 /** A question that hasn't been answered yet. */
 export type Pending = { recordingId: string; question: string; looked: string | null };
 /** One sent while another was being answered. */
-export type Waiting = { key: number; recordingId: string; path: string; question: string; frame: number };
+export type Waiting = { key: number; recordingId: string; path: string; name: string; question: string; frame: number };
 
 /** What was sent about the same one goes in together, since the later ones are usually the rest of the thought. */
 export function nextOf(waiting: Waiting[]): { next: Waiting; rest: Waiting[] } | null {
@@ -21,7 +21,11 @@ const READ_AGAIN_MS = 500;
  * The chat about one scenario. Lives above the tabs, so an answer keeps coming while you're looking at
  * something else. Null until it's been read.
  */
-export function useChat(recording: CardRecording | null, isOpen: boolean) {
+export function useChat(recording: CardRecording | null, isOpen: boolean, onAnswered: (about: Waiting, error?: string) => void) {
+  const answered = useRef(onAnswered);
+  useEffect(() => {
+    answered.current = onAnswered;
+  });
   const [state, setState] = useState<{ id: string; chat: ChatState } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<{ recordingId: string; question: string; text: string } | null>(null);
@@ -81,6 +85,7 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
       const r = await window.chat.ask(next.path, next.question, next.frame).catch(() => ({ ok: false as const, error: "Something went wrong. Try again." }));
       if (r.ok) {
         setState((now) => (now?.id === next.recordingId ? { ...now, chat: { ...now.chat, turns: r.turns } } : now));
+        answered.current(next);
         continue;
       }
       const more = line.current.filter((w) => w.recordingId === next.recordingId);
@@ -91,6 +96,7 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
       }
       setWaiting(line.current.filter((w) => w.recordingId !== next.recordingId));
       setError({ recordingId: next.recordingId, question: [next, ...more].map((w) => w.question).join("\n\n"), text: r.error });
+      answered.current(next, r.error);
     }
     setPending(null);
     isBusy.current = false;
@@ -106,7 +112,7 @@ export function useChat(recording: CardRecording | null, isOpen: boolean) {
       else setError({ recordingId: recording.id, question, text: r.error });
       return;
     }
-    setWaiting([...line.current, { key: keys.current++, recordingId: recording.id, path: recording.path, question, frame }]);
+    setWaiting([...line.current, { key: keys.current++, recordingId: recording.id, path: recording.path, name: recording.name, question, frame }]);
     void answerAll();
   };
   const takeBack = (key: number) => setWaiting(line.current.filter((w) => w.key !== key));

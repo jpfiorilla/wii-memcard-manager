@@ -159,7 +159,7 @@ export function punishesOf(scene: Scene): Punish[] {
     // They slide back a bit, but only while they stay in shield.
     const leaves = states.find((s) => s.from >= stillIn.to && !/^(Shield|Powershield|Shieldstun)$/.test(s.name))?.from ?? scene.frames.length
     const at = spriteOf(scene, who, from)
-    const ground = at && groundUnder(scene.stage, at.x, at.y)
+    const ground = at && groundUnder(scene.stage, at.x, at.y, scene.frames[from])
     const isOff = (x: number) => Boolean(ground) && (x < ground![0] || x > ground![1])
     const ckind = side ? scene.cpu : scene.hmn
     const best = new Map<PunishMove, number>()

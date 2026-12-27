@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { newTrail, runChatTool, type Reach } from '../electron/main/chat/tools'
 import type { Scene } from '../electron/main/preview/scene'
+import { motionOf, poseOn, specialsOf } from '../electron/main/preview/specials'
 import { describeTries, ghostOf, tryMove, tryMoves } from '../electron/main/preview/whatIf'
 import { canDraw, markFrom } from '../src/components/preview/marks'
-import { isMove } from '../src/components/preview/tries'
+import { isMove, isSpecial, movesFor } from '../src/components/preview/tries'
 import { exchange } from './clip'
 
 let scene: Scene
@@ -38,6 +39,23 @@ describe('trying moves', () => {
     expect(rows[0].cells.slice(2)).toEqual([null, null, null])
     expect(canDraw(scene, { does: 'try', who: 'you', move, at: from })).toBe(true)
     expect(canDraw(scene, { does: 'try', who: 'you', move, at: from + 3 })).toBe(false)
+  })
+
+  it('knows how a shieldbreaker moves Marth in the air', () => {
+    // From a replay: falling stops dead, and he keeps 80% of his speed.
+    const falling = { inAir: true, vx: -0.8, vy: -0.18, isAgain: false }
+    const [x, y] = motionOf(9, 'neutralB', falling, 8)!
+    expect(x).toBeCloseTo(-4.4, 1)
+    expect(y).toBeCloseTo(-3.06, 1)
+    expect(motionOf(9, 'neutralB', { ...falling, vy: 0.9 }, 3)![1]).toBeCloseTo(2.19, 1)
+    const breaker = specialsOf(9).find((s) => s.name === 'neutralB' && s.where === 'air')!
+    expect([1, 11, 12].map((n) => poseOn(breaker, n))).toEqual([{ action: 345, animFrame: 1 }, { action: 345, animFrame: 11 }, { action: 347, animFrame: 1 }])
+  })
+
+  it('only tries the specials it knows the way of', () => {
+    expect(movesFor(9)).toEqual(expect.arrayContaining(['neutralB', 'sideB', 'upB']))
+    expect(movesFor(9)).not.toContain('downB')
+    expect(movesFor(12).some(isSpecial)).toBe(false)
   })
 
   it('puts it in words, with frames from 1', () => {

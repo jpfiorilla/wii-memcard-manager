@@ -6,7 +6,7 @@ import type { Scene } from "@/vite-env";
 import type { Part } from "./part";
 import { stateAt } from "./frameCount";
 import { STAGES } from "./stages";
-import { AERIALS, GROUNDED, couldStart, partOfTry, type Ghost, type Move, type Verdict } from "./tries";
+import { AERIALS, GROUNDED, SPECIALS, couldStart, movesFor, partOfTry, type Ghost, type Move, type Verdict } from "./tries";
 
 export type Who = "you" | "them";
 const PLACES = ["left platform", "right platform", "top platform", "left ledge", "right ledge", "center stage"] as const;
@@ -24,7 +24,7 @@ export type Mark =
   /** A move that never happened. What it looks like comes from the main process, as a Ghost. */
   | { does: "try"; who: Who; move: Move; at: number };
 
-const MOVES = [...AERIALS, ...GROUNDED];
+const MOVES = [...AERIALS, ...GROUNDED, ...SPECIALS];
 const WHO = "(you|them)";
 const FORMS: [RegExp, (m: string[]) => Mark][] = [
   [new RegExp(`^height ${WHO} (\\d+)$`), (m) => ({ does: "height", who: m[1] as Who, at: +m[2] - 1 })],
@@ -240,16 +240,17 @@ const HOW_IT_WENT: Record<Verdict, string> = { hits: " hits", close: ", too clos
 export function drawingsForGhost(scene: Scene, ghost: Ghost, now = Infinity): Drawing[] {
   if (now < ghost.from) return [];
   const at = Math.min(now, ghost.on);
-  const s = spriteOf(scene, ghost.who, at);
-  if (!s) return [];
+  // Specials go their own way, so not where they really were.
+  const [x, y] = (/^translate\((\S+) ([^)]+)\)/.exec(ghost.frames[at - ghost.from]?.t ?? "") ?? []).slice(1).map(Number);
+  if (y === undefined) return [];
   const label = at < ghost.on ? `What if ${ghost.move}` : `${ghost.move}${ghost.isBarely ? " barely" : ""}${HOW_IT_WENT[ghost.verdict]}`;
-  return [{ is: "player", who: ghost.who, at: [s.x, s.y], top: s.y + (scene.ruler?.height ?? 20) + 8, label }];
+  return [{ is: "player", who: ghost.who, at: [x, y], top: y + (scene.ruler?.height ?? 20) + 8, label }];
 }
 
 /** Whether the clip has it: the frames are in it and there's something to draw. */
 export function canDraw(scene: Scene, mark: Mark): boolean {
   const count = scene.frames.length;
-  if (mark.does === "try") return Boolean(scene.states && couldStart(scene.states[mark.who === "you" ? 0 : 1], mark.move, mark.at));
+  if (mark.does === "try") return movesFor(mark.who === "you" ? scene.hmn : scene.cpu).includes(mark.move) && Boolean(scene.states && couldStart(scene.states[mark.who === "you" ? 0 : 1], mark.move, mark.at));
   const isIn = mark.does === "spot" || (mark.does === "path" ? mark.from >= 0 && mark.to <= count && mark.to - mark.from > 1 : mark.at >= 0 && mark.at < count);
   return isIn && drawingsFor(scene, mark).length > 0;
 }

@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SWAP, appFrom, download, unpack } from '../electron/main/updates/install'
-import { isNewer, newerRelease } from '../electron/main/updates/release'
+import { isNewer, newestRelease } from '../electron/main/updates/release'
 
 let dir: string
 beforeEach(() => void (dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmm-update-'))))
@@ -22,13 +22,22 @@ describe('finding an update', () => {
     expect([isNewer('1.10.0', '1.9.9'), isNewer('1.9.0', '1.9.0'), isNewer('1.8.12', '1.9.0'), isNewer('nightly', '1.0.0')]).toEqual([true, false, false, false])
   })
   it("picks this computer's file, never the Wii's", () => {
-    expect(newerRelease(reply(), '1.9.0', 'darwin')).toMatchObject({ version: '1.10.0', notes: 'Chat', url: 'https://github.com/x/App_1.10.0.zip' })
-    expect(newerRelease(reply(), '1.9.0', 'win32')?.url).toMatch(/exe$/)
-    expect(newerRelease(reply(), '1.10.0', 'darwin')).toBeNull()
+    expect(newestRelease([reply()], '1.9.0', 'darwin')).toMatchObject({ version: '1.10.0', notes: 'Chat', url: 'https://github.com/x/App_1.10.0.zip' })
+    expect(newestRelease([reply()], '1.9.0', 'win32')?.url).toMatch(/exe$/)
+    expect(newestRelease([reply()], '1.10.0', 'darwin')).toBeNull()
+  })
+  it('goes by version, not by which was published last', () => {
+    const release = (v: string, more = {}) => reply({ tag_name: `v${v}`, assets: [asset(`App_${v}.zip`)], ...more })
+    // Three merged in a row, whose builds finished out of order.
+    const out = [release('1.26.1'), release('1.26.3'), release('1.26.2'), release('1.27.0', { draft: true }), release('1.28.0', { prerelease: true })]
+    expect(newestRelease(out, '1.26.0', 'darwin')?.version).toBe('1.26.3')
+    // One that has nothing for this computer isn't it.
+    expect(newestRelease([release('1.26.4', { assets: [] }), ...out], '1.26.0', 'darwin')?.version).toBe('1.26.3')
+    expect(newestRelease(out, '1.26.3', 'darwin')).toBeNull()
   })
   it("leaves out what couldn't be checked", () => {
-    expect(newerRelease(reply({ assets: [asset('App_1.10.0.zip', { digest: null })] }), '1.9.0', 'darwin')).toBeNull()
-    expect(newerRelease(reply({ assets: [asset('App_1.10.0.zip', { browser_download_url: 'https://example.com/a.zip' })] }), '1.9.0', 'darwin')).toBeNull()
+    expect(newestRelease([reply({ assets: [asset('App_1.10.0.zip', { digest: null })] })], '1.9.0', 'darwin')).toBeNull()
+    expect(newestRelease([reply({ assets: [asset('App_1.10.0.zip', { browser_download_url: 'https://example.com/a.zip' })] })], '1.9.0', 'darwin')).toBeNull()
   })
 })
 

@@ -7,7 +7,8 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { PlayerNames } from '../clipper/whoPlayed'
 import type { Inputs } from '../preview/inputs'
-import type { Motion } from '../preview/motion'
+import { cutMotion, lacksStage, readReplayFrames, withStage, type Motion } from '../preview/motion'
+import { FOUNTAIN } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
 import type { Span } from './find'
 
@@ -21,6 +22,8 @@ export type Clip = Span & {
   opponentCostume: number
   against?: PlayerNames
   isDeleted?: true
+  /** What's left after trimming, in its movement, which stays whole so it can be put back. */
+  trim?: { from: number; to: number }
   /** Found by the app instead of kept by you: one you could have punished. `at` is in the clip, from 0, on the first frame you could act. */
   punish?: { move: string; plus: number; at: number; hit: number; until: number }
 }
@@ -81,6 +84,18 @@ export async function trimPunishes() {
   for (const id of old) await fs.rm(motionFile(id), { force: true })
 }
 
+/** Drops every one, and forgets which games were looked through, so they'd be found again if this comes back. */
+export async function dropPunishes() {
+  const { clips, punished } = await load()
+  const ids = clips.filter((c) => c.punish).map((c) => c.id)
+  if (!ids.length && !punished) return
+  await change((now) => {
+    now.clips = now.clips.filter((c) => !c.punish)
+    delete now.punished
+  })
+  for (const id of ids) await fs.rm(motionFile(id), { force: true })
+}
+
 export async function addClip(clip: Clip, motion: ClipMotion) {
   await write(motionFile(clip.id), motion)
   await change((now) => void now.clips.push(clip))
@@ -90,6 +105,15 @@ export const renameClip = (id: string, name: string) =>
   change((now) => {
     const clip = now.clips.find((c) => c.id === id)
     if (clip) clip.name = name
+  })
+
+/** Null puts back all of it. */
+export const setTrim = (id: string, trim: Clip['trim'] | null) =>
+  change((now) => {
+    const clip = now.clips.find((c) => c.id === id)
+    if (!clip) return
+    if (trim) clip.trim = trim
+    else delete clip.trim
   })
 
 export const setDeleted = (ids: string[], isDeleted: boolean) =>
@@ -105,4 +129,35 @@ export async function dropDeleted() {
   for (const clip of (await load()).clips) if (clip.isDeleted) await fs.rm(motionFile(clip.id), { force: true })
 }
 
-export const readClipMotion = async (id: string) => JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
+/** Clips whose replay couldn't say what the stage was doing, so it's only read once. */
+const noStage = new Set<string>()
+
+async function readWhole(id: string): Promise<ClipMotion> {
+  const kept = JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
+  const { stage } = kept.base
+  if (noStage.has(id) || !lacksStage(kept.motion, stage)) return kept
+  const clip = await clipWith(id)
+  if (!clip) return kept
+  let motion = kept.motion
+  try {
+    motion = withStage(motion, stage, clip.from, stage === FOUNTAIN ? readReplayFrames(clip.replay) : null)
+  } catch {
+    /* replay moved or unreadable */
+  }
+  if (motion === kept.motion) {
+    noStage.add(id)
+    return kept
+  }
+  const whole = { ...kept, motion }
+  await write(motionFile(id), whole)
+  return whole
+}
+
+/** The way it's trimmed, or `whole`. */
+export async function readClipMotion(id: string, isWhole = false): Promise<ClipMotion> {
+  const all = await readWhole(id)
+  const trim = isWhole ? undefined : (await clipWith(id))?.trim
+  if (!trim) return all
+  const { from, to } = trim
+  return { ...all, motion: cutMotion(all.motion, from, to), inputs: { hmn: all.inputs.hmn.slice(from, to), cpu: all.inputs.cpu.slice(from, to) } }
+}

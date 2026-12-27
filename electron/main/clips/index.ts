@@ -1,6 +1,5 @@
 /**
- * Clips: press D-pad right in a game, and what just happened is kept. The punishes you missed are found by themselves. They
- * play in the window like scenarios do, and a missed punish can be made into one.
+ * Clips: press D-pad right in a game, and what just happened is kept. They play in the window like scenarios do.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -15,7 +14,7 @@ import { track } from '../usage'
 import { readUserSettings } from '../userSettings'
 import { asRecording, clipIdOf } from './ids'
 import { makeClips, makePunishes } from './make'
-import { clipWith, dropDeleted, hasEnoughPunishes, readClips, renameClip, setDeleted, wasLookedAt, wasPunished, type Clip } from './store'
+import { clipWith, dropDeleted, dropPunishes, hasEnoughPunishes, readClipMotion, readClips, renameClip, setDeleted, setTrim, wasLookedAt, wasPunished, type Clip } from './store'
 
 function changed() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('clips:changed')
@@ -23,6 +22,9 @@ function changed() {
 
 /** One replay at a time, so the same one is never looked through twice at once. */
 let last: Promise<unknown> = Promise.resolve()
+
+/** Clips of the punishes you missed, without pressing anything. Paused: they buried the clips you kept yourself. */
+const FINDS_PUNISHES = false
 
 type Look = { wasDone: (replay: string, size: number) => Promise<boolean>; make: (replay: string, config: Config) => Promise<Clip[]>; done: string }
 const CLIPS: Look = { wasDone: wasLookedAt, make: makeClips, done: 'D-pad right clips made' }
@@ -53,7 +55,7 @@ function lookFor({ wasDone, make, done }: Look, replay: string, config: Config):
 /** The clips you kept in a finished game. */
 export const clipsFrom = (replay: string, config: Config) => lookFor(CLIPS, replay, config)
 /** What you could have punished in it. */
-export const punishesFrom = (replay: string, config: Config) => lookFor(PUNISHES, replay, config)
+export const punishesFrom = async (replay: string, config: Config) => (FINDS_PUNISHES ? lookFor(PUNISHES, replay, config) : [])
 
 /** Going through a whole game holds up the window for a moment, so there's room to breathe between two. */
 const BETWEEN_MS = 1500
@@ -70,6 +72,7 @@ export async function catchUp(config: Config) {
     settled.push({ replay, size: st.size })
     await clipsFrom(replay, config)
   }
+  if (!FINDS_PUNISHES) return
   for (const { replay, size } of settled) {
     if (await hasEnoughPunishes()) return
     if (await wasPunished(replay, size)) continue
@@ -114,9 +117,22 @@ async function toCard(paths: string[], config: Config | null): Promise<{ made: n
 const idsIn = (paths: string[]) => paths.flatMap((p) => clipIdOf(p) ?? [])
 
 export function registerClipsIpc(getConfig: () => Config | null) {
-  ipcMain.handle('clips:list', async () => (await readClips()).map(asRecording))
+  const ready = FINDS_PUNISHES ? null : dropPunishes()
+  ipcMain.handle('clips:list', async () => {
+    await ready
+    return (await readClips()).map(asRecording)
+  })
   ipcMain.handle('clips:rename', (_e, at: string, name: string) => renameClip(clipIdOf(at) ?? '', String(name).trim()).then(changed))
   ipcMain.handle('clips:delete', (_e, paths: string[]) => setDeleted(idsIn(paths), true).then(changed))
+  ipcMain.handle('clips:trim', async (_e, at: string, trim: { from: number; to: number } | null) => {
+    const id = clipIdOf(at) ?? ''
+    const count = (await readClipMotion(id, true)).motion.frames.length
+    const isAll = !trim || (trim.from <= 0 && trim.to >= count)
+    if (trim && !isAll && !(trim.from >= 0 && trim.to <= count && trim.to - trim.from > 1)) return
+    track('flow', isAll ? 'Clip put back whole' : 'Clip trimmed')
+    await setTrim(id, isAll ? null : { from: trim.from, to: trim.to })
+    changed()
+  })
   ipcMain.handle('clips:toCard', (_e, paths: string[]) => toCard(paths, getConfig()))
   ipcMain.handle('clips:restore', (_e, paths: string[]) => setDeleted(idsIn(paths), false).then(changed))
 }

@@ -6,10 +6,11 @@
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { CKIND_BY_INTERNAL, isSameState } from './frameStates'
 import type { ControllerInput } from './inputs'
+import { hasMovingParts, movedIn, type Moved } from './movingStages'
 import type { FighterPose, Savestate } from './readSavestate'
 
 export type Projectile = { x: number; y: number }
-export type MotionFrame = { hmn: FighterPose[]; cpu: FighterPose[]; items?: Projectile[] }
+export type MotionFrame = { hmn: FighterPose[]; cpu: FighterPose[]; items?: Projectile[]; moved?: Moved }
 type Side = 'hmn' | 'cpu'
 /** The rest of what someone was already doing when it starts, and is still doing when it ends. */
 type Around = { lead: FighterPose[]; tail: FighterPose[] }
@@ -20,6 +21,15 @@ export type Motion = {
   /** Missing in movement kept before it said what was L-canceled. */
   hasLCancels?: true
 }
+
+/** Puts what the stage was doing in movement, which starts on that frame of the game. The same movement when it can't be told. */
+export function withStage(motion: Motion, stage: number, start: number, frames: ReplayFrames | null): Motion {
+  const moved = movedIn(stage, start, motion.frames.length, frames)
+  return moved ? { ...motion, frames: motion.frames.map((f, i) => ({ ...f, moved: moved[i] })) } : motion
+}
+
+/** Movement kept before stages moved doesn't have it. */
+export const lacksStage = (motion: Motion, stage: number) => hasMovingParts(stage) && !motion.frames[0].moved
 
 /** Longer than any move. */
 const MOST_AROUND = 240
@@ -85,7 +95,8 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
   const me = ports.find((p) => isAt(postOf(save.frame, p), save.hmn[0]))
   const them = ports.find((p) => p !== me && isAt(postOf(save.frame, p), save.cpu[0]))
   if (me === undefined || them === undefined) return null
-  return motionBetween(frames, me, them, save.frame, save.length)
+  const motion = motionBetween(frames, me, them, save.frame, save.length)
+  return motion && withStage(motion, save.stage, save.frame, frames)
 }
 
 /** The movement of the players in those ports, from a frame on. */
@@ -132,6 +143,20 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
     return { lead, tail }
   }
   return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true }
+}
+
+/** Part of it. The state each of them starts and ends in still knows how much of it there was outside the part. */
+export function cutMotion({ frames, around, ...rest }: Motion, from: number, to: number): Motion {
+  const aroundOf = (who: 'hmn' | 'cpu', { lead, tail }: Around): Around => {
+    const all = [...lead, ...frames.map((f) => f[who][0]), ...tail]
+    const [first, end] = [from + lead.length, to + lead.length]
+    let start = first
+    while (start > 0 && first - start < MOST_AROUND && isSameState(all[start - 1], all[start])) start--
+    let stop = end
+    while (stop < all.length && stop - end < MOST_AROUND && isSameState(all[stop - 1], all[stop])) stop++
+    return { lead: all.slice(start, first), tail: all.slice(end, stop) }
+  }
+  return { ...rest, frames: frames.slice(from, to), around: around && { hmn: aroundOf('hmn', around.hmn), cpu: aroundOf('cpu', around.cpu) } }
 }
 
 /** Slippi's button bits, and TM:CE's for the same button. */

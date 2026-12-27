@@ -55,6 +55,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const [resume, setResume] = useState(lastState?.player ?? null);
   /** Picked on the timeline of the one in the player. */
   const [part, setPart] = useState(lastState?.player?.part ?? null);
+  /** The clip that's being trimmed, how much of it there is, and how the player starts out. */
+  const [trimming, setTrimming] = useState<{ path: string; total: number; from: Part; frame: number } | null>(null);
   const exportVideo = useExportVideo();
   const mine = useClips();
   const toCard = useToCard();
@@ -66,6 +68,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
   const at = Math.max(0, paths.indexOf(selection.lead ?? ""));
   const selected = card[at] ?? null;
   if (resume && selected && selected.path !== resume.path) setResume(null);
+  // Going somewhere else is the same as Cancel.
+  if (trimming && trimming.path !== selected?.path) setTrimming(null);
   const chosen = card.filter((r) => r === selected || selection.others.includes(r.path));
   // The list can change under the pointer: a new playlist, or one deleted on the Wii.
   const hoveredPath = hovered !== selected?.path && card.some((r) => r.path === hovered) ? hovered : null;
@@ -98,7 +102,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
       source,
       tab,
       sent,
-      player: selected && { path: selected.path, frame: frameRef.current, isHeld: heldRef.current, part },
+      // While trimming they're counted in the whole clip.
+      player: selected && { path: selected.path, frame: trimming ? 0 : frameRef.current, isHeld: heldRef.current, part: trimming ? null : part },
     };
   };
   const stateRef = useRef(stateNow);
@@ -119,6 +124,8 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     [],
   );
   const openTab = (next: SideTab) => {
+    // You'd be asking about the clip before it's trimmed.
+    if (next === "chat") setTrimming(null);
     setTab(next);
     if (next !== "chat") setSource(next);
     setHovered(null);
@@ -153,26 +160,57 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
     const to = await (isClips ? mine.rename(from, name) : onRename(from, name));
     if (to) setPicked((now) => (now.lead === from || now.lead === null ? { ...now, lead: to, anchor: to } : now));
   };
+  const trim = async (recording: CardRecording) => {
+    const isInPlayer = recording.path === selected?.path;
+    if (!isInPlayer) select(recording.path);
+    leave();
+    if (tab === "chat") setTab("clips");
+    const whole = await window.preview.get(recording.path, false, true);
+    if (!whole.ok) return;
+    const total = whole.scene.frames.length;
+    const now = recording.trim ?? { from: 0, to: total };
+    // What's picked on the timeline is a good guess at what to keep.
+    const picked = isInPlayer && part ? { from: now.from + part.from, to: now.from + part.to } : now;
+    setTrimming({ path: recording.path, total, from: picked, frame: now.from + (isInPlayer ? frameRef.current : 0) });
+  };
+  const stopTrimming = () => setTrimming(null);
+  const saveTrim = async () => {
+    if (!trimming || !part) return;
+    await mine.trim(trimming.path, part);
+    stopTrimming();
+  };
   const undo = async () => {
     const [first, ...others] = await (isClips ? mine.undo() : onUndo());
     if (first) setPicked({ lead: first, anchor: first, others });
   };
 
   useHotkeys({
+    ...(isClips && selected && { trim: { down: () => (trimming ? stopTrimming() : void trim(selected)) } }),
+    ...(trimming && { finish: { down: () => void saveTrim() }, wholeClip: { down: stopTrimming } }),
     previous: { down: () => startMoving(-1), up: stopMoving },
     next: { down: () => startMoving(1), up: stopMoving },
     delete: { down: () => remove(chosen) },
     chat: { down: () => openTab(tab === "chat" ? source : "chat") },
     scenarios: { down: () => openTab("scenarios") },
     clips: { down: () => openTab("clips") },
-    exportVideo: { down: () => selected && void exportVideo(selected, part) },
+    exportVideo: { down: () => selected && !trimming && void exportVideo(selected, part) },
   });
 
   return (
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume, onPart: setPart }}
+        link={{ goTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume: trimming ? { frame: trimming.frame, isHeld: false, part: null } : resume, onPart: setPart, trimming: trimming?.from }}
+        onTrim={isClips && selected && chosen.length === 1 ? () => void trim(selected) : null}
+        trimming={
+          trimming && {
+            part: part ?? trimming.from,
+            total: trimming.total,
+            onSave: () => void saveTrim(),
+            onCancel: stopTrimming,
+            onAll: () => void mine.trim(trimming.path, null).then(stopTrimming),
+          }
+        }
         undoName={isClips ? mine.undoName : undoName}
         isClip={isClips}
         onRename={(name) => void rename(name)}
@@ -213,6 +251,7 @@ export function CardScreen({ view, undoName, onRename, onUndo, onDelete, onSetIn
         onSetInPlaylist={onSetInPlaylist}
         onNewPlaylist={onNewPlaylist}
         onWho={setAsking}
+        onTrim={(recording) => void trim(recording)}
         onToCard={(recordings) => void toCard(recordings)}
         partOf={partOf}
         onExport={(recording) => void exportVideo(recording, partOf(recording))}

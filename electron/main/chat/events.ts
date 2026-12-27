@@ -3,6 +3,7 @@
  * does this counting so that Claude never has to. Frames are numbered from 1, like in the player.
  */
 import { HELPLESS, freeAt, plusOn, signed } from '../../../src/components/preview/plusMinus'
+import { lMissText } from '../../../src/components/preview/lCancel'
 import { STAGES } from '../../../src/components/preview/stages'
 import { ckindName } from '../gcmemcard/tmceExportHeader'
 import type { ControllerInput } from '../preview/inputs'
@@ -61,7 +62,7 @@ function eventsOfSide(scene: Scene, side: Side): ClipEvent[] {
     if (s.kind === 'shieldstun' && s.length) parts.push(`${s.length} frames`)
     if (s.name === 'Ledge' && s.ledge && s.to < frames.length) parts.push(`${Math.max(0, s.ledge[1] - s.to)} invul frames left after`)
     if (s.name.endsWith(' land') && s.length) {
-      parts.push(`${s.length} frames`, ...(s.lCanceled === undefined ? [] : [s.lCanceled ? 'L-canceled' : 'not L-canceled']))
+      parts.push(`${s.length} frames`, ...(s.lCanceled === undefined ? [] : [s.lCanceled ? 'L-canceled' : `not L-canceled${s.lMissedBy === undefined ? '' : s.lMissedBy === null ? ', never pressed it' : `, pressed it ${lMissText(s)}`}`]))
     }
     for (const [first, last] of s.hits ?? []) {
       const at = s.counts.flatMap((n, i) => (n >= first && n <= last ? [s.from + i] : []))
@@ -95,6 +96,18 @@ export function eventsOf(scene: Scene): ClipEvent[] {
 
 const whole = (n: number) => Math.round(n) || 0
 
+/** Often enough to follow something that moves. */
+const EVERY = 30
+
+/** Where what moves on the stage was, every half second. */
+function movingParts({ frames }: Scene): string[] {
+  const moments = frames.map((f, i) => [f, i + 1] as const).filter((_, i) => i % EVERY === 0)
+  const say = (heading: string, at: (f: Scene['frames'][number]) => string) => [`${heading}: ${moments.map(([f, n]) => `${n}: ${at(f)}`).join('; ')}`]
+  if (frames[0].platforms) return say('The side platforms move. Heights (left, right) by frame', ({ platforms }) => platforms!.filter(([l, r]) => l > 0 || r < 0).map(([, , y]) => (y < 1.2 ? 'under' : whole(y))).join(', '))
+  if (frames[0].randall) return say('Randall, the cloud, by frame', ({ randall }) => `x ${whole(randall![0])} to ${whole(randall![1])} at y ${whole(randall![2])}`)
+  return []
+}
+
 /** The clip in words: who, where, how long, then every event. */
 export function describeClip(scene: Scene): string {
   const stage = STAGES[scene.stage]
@@ -103,8 +116,9 @@ export function describeClip(scene: Scene): string {
   return [
     `You: ${ckindName(scene.hmn)}, ${percents[0]}% at the start. Them: ${ckindName(scene.cpu)}, ${percents[1]}%.`,
     `Stage: ${stageNames(scene.stage)}.${ledge ? ` Ledges at x -${Math.round(ledge)} and ${Math.round(ledge)}, floor at y 0.` : ''}${
-      stage?.platforms.length ? ` Platforms: ${stage.platforms.map(([a, b, y]) => `x ${whole(a)} to ${whole(b)} at y ${whole(y)}`).join('; ')}.${stage.moving ? ' They move.' : ''}` : ''
+      stage?.platforms.length ? ` Platforms: ${stage.platforms.map(([a, b, y]) => `x ${whole(a)} to ${whole(b)} at y ${whole(y)}`).join('; ')}.${stage.moving && !scene.frames[0].platforms ? ' They move.' : ''}` : ''
     }`,
+    ...movingParts(scene),
     `${scene.frames.length} frames, 60 a second, numbered from 1.`,
     '',
     'frames   who   what',

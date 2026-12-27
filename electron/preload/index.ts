@@ -96,7 +96,7 @@ contextBridge.exposeInMainWorld('chat', {
 })
 
 contextBridge.exposeInMainWorld('preview', {
-  get: (gciPath: string, still?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still),
+  get: (gciPath: string, still?: boolean, whole?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still, whole),
   whatIf: (gciPath: string, who: string, move: string, at: number) => ipcRenderer.invoke('preview:whatIf', gciPath, who, move, at),
   beginExport: () => ipcRenderer.invoke('preview:beginExport'),
   endExport: (name: string, video?: Uint8Array) => ipcRenderer.invoke('preview:endExport', name, video),
@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld('clips', {
   rename: (path: string, name: string) => ipcRenderer.invoke('clips:rename', path, name),
   remove: (paths: string[]) => ipcRenderer.invoke('clips:delete', paths),
   restore: (paths: string[]) => ipcRenderer.invoke('clips:restore', paths),
+  trim: (path: string, trim: { from: number; to: number } | null) => ipcRenderer.invoke('clips:trim', path, trim),
   toCard: (paths: string[]) => ipcRenderer.invoke('clips:toCard', paths),
   onChanged: (callback: () => void) => {
     const listener = () => callback()

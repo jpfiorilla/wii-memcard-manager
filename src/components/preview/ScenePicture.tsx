@@ -5,6 +5,7 @@ import { HITBOX, HITSTUN, SHIELDSTUN, THEM } from "./colors";
 import { isWithin, stateAt } from "./frameCount";
 import { stunLeft, type Stun } from "./hitstun";
 import { reachOf } from "./outline";
+import { FORMS, MILL, PIT, type Standing } from "./stadium";
 import { STAGES, type Platform, type StageShape } from "./stages";
 import type { Ghost } from "./tries";
 
@@ -35,9 +36,46 @@ function Randall({ at: [left, right, height] }: { at: Platform }) {
   );
 }
 
-function Stage({ stage, known, randall }: { stage: StageShape; known?: Platform[]; randall?: Platform }) {
+const pointsOf = (points: [number, number][]) => points.map((p) => p.join(",")).join(" ");
+
+/** One of Pokemon Stadium's transformations, as tall as it is now. */
+function Transformation({ standing: { form, tall, down = 0, turn }, colors }: { standing: Standing; colors: StageShape["colors"] }) {
+  const id = useId();
+  const { surface, ground, platforms, slopes = [] } = FORMS[form];
+  // Deep enough for the bottom of the pool to have a surface too.
+  const bottom = (PIT.depth - SURFACE_DEPTH + down) / tall;
+  const outline = pointsOf([[ground[0][0], bottom], ...ground, [ground[ground.length - 1][0], bottom]]);
+  const deep = SURFACE_DEPTH / tall;
+  const line = { fill: "none", stroke: colors.platforms, strokeWidth: 1.2 };
+  return (
+    <g data-testid="transformation" data-form={form}>
+      <g transform={`translate(0 ${-down}) scale(1 ${tall})`}>
+        <clipPath id={id}>
+          <polygon points={outline} />
+        </clipPath>
+        <polygon points={outline} fill={surface} />
+        <polygon points={outline} transform={`translate(0 ${-deep})`} fill={colors.body} clipPath={`url(#${id})`} />
+        {slopes.filter((slope) => slope[0][1] * tall - down > UNDER + 1).map((slope) => (
+          <polyline key={slope[0][0]} data-testid="platform" points={pointsOf(slope)} {...line} />
+        ))}
+      </g>
+      {platforms.map(([l, r, y]) => y * tall - down > UNDER && <line key={l} data-testid="platform" x1={l} x2={r} y1={y * tall - down} y2={y * tall - down} {...line} />)}
+      {turn !== undefined && (
+        <g data-testid="windmill" transform={`translate(${MILL.x} ${MILL.y * tall - down}) scale(1 ${tall}) rotate(${turn})`} fill={colors.platforms}>
+          <rect x={-MILL.reach} width={MILL.reach * 2} y={-MILL.thick / 2} height={MILL.thick} />
+          <rect y={-MILL.reach} height={MILL.reach * 2} x={-MILL.thick / 2} width={MILL.thick} />
+          <circle r={MILL.hub} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+function Stage({ stage, known, randall, stadium }: { stage: StageShape; known?: Platform[]; randall?: Platform; stadium?: Standing[] }) {
   const id = useId();
   const { surface, body, platforms } = stage.colors;
+  // Transformations come up out of the middle, so there's nothing in it but them.
+  const ground = stadium ? `${stage.ground} ${-PIT.reach},0 ${-PIT.reach},${PIT.depth} ${PIT.reach},${PIT.depth} ${PIT.reach},0` : stage.ground;
   return (
     <>
       {/* Behind the stage, which he goes past. */}
@@ -46,14 +84,23 @@ function Stage({ stage, known, randall }: { stage: StageShape; known?: Platform[
         <rect x={-200} y={-BODY_FROM - 4} width={400} height={200} />
       </clipPath>
       <clipPath id={`${id}ground`}>
-        <polygon points={stage.ground} />
+        <polygon points={ground} />
       </clipPath>
-      <polygon points={stage.ground} fill={surface} clipPath={`url(#${id}top)`} />
+      <polygon points={ground} fill={surface} clipPath={`url(#${id}top)`} />
       <g clipPath={`url(#${id}ground)`} fill={body}>
-        <polygon points={stage.ground} transform={`translate(0 ${-SURFACE_DEPTH})`} />
+        <polygon points={ground} transform={`translate(0 ${-SURFACE_DEPTH})`} />
         <rect x={-200} y={-200} width={400} height={200 - BODY_FROM} />
       </g>
-      {(known ?? stage.platforms).filter(([, , y]) => y > UNDER).map(([l, r, y]) => (
+      {stadium && (
+        <>
+          <rect x={-PIT.reach} width={PIT.reach * 2} y={PIT.depth - BODY_FROM} height={BODY_FROM} fill={body} />
+          {/* The one on its way out is in front. */}
+          {stadium.toReversed().map((standing) => (
+            <Transformation key={standing.form} standing={standing} colors={stage.colors} />
+          ))}
+        </>
+      )}
+      {!stadium && (known ?? stage.platforms).filter(([, , y]) => y > UNDER).map(([l, r, y]) => (
         <line key={`${l}`} data-testid="platform" x1={l} x2={r} y1={y} y2={y} stroke={platforms} strokeWidth={1.2} {...(!known && stage.moving && y < 40 && DASHES)} />
       ))}
     </>
@@ -151,7 +198,7 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, ghost =
   return (
     <svg width={width} height={height} viewBox={camera} style={{ display: "block" }} aria-hidden>
       <g transform="scale(1 -1)">
-        {stage && <Stage stage={stage} known={frame.platforms} randall={frame.randall} />}
+        {stage && <Stage stage={stage} known={frame.platforms} randall={frame.randall} stadium={frame.stadium} />}
         {frame.rings?.map(({ x, y, age }, i) => {
           // Often where a scenario is decided, so it bursts. Only the frame they jump on is filled in, so scrubbing can't miss it.
           if (age === 0) {

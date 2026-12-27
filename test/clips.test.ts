@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pressesIn, spansOf } from '../electron/main/clips/find'
+import { pressesIn, spanAt, spansOf, stocksOf, type Stock } from '../electron/main/clips/find'
 import { shortName } from '../electron/main/clips/names'
 import { inputsFromFrames, type ReplayFrames } from '../electron/main/preview/motion'
 
@@ -58,6 +58,30 @@ describe('what a press keeps', () => {
   })
   it('two close together are one longer clip', () => expect(spans([5000, 5600, 9000])).toEqual([{ from: 3800, to: 5780, press: 5000 }, { from: 7800, to: 9180, press: 9000 }]))
   it('only yours', () => expect(spansOf({ right: [{ player: 1, frame: 5000 }], down: [], last: 9000 }, 0)).toEqual([]))
+})
+
+describe('the stock a press is about', () => {
+  const them = (from: number, to: number): Stock => ({ who: 'them', from, to })
+  const you = (from: number, to: number): Stock => ({ who: 'you', from, to })
+  const at = (press: number, ...stocks: Stock[]) => {
+    const { from, to } = spanAt(press, 20_000, stocks)
+    return [from, to]
+  }
+  it('is the one you just took, however long it was', () => expect(at(5250, them(1000, 5000), them(5100, 5700))).toEqual([1000, 5150]))
+  it('or the one you are about to', () => expect(at(4980, them(1000, 5000))).toEqual([1000, 5150]))
+  it('or the one you just lost', () => expect(at(5100, you(3000, 5000), them(1000, 9000))).toEqual([3000, 5150]))
+  it('but yours second', () => expect(at(5100, you(3000, 5050), them(1000, 5000))).toEqual([1000, 5150]))
+  it('and nothing when it was too long ago, or too far off', () => expect(at(5600, them(1000, 5000), them(5200, 6300))).toEqual([4400, 5780]))
+  it('two presses in one are one clip, and two in a row are two', () => {
+    const presses = (...frames: number[]) => ({ right: frames.map((frame) => ({ player: 0, frame })), down: [], last: 20_000 })
+    const stocks = [them(1000, 5000), them(5100, 6000)]
+    expect(spansOf(presses(4990, 5080), 0, stocks)).toEqual([{ from: 1000, to: 5150, press: 4990 }])
+    expect(spansOf(presses(5050, 6050), 0, stocks)).toHaveLength(2)
+  })
+  it('starts off the respawn platform, and the last one goes to the end', () => {
+    const doing = [[-39, 14], [100, 0], [160, 11], [200, 12], [260, 13], [300, 29], [301, 14], [900, 24]].map(([frame, action]) => ({ frame, action }))
+    expect(stocksOf('them', doing)).toEqual([them(-39, 100), them(300, 900)])
+  })
 })
 
 it('names characters like scenarios do', () => expect([0, 2, 3, 14, 15, 21, 22].map(shortName)).toEqual(['falcon', 'fox', 'gnw', 'ics', 'puff', 'ylink', 'doc']))

@@ -127,7 +127,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
               {view.card.length}/{view.cap}
             </Box>
           </FolderTab>
-          <FolderTab id="clips" isOpen={tab === "clips"} onOpen={() => onTab("clips")} tip={tab === "clips" ? picking : [{ label: "What you kept with D-pad right, and missed punishes", hotkeys: ["clips"] }]}>
+          <FolderTab id="clips" isOpen={tab === "clips"} onOpen={() => onTab("clips")} tip={tab === "clips" ? picking : [{ label: "What you kept with D-pad right", hotkeys: ["clips"] }]}>
             Clips
             {clipCount > 0 && (
               <Box component="span" sx={numberSx}>

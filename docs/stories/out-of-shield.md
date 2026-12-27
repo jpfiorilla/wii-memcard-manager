@@ -17,6 +17,11 @@ It puts the hitboxes where they'd really be and checks them against where the ot
 
 Jump speeds, gravity and drift are from ssbm_utils, upB movement is from libmelee, and `scripts/build-out-of-shield.py` puts them together.
 
+## Clips of them, paused (1.23.1)
+
+The app used to make a clip of every punish it said you missed, and list 50 of them under your own. Nobody asked for them, and it wasn't clear what they were.
+They're gone, and it doesn't make more. `FINDS_PUNISHES` in `electron/main/clips/index.ts` turns it back on. The mark on the timeline stays.
+
 ## How often it's right
 
 Checked on 103 real games, mostly Marth, against what players really did out of shield while they were plus:

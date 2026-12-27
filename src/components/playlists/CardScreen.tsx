@@ -20,7 +20,8 @@ import { useToCard } from "@/hooks/useToCard";
 import type { Trash } from "@/hooks/useTrash";
 import { say, sayProblem, sayWhenDone, setGoTo, goTo, type Place } from "@/components/messages/messages";
 import { sayWithUndo, undoLast } from "@/undo";
-import { DeleteForGoodDialog } from "./DeleteForGoodDialog";
+import { DeleteForeverDialog } from "./DeleteForeverDialog";
+import { EmptyTrash } from "./EmptyTrash";
 import { NoClips } from "./NoClips";
 import { SidePanel, type SideTab, type Source } from "./SidePanel";
 import { useCardView } from "./useCardView";
@@ -57,7 +58,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [asking, setAsking] = useState<CardRecording[] | null>(null);
   /** From the Trash, once you say so. */
-  const [deletingForGood, setDeletingForGood] = useState<CardRecording[] | null>(null);
+  const [deletingForever, setDeletingForever] = useState<CardRecording[] | null>(null);
   const [cardView, setCardView] = useCardView();
   /** Where an answer sent the player, until they go somewhere else. */
   const [sent, setSent] = useState<Sent | null>(lastState?.sent ?? null);
@@ -186,12 +187,12 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   /** Deleting the one in the player moves on to the next that's left; deleting any other leaves the player alone. */
   const remove = (recordings: CardRecording[]) => {
     if (!recordings.length) return;
-    if (isTrash) return setDeletingForGood(recordings);
+    if (isTrash) return setDeletingForever(recordings);
     takeOut(recordings);
     const what = recordings.length > 1 ? `${recordings.length} ${list}` : recordings[0].name;
     void (isClips ? mine.remove(recordings) : onDelete(recordings)).then((gone) => {
       if (!gone.length) return;
-      const title = `${gone.length < recordings.length ? `${gone.length} of ${what}` : what} ${gone.length > 1 ? "are" : "is"} in the Trash`;
+      const title = `Deleted ${gone.length < recordings.length ? `${gone.length} of ${what}` : what}`;
       sayWithUndo({ title, isInTrash: true }, async () => {
         const back = await trash.putBack(gone);
         if (back.length) await showThem(back[0].to, back.map((b) => b.path));
@@ -203,11 +204,9 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     takeOut(recordings);
     const back = await trash.putBack(recordings.map((r) => r.path));
     if (!back.length) return;
-    const isBoth = new Set(back.map((b) => b.to)).size > 1;
     const { to } = back[0];
     const there = back.filter((b) => b.to === to).map((b) => b.path);
-    const what = back.length > 1 ? `${back.length} are` : `${recordings[0].name} is`;
-    say({ title: `${what} back${isBoth ? "" : ` in ${to === "clips" ? "Clips" : "Scenarios"}`}`, action: { label: "Show", run: () => void showThem(to, there) } });
+    say({ title: `Restored ${back.length > 1 ? back.length : recordings[0].name}`, action: { label: "Show", run: () => void showThem(to, there) } });
   };
   const takeOut = (recordings: CardRecording[]) => {
     const isLeft = (r: CardRecording) => !recordings.includes(r);
@@ -268,7 +267,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     ...(isTrash && { putBack: { down: () => void putBack(chosen) } }),
     scenarios: { down: () => openTab("scenarios") },
     clips: { down: () => openTab("clips") },
-    ...(chosen.length > 0 && !trimming && !isTrash && !chosen.some((r) => r.punish) && { [isClips ? "toScenario" : "toClip"]: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
+    ...(chosen.length > 0 && !trimming && !isTrash && !chosen.some((r) => r.punish) && { convert: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
     exportVideo: { down: () => selected && !trimming && void exportVideo(selected, part) },
   });
 
@@ -297,7 +296,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
       />
       <SidePanel tab={tab} onTab={openTab} view={view} source={source} trashCount={trash.items.length} isTrashOpen={source === "trash"} onTrash={openTrash} clipCount={mine.clips.length} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
         {source === "trash" && !trash.items.length ? (
-          <Box sx={{ flex: 1, display: "grid", placeItems: "center", color: "text.secondary" }}>Nothing in here</Box>
+          <EmptyTrash />
         ) : source !== "trash" && tab === "clips" && mine.isLoaded && !mine.clips.length ? (
           <NoClips />
         ) : tab !== "chat" ? (
@@ -342,13 +341,13 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
         onConvert={(recordings, to) => void convert(recordings, to)}
         onExport={(recording) => void exportVideo(recording, partOf(recording))}
       />
-      {deletingForGood && (
-        <DeleteForGoodDialog
-          recordings={deletingForGood}
-          onClose={() => setDeletingForGood(null)}
+      {deletingForever && (
+        <DeleteForeverDialog
+          recordings={deletingForever}
+          onClose={() => setDeletingForever(null)}
           onDelete={() => {
-            takeOut(deletingForGood);
-            void trash.remove(deletingForGood.map((r) => r.path));
+            takeOut(deletingForever);
+            void trash.remove(deletingForever.map((r) => r.path));
           }}
         />
       )}

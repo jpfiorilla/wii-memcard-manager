@@ -66,4 +66,4 @@ A problem gives way to whatever's new, and comes back after it. Command Z works 
 
 ## To decide
 
-- **Looking back:** B forgets. If you miss them, C's list can come from clicking the spinner's place later on.
+- **Looking back:** B forgets. That would be [the bell](bell.md), later.

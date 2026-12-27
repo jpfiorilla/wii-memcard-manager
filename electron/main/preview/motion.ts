@@ -160,7 +160,7 @@ export function cutMotion({ frames, around, ...rest }: Motion, from: number, to:
 }
 
 /** Slippi's button bits, and TM:CE's for the same button. */
-const BUTTONS: [slippi: number, tmce: number][] = [[0x0010, 1], [0x0020, 2], [0x0040, 4], [0x0400, 8], [0x0800, 16], [0x0200, 32], [0x0100, 64], [0x0008, 128]]
+export const BUTTONS: [slippi: number, tmce: number][] = [[0x0010, 1], [0x0020, 2], [0x0040, 4], [0x0400, 8], [0x0800, 16], [0x0200, 32], [0x0100, 64], [0x0008, 128]]
 
 /** The same as a scenario keeps: the first one is what leads to the second frame. */
 export function inputsFromFrames(frames: ReplayFrames, port: number, start: number, length: number): ControllerInput[] {

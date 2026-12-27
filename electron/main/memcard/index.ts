@@ -6,7 +6,7 @@ import { during } from '../activity'
 import { mergeUserSettings, readUserSettings, type MemcardUserSettings } from '../userSettings'
 import { getWiiSyncStatus, reconfigureWiiSync, setAfterWiiDeletions } from '../wiiSync'
 import type { CustomPlaylist } from '../playlists'
-import { broadcast, onPlaylistsChanged, playlistsChanged } from './broadcast'
+import { broadcast, playlistsChanged } from './broadcast'
 import { rebuildNow, rebuildAndWait, checkSdCards } from './build'
 import { reconfigureVolumeWatcher } from './sdCard'
 import { startFolderWatch, stopFolderWatch } from './watch'
@@ -21,7 +21,6 @@ export async function resumeMemcardSession() {
   const s = await readUserSettings()
   log.info('[settings]', {
     gciFolder: s.gciFolder,
-    rawPath: s.rawPath,
     folderWatchEnabled: s.folderWatchEnabled,
     autoBuildRaw: s.autoBuildRaw,
     stagingDir: s.stagingDir,

@@ -25,5 +25,3 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     </ThemeProvider>
   </React.StrictMode>,
 )
-
-postMessage({ payload: 'removeLoading' }, '*')

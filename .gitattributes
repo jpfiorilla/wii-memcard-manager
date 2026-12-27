@@ -1,2 +1,4 @@
 # The same line endings everywhere, so what a file says does not depend on who checked it out.
 * text=auto eol=lf
+# Nintendont has both kinds of line endings, and a patch has to match them.
+*.patch -text

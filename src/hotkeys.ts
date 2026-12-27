@@ -1,6 +1,7 @@
 /**
  * Every hotkey in the app, in one place. Bind them with useHotkeys, and show them with Tip (or
  * Keycaps in a menu), so what a tooltip says is always what the key does.
+ * Never Command, Shift and a number: those take screenshots.
  */
 import { useEffect, useRef } from "react";
 import { reportHotkey } from "./usage";
@@ -27,9 +28,6 @@ export const HOTKEYS = {
   trash: { keys: ["3"], cap: isMac ? "⌘ 3" : "Ctrl 3", withCommand: true },
   undo: { keys: ["z"], cap: isMac ? "⌘ Z" : "Ctrl Z", withCommand: true, notInText: true },
   putBack: { keys: ["Backspace"], cap: isMac ? "⌘ ⌫" : "Ctrl ⌫", withCommand: true, notInText: true },
-  // With Shift the number row types these instead, on some keyboards.
-  toScenario: { keys: ["1", "!"], cap: isMac ? "⇧ ⌘ 1" : "Ctrl Shift 1", withCommand: true, withShift: true },
-  toClip: { keys: ["2", "@"], cap: isMac ? "⇧ ⌘ 2" : "Ctrl Shift 2", withCommand: true, withShift: true },
   chat: { keys: ["l"], cap: isMac ? "⌘ L" : "Ctrl L", withCommand: true },
   update: { keys: ["u"], cap: isMac ? "⌘ U" : "Ctrl U", withCommand: true },
   playPause: { keys: [" ", "k"], cap: ["Space", "K"] },
@@ -39,6 +37,7 @@ export const HOTKEYS = {
   skipForward: { keys: ["ArrowRight"], cap: "→" },
   hitboxes: { keys: ["h"], cap: "H" },
   di: { keys: ["d"], cap: "D" },
+  convert: { keys: ["c"], cap: "C" },
   inputs: { keys: ["i"], cap: "I" },
   rhythm: { keys: ["r"], cap: "R" },
   nudgeBack: { keys: ["["], cap: "[" },
@@ -73,7 +72,11 @@ const idsWith = (e: KeyboardEvent) => {
   return (Object.keys(HOTKEYS) as HotkeyId[]).filter((id) => (HOTKEYS[id].keys as string[]).includes(key));
 };
 
+/** Those take screenshots, so they never do anything here, whatever a number does without Shift. */
+const isScreenshot = (e: KeyboardEvent) => e.shiftKey && (e.metaKey || e.ctrlKey) && (/^(Digit|Numpad)\d$/.test(e.code) || /^\d$/.test(e.key));
+
 const idFor = (e: KeyboardEvent) => {
+  if (isScreenshot(e)) return undefined;
   const isCommand = isMac ? e.metaKey : e.ctrlKey;
   // Shift only matters where it makes a different hotkey.
   const ids = idsWith(e).filter((id) => Boolean((HOTKEYS[id] as Hotkey).withCommand) === isCommand);

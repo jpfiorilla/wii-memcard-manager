@@ -40,7 +40,7 @@ it('Shift and Command clicks select several, and deleting them can be undone', a
   const folder = path.join(app.dir, 'scenarios')
   await app.page.keyboard.press('Delete')
   await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(21), 10_000)
-  await app.page.getByText('4 scenarios are in the Trash').waitFor()
+  await app.page.getByText('Deleted 4 scenarios').waitFor()
   await app.page.getByRole('button', { name: 'Undo' }).click()
   await vi.waitFor(() => expect(fs.readdirSync(folder).filter((f) => f.endsWith('.gci'))).toHaveLength(25), 10_000)
 })
@@ -51,14 +51,14 @@ it('the Trash keeps what was deleted after the app was closed, and only deletes 
   await app.rows.nth(0).click()
   await app.rows.nth(2).click({ modifiers: ['Shift'] })
   await app.page.keyboard.press('Delete')
-  await app.page.getByText('3 scenarios are in the Trash').waitFor()
+  await app.page.getByText('Deleted 3 scenarios').waitFor()
   app = await app.reopen()
   await app.page.getByRole('button', { name: 'Trash, 3' }).click()
   await vi.waitFor(async () => expect(await app.rows.count()).toBe(3))
   expect(await app.pageScrolls()).toBe(false)
 
   await app.page.keyboard.press(`${mod}+Backspace`)
-  await app.page.getByText('is back in Scenarios').waitFor()
+  await app.page.getByText('Restored ').waitFor()
   await vi.waitFor(async () => expect(await app.rows.count()).toBe(2))
   expect(gcis()).toBe(23)
 
@@ -67,8 +67,8 @@ it('the Trash keeps what was deleted after the app was closed, and only deletes 
   expect(await app.rows.count()).toBe(2)
   await app.page.getByRole('dialog').waitFor({ state: 'detached' })
   await app.page.keyboard.press('Delete')
-  await app.page.getByRole('dialog').getByRole('button', { name: 'Delete for good' }).click()
-  await app.page.getByRole('button', { name: 'Trash, 1' }).waitFor()
+  await app.page.getByRole('dialog').getByRole('button', { name: 'Delete forever' }).click()
+  await vi.waitFor(async () => expect(await app.rows.count()).toBe(1))
   await app.page.keyboard.press(`${mod}+1`)
   await vi.waitFor(async () => expect(await app.rows.count()).toBe(23))
 })
@@ -77,12 +77,22 @@ it('Command Z brings it back without the message', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   await app.rows.nth(4).click()
   await app.page.keyboard.press('Delete')
-  await app.page.getByText('is in the Trash').waitFor()
+  await app.page.getByText('Deleted DK').waitFor()
   await app.page.getByRole('button', { name: 'Trash, 1' }).click()
   await app.page.keyboard.press(`${mod}+z`)
   await app.page.getByRole('button', { name: 'Trash, 0' }).waitFor()
   await vi.waitFor(async () => expect(await app.rows.count()).toBe(25))
   expect(await app.rows.nth(4).getAttribute('aria-current')).toBe('true')
+})
+
+it('Command, Shift and a number does nothing, since that takes a screenshot', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  await app.rows.nth(4).click()
+  for (const n of '0123456789') await app.page.keyboard.press(`${mod}+Shift+Digit${n}`)
+  await app.page.waitForTimeout(500)
+  expect(await app.rows.count()).toBe(25)
+  expect(await app.rows.nth(4).getAttribute('aria-current')).toBe('true')
+  expect(await app.page.getByRole('tab', { name: /^Scenarios/ }).getAttribute('aria-selected')).toBe('true')
 })
 
 it('Command 2 opens Clips, which says how to make one and leaves the scenario in the player', async () => {

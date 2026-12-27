@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Box, ButtonBase, Tooltip } from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import GridViewIcon from "@mui/icons-material/GridView";
@@ -78,12 +79,11 @@ const AROUND = "25px";
 const COMPUTER = /mac/i.test(navigator.platform) ? "Mac" : "computer";
 
 /** Under both lists, always there, so nothing moves when you delete something. */
-const TrashRow = ({ count, isOpen, onClick }: { count: number; isOpen: boolean; onClick: () => void }) => (
-  <Tip placement="top" lines={[{ label: isOpen ? "Back to the list" : "What you deleted, here or on the Wii", hotkeys: ["trash"] }]}>
+const TrashRow = ({ count, backTo, onClick }: { count: number; /** The list it was opened over, when it's open. */ backTo: string | null; onClick: () => void }) => (
+  <Tip placement="top" lines={[{ label: backTo ? "Close Trash" : "Open Trash", hotkeys: ["trash"] }]}>
     <ButtonBase
       data-track="Open the Trash"
-      aria-pressed={isOpen}
-      aria-label={`Trash, ${count}`}
+      aria-label={backTo ? `Back to ${backTo}` : `Trash, ${count}`}
       onClick={onClick}
       sx={{
         flex: "none",
@@ -94,17 +94,16 @@ const TrashRow = ({ count, isOpen, onClick }: { count: number; isOpen: boolean; 
         justifyContent: "flex-start",
         borderTop: `1px solid ${LINE}`,
         borderRadius: "0 0 8px 8px",
-        bgcolor: isOpen ? RAISED_ON : "transparent",
-        color: isOpen ? TEXT : QUIET,
+        color: QUIET,
         fontSize: SIZE.body,
         fontWeight: 500,
-        "&:hover": { bgcolor: isOpen ? RAISED_ON : HOVER },
+        "&:hover": { bgcolor: HOVER },
         "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" },
       }}
     >
-      <DeleteOutlineIcon sx={{ fontSize: 18 }} />
-      Trash
-      {count > 0 && (
+      {backTo ? <ArrowBackIcon sx={{ fontSize: 18 }} /> : <DeleteOutlineIcon sx={{ fontSize: 18 }} />}
+      {backTo ? `Back to ${backTo}` : "Trash"}
+      {!backTo && count > 0 && (
         <Box component="span" sx={{ fontSize: SIZE.small, fontWeight: 400, fontVariantNumeric: "tabular-nums" }}>
           {count}
         </Box>
@@ -146,8 +145,6 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
     onCardView(next);
   };
   const about = [view.shuffles ? "A new mix after every Wii sync." : "", view.gameSaves > 0 ? "The TM:CE save is always on the card too." : ""].filter(Boolean).join(" ");
-  /** The row is that color itself with the Trash open. */
-  const on = isTrashOpen ? "rgba(255, 255, 255, 0.16)" : RAISED_ON;
   const views = [
     { value: "list" as const, label: "List", icon: <FormatListBulletedIcon sx={{ fontSize: 18 }} /> },
     { value: "grid" as const, label: "Grid", icon: <GridViewIcon sx={{ fontSize: 16 }} /> },
@@ -166,7 +163,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
           <FolderTab
             id="scenarios"
             edge="left"
-            isOpen={tab === "scenarios"}
+            isOpen={tab === "scenarios" && !isTrashOpen}
             onOpen={() => onTab("scenarios")}
             note={about || undefined}
             tip={tab === "scenarios" ? picking : [{ label: "Scenarios on the card", hotkeys: ["scenarios"] }]}
@@ -176,7 +173,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
               {view.card.length}/{view.cap}
             </Box>
           </FolderTab>
-          <FolderTab id="clips" isOpen={tab === "clips"} onOpen={() => onTab("clips")} tip={tab === "clips" ? picking : [{ label: "What you kept with D-pad right", hotkeys: ["clips"] }]}>
+          <FolderTab id="clips" isOpen={tab === "clips" && !isTrashOpen} onOpen={() => onTab("clips")} tip={tab === "clips" ? picking : [{ label: "What you kept with D-pad right", hotkeys: ["clips"] }]}>
             Clips
             {clipCount > 0 && (
               <Box component="span" sx={numberSx}>
@@ -213,12 +210,15 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
       >
         {/* Already as wide as it's going to be, so the edge uncovers it instead of squeezing it. */}
         <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", ...(isGliding && { width: `calc(${WIDTH[cardView]} - ${AROUND})` }) }}>
-          {isTrashOpen && (
-            <Box sx={{ flex: "none", height: 24, display: "flex", alignItems: "center", fontSize: SIZE.body }}>
-              <Box component="span" sx={{ mr: "auto", fontWeight: 600 }}>
-                In the Trash
+          {isTrashOpen && trashCount > 0 && (
+            <Box sx={{ flex: "none", height: 28, display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.body }}>
+              <Box component="h2" sx={{ m: 0, font: "inherit", fontSize: SIZE.title, fontWeight: 700 }}>
+                Trash
               </Box>
-              <Tooltip describeChild title={`After that, scenarios go to the Trash on your ${COMPUTER}, and clips are gone`}>
+              <Box component="span" sx={{ mr: "auto", color: QUIET, fontVariantNumeric: "tabular-nums" }}>
+                {trashCount}
+              </Box>
+              <Tooltip describeChild title={`After that, scenarios move to the Trash on your ${COMPUTER} and clips are deleted`}>
                 <Box component="span" sx={{ color: QUIET }}>
                   Kept for 30 days
                 </Box>
@@ -229,7 +229,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
         </Box>
         {isList && (
           <Box sx={{ flex: "none", position: "relative", mx: "-11px" }}>
-            <TrashRow count={trashCount} isOpen={isTrashOpen} onClick={onTrash} />
+            <TrashRow count={trashCount} backTo={isTrashOpen ? (tab === "clips" ? "Clips" : "Scenarios") : null} onClick={onTrash} />
             <Box role="group" aria-label="Show as" sx={{ display: "flex", gap: "2px", position: "absolute", right: "5px", top: "4px" }}>
               {views.map(({ value, label, icon }) => (
                 <Tip key={value} placement="top" lines={[{ label }]}>
@@ -238,7 +238,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
                     aria-pressed={cardView === value}
                     data-track={`Show as ${value}`}
                     onClick={() => pickView(value)}
-                    sx={{ width: 28, height: 26, borderRadius: "6px", color: cardView === value ? TEXT : QUIET, bgcolor: cardView === value ? on : "transparent", "&:hover": { bgcolor: cardView === value ? on : HOVER } }}
+                    sx={{ width: 28, height: 26, borderRadius: "6px", color: cardView === value ? TEXT : QUIET, bgcolor: cardView === value ? RAISED_ON : "transparent", "&:hover": { bgcolor: cardView === value ? RAISED_ON : HOVER } }}
                   >
                     {icon}
                   </ButtonBase>

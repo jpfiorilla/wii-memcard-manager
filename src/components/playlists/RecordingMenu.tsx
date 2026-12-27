@@ -138,9 +138,9 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onPutBack,
       slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 320 } }, list: { "aria-label": many ? `${many} ${playlists ? "scenarios" : "clips"}` : recordings[0].name } }}
     >
       {isTrash && (
-        <MenuItem data-track="Right-click menu > Put back" onClick={pick(() => onPutBack(recordings))}>
+        <MenuItem data-track="Right-click menu > Restore" onClick={pick(() => onPutBack(recordings))}>
           <UndoIcon sx={{ fontSize: 20 }} />
-          Put back {many}
+          Restore {many}
           <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
             <Keycaps hotkeys={["putBack"]} />
           </Box>
@@ -174,7 +174,7 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onPutBack,
       {!isTrash && !recordings.some((r) => r.punish) && <ConvertItem recordings={recordings} to={to} onConvert={pick(() => onConvert(recordings, to))} />}
       <MenuItem data-track="Right-click menu > Delete" data-track-detail={many ? `${many} scenarios` : recordings[0].name} onClick={pick(() => onDelete(recordings))}>
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
-        Delete {many} {isTrash && "for good"}
+        Delete {many} {isTrash && "forever"}
         <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
           <Keycaps hotkeys={["delete"]} />
         </Box>

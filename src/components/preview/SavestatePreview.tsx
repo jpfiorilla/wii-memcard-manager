@@ -396,8 +396,24 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
           sx={{ position: "absolute", left: 12, right: 12, top: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button": { pointerEvents: "auto" }, ...FADES }}
         >
           <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
+            {/* From what changes the picture least while it plays to what changes it most: DI moves the camera. */}
             <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
               <HitboxIcon />
+            </StageButton>
+            <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" note={states ? "And missed L-cancels" : undefined} track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
+              <PlusMinusIcon />
+            </StageButton>
+            <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
+            <StageButton
+              label="Show controller inputs"
+              does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
+              hotkey="inputs"
+              track="Toggle controller inputs"
+              isOn={showsInputs && hasInputs}
+              isUnavailable={!hasInputs}
+              onClick={toggleInputs}
+            >
+              <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
             </StageButton>
             <StageButton
               label="Show DI while it plays"
@@ -411,21 +427,6 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
             >
               <DiIcon />
             </StageButton>
-            <StageButton
-              label="Show controller inputs"
-              does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
-              hotkey="inputs"
-              track="Toggle controller inputs"
-              isOn={showsInputs && hasInputs}
-              isUnavailable={!hasInputs}
-              onClick={toggleInputs}
-            >
-              <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
-            </StageButton>
-            <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" note={states ? "And missed L-cancels" : undefined} track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
-              <PlusMinusIcon />
-            </StageButton>
-            <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
           </Box>
           <Box sx={{ flex: 1 }} />
           {isLoop && (

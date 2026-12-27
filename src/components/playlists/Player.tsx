@@ -138,10 +138,10 @@ export function Player({ recording, link, onMenu, onRename, deletes, isClip, onD
         {trimming ? <TrimBar {...trimming} /> : <>
         {recording ? <NameField key={recording.path} name={recording.name} onRename={onPutBack ? undefined : onRename} /> : <Box sx={{ flex: 1 }} />}
         {onPutBack && (
-          <Tip lines={[{ label: "Back where it was, the way it was", hotkeys: ["putBack"] }]}>
-            <ButtonBase data-track="Put back" onClick={onPutBack} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
+          <Tip lines={[{ label: "Goes back where it was", hotkeys: ["putBack"] }]}>
+            <ButtonBase data-track="Restore" onClick={onPutBack} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
               <UndoIcon sx={{ fontSize: 20 }} />
-              Put back {deletes > 1 && deletes}
+              Restore {deletes > 1 && deletes}
             </ButtonBase>
           </Tip>
         )}
@@ -163,12 +163,12 @@ export function Player({ recording, link, onMenu, onRename, deletes, isClip, onD
             </ButtonBase>
           </Tip>
         )}
-        <Tip lines={[{ label: onPutBack ? "Delete it for good" : "Move to the Trash", hotkeys: ["delete"] }]}>
+        <Tip lines={[{ label: onPutBack ? "Delete forever" : "Move to Trash", hotkeys: ["delete"] }]}>
           <span>
-            <ButtonBase data-track="Delete recording" aria-label={onPutBack ? "Delete for good" : undefined} data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
+            <ButtonBase data-track="Delete recording" aria-label={onPutBack ? "Delete forever" : undefined} data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
               <DeleteOutlineIcon sx={{ fontSize: 20 }} />
               <Box component="span" sx={onPutBack ? { "@container (max-width: 560px)": { display: "none" } } : undefined}>
-                Delete {deletes > 1 && deletes} {onPutBack && "for good"}
+                Delete {deletes > 1 && deletes} {onPutBack && "forever"}
               </Box>
             </ButtonBase>
           </span>

@@ -1,16 +1,13 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { app } from 'electron'
+import { takingTurns, writeWhole } from './wholeFile'
 import { DEFAULT_PLAYLIST, sanitizeCustomPlaylist, type CustomPlaylist } from './playlists'
-
-export type GciPathOverride = 'neutral' | 'exclude' | 'include'
 
 const FILE_NAME = 'memcard-user-settings.json'
 
 export type MemcardUserSettings = {
   gciFolder: string | null
-  rawPath: string | null
-  lastGciPath: string | null
   folderWatchEnabled: boolean
   /** Where auto-built .raw files are written before SD copy. */
   stagingDir: string | null
@@ -24,14 +21,10 @@ export type MemcardUserSettings = {
   autoCopyToSd: boolean
   /** If true, main process shows a confirm dialog before each SD copy. */
   confirmBeforeSdCopy: boolean
-  /** Only treat volumes with this path as Wii SD targets (reduces false copies). */
-  requireNintendontPath: boolean
   /** Normalize dentry filenames when importing GCIs onto a card. */
   gciFilenameSanitize: 'none' | 'ascii-title' | 'ascii-upper' | 'ascii-lower' | 'tmce-short'
   /** macOS/Windows: show Electron Notification Center messages (SD, batch build, volume). */
   notificationsEnabled: boolean
-  /** Absolute .gci paths → override (omit key = neutral automatic behavior). */
-  gciPathOverrides: Record<string, GciPathOverride>
   /** Serve staged .raw images to the Wii "TM Sync" app over the LAN. */
   wiiSyncEnabled: boolean
   /** HTTP port for TM Sync (UDP discovery is always 8643). */
@@ -54,30 +47,12 @@ export type MemcardUserSettings = {
   shuffleSeed: number
 }
 
-function sanitizeGciPathOverrides(
-  raw: unknown,
-): Record<string, GciPathOverride> {
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    return {}
-  }
-  const out: Record<string, GciPathOverride> = {}
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof k !== 'string' || k.length === 0) continue
-    if (v === 'exclude' || v === 'include' || v === 'neutral') {
-      out[k] = v
-    }
-  }
-  return out
-}
-
 function isValidPort(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1024 && n <= 65535
 }
 
 const defaults: MemcardUserSettings = {
   gciFolder: null,
-  rawPath: null,
-  lastGciPath: null,
   folderWatchEnabled: false,
   stagingDir: null,
   gciBatchDebounceMs: 4000,
@@ -85,10 +60,8 @@ const defaults: MemcardUserSettings = {
   autoBuildRaw: true,
   autoCopyToSd: true,
   confirmBeforeSdCopy: false,
-  requireNintendontPath: true,
   gciFilenameSanitize: 'none',
   notificationsEnabled: true,
-  gciPathOverrides: {},
   wiiSyncEnabled: true,
   wiiSyncPort: 8642,
   maxReplaysPerCard: 25,
@@ -105,45 +78,15 @@ function filePath(): string {
   return path.join(app.getPath('userData'), FILE_NAME)
 }
 
-function merge(a: MemcardUserSettings, partial: Partial<MemcardUserSettings>): MemcardUserSettings {
-  return {
-    gciFolder: partial.gciFolder !== undefined ? partial.gciFolder : a.gciFolder,
-    rawPath: partial.rawPath !== undefined ? partial.rawPath : a.rawPath,
-    lastGciPath: partial.lastGciPath !== undefined ? partial.lastGciPath : a.lastGciPath,
-    folderWatchEnabled:
-      partial.folderWatchEnabled !== undefined ? partial.folderWatchEnabled : a.folderWatchEnabled,
-    stagingDir: partial.stagingDir !== undefined ? partial.stagingDir : a.stagingDir,
-    gciBatchDebounceMs:
-      partial.gciBatchDebounceMs !== undefined ? partial.gciBatchDebounceMs : a.gciBatchDebounceMs,
-    nintendontSavesRelativePath:
-      partial.nintendontSavesRelativePath !== undefined
-        ? partial.nintendontSavesRelativePath
-        : a.nintendontSavesRelativePath,
-    autoBuildRaw: partial.autoBuildRaw !== undefined ? partial.autoBuildRaw : a.autoBuildRaw,
-    autoCopyToSd: partial.autoCopyToSd !== undefined ? partial.autoCopyToSd : a.autoCopyToSd,
-    confirmBeforeSdCopy:
-      partial.confirmBeforeSdCopy !== undefined ? partial.confirmBeforeSdCopy : a.confirmBeforeSdCopy,
-    requireNintendontPath:
-      partial.requireNintendontPath !== undefined ? partial.requireNintendontPath : a.requireNintendontPath,
-    gciFilenameSanitize:
-      partial.gciFilenameSanitize !== undefined ? partial.gciFilenameSanitize : a.gciFilenameSanitize,
-    notificationsEnabled:
-      partial.notificationsEnabled !== undefined ? partial.notificationsEnabled : a.notificationsEnabled,
-    gciPathOverrides:
-      partial.gciPathOverrides !== undefined ? partial.gciPathOverrides : a.gciPathOverrides,
-    wiiSyncEnabled: partial.wiiSyncEnabled !== undefined ? partial.wiiSyncEnabled : a.wiiSyncEnabled,
-    wiiSyncPort: partial.wiiSyncPort !== undefined ? partial.wiiSyncPort : a.wiiSyncPort,
-    maxReplaysPerCard:
-      partial.maxReplaysPerCard !== undefined ? partial.maxReplaysPerCard : a.maxReplaysPerCard,
-    autoOrganizeGcis:
-      partial.autoOrganizeGcis !== undefined ? partial.autoOrganizeGcis : a.autoOrganizeGcis,
-    mainCharacter: partial.mainCharacter !== undefined ? partial.mainCharacter : a.mainCharacter,
-    mainCostume: partial.mainCostume !== undefined ? partial.mainCostume : a.mainCostume,
-    activePlaylist: partial.activePlaylist !== undefined ? partial.activePlaylist : a.activePlaylist,
-    customPlaylists: partial.customPlaylists !== undefined ? partial.customPlaylists : a.customPlaylists,
-    includeArchive: partial.includeArchive !== undefined ? partial.includeArchive : a.includeArchive,
-    shuffleSeed: partial.shuffleSeed !== undefined ? partial.shuffleSeed : a.shuffleSeed,
+/** Undefined leaves something as it is, and anything that isn't a setting is dropped. */
+function merge(now: MemcardUserSettings, partial: Partial<MemcardUserSettings>): MemcardUserSettings {
+  const next = { ...now }
+  const put = <K extends keyof MemcardUserSettings>(key: K) => {
+    const value = partial[key]
+    if (value !== undefined) next[key] = value
   }
+  for (const key of Object.keys(defaults) as (keyof MemcardUserSettings)[]) put(key)
+  return next
 }
 
 export async function readUserSettings(): Promise<MemcardUserSettings> {
@@ -152,8 +95,6 @@ export async function readUserSettings(): Promise<MemcardUserSettings> {
     const parsed = JSON.parse(raw) as Partial<MemcardUserSettings>
     return merge(defaults, {
       gciFolder: typeof parsed.gciFolder === 'string' ? parsed.gciFolder : null,
-      rawPath: typeof parsed.rawPath === 'string' ? parsed.rawPath : null,
-      lastGciPath: typeof parsed.lastGciPath === 'string' ? parsed.lastGciPath : null,
       folderWatchEnabled: typeof parsed.folderWatchEnabled === 'boolean' ? parsed.folderWatchEnabled : false,
       stagingDir: typeof parsed.stagingDir === 'string' ? parsed.stagingDir : null,
       gciBatchDebounceMs:
@@ -168,8 +109,6 @@ export async function readUserSettings(): Promise<MemcardUserSettings> {
       autoCopyToSd: typeof parsed.autoCopyToSd === 'boolean' ? parsed.autoCopyToSd : defaults.autoCopyToSd,
       confirmBeforeSdCopy:
         typeof parsed.confirmBeforeSdCopy === 'boolean' ? parsed.confirmBeforeSdCopy : defaults.confirmBeforeSdCopy,
-      requireNintendontPath:
-        typeof parsed.requireNintendontPath === 'boolean' ? parsed.requireNintendontPath : defaults.requireNintendontPath,
       gciFilenameSanitize:
         parsed.gciFilenameSanitize === 'ascii-title' ||
         parsed.gciFilenameSanitize === 'ascii-upper' ||
@@ -180,7 +119,6 @@ export async function readUserSettings(): Promise<MemcardUserSettings> {
           : defaults.gciFilenameSanitize,
       notificationsEnabled:
         typeof parsed.notificationsEnabled === 'boolean' ? parsed.notificationsEnabled : defaults.notificationsEnabled,
-      gciPathOverrides: sanitizeGciPathOverrides(parsed.gciPathOverrides),
       wiiSyncEnabled:
         typeof parsed.wiiSyncEnabled === 'boolean' ? parsed.wiiSyncEnabled : defaults.wiiSyncEnabled,
       wiiSyncPort: isValidPort(parsed.wiiSyncPort) ? parsed.wiiSyncPort : defaults.wiiSyncPort,
@@ -220,10 +158,13 @@ export async function readUserSettings(): Promise<MemcardUserSettings> {
   }
 }
 
-export async function mergeUserSettings(partial: Partial<MemcardUserSettings>): Promise<MemcardUserSettings> {
-  const cur = await readUserSettings()
-  const next = merge(cur, partial)
-  await fs.mkdir(path.dirname(filePath()), { recursive: true })
-  await fs.writeFile(filePath(), JSON.stringify(next, null, 2), 'utf-8')
-  return next
-}
+const inTurn = takingTurns()
+
+/** Give it a function when what changes depends on what's there now. */
+export const mergeUserSettings = (change: Partial<MemcardUserSettings> | ((now: MemcardUserSettings) => Partial<MemcardUserSettings>)): Promise<MemcardUserSettings> =>
+  inTurn(async () => {
+    const now = await readUserSettings()
+    const next = merge(now, typeof change === 'function' ? change(now) : change)
+    await writeWhole(filePath(), JSON.stringify(next, null, 2))
+    return next
+  })

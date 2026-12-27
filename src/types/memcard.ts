@@ -1,23 +1,3 @@
-/** Per-file override for automatic importable selection. */
-export type GciPathOverride = "neutral" | "exclude" | "include";
-
-export type GciFolderEntry = {
-  path: string
-  fileName: string
-  saveName: string
-  alreadyOnCard: boolean
-  parseError: string | null
-  blockCount: number
-  mtimeMs: number
-  /** TM:CE recording metadata (characters as Melee CKIND ids), when decodable. */
-  tmce?: { hmn: number; hmnCostume: number; cpu: number; cpuCostume: number; name: string } | null
-}
-
-export type CardScanStats = {
-  directoryFileCount: number
-  freeBlocks: number
-}
-
 export type GciFilenameSanitizeStyle =
   | 'none'
   | 'ascii-title'

@@ -14,6 +14,7 @@ import { DELETED_ON_WII_DIR, indexedSaves, scanLibrary } from './recordingLibrar
 import { readUserSettings } from './userSettings'
 import { showMemcardNotification } from './notifications'
 import { track } from './usage'
+import { writeWhole } from './wholeFile'
 
 const MAX_SNAPSHOTS = 12
 type Snapshot = { at: string; saves: CardSave[] }
@@ -38,7 +39,7 @@ export async function rememberDeliveredCard(etag: string, card: Buffer) {
     .sort((a, b) => b[1].at.localeCompare(a[1].at))
     .slice(0, MAX_SNAPSHOTS)
   try {
-    await fs.writeFile(snapshotsFile(), JSON.stringify(Object.fromEntries(newest)))
+    await writeWhole(snapshotsFile(), JSON.stringify(Object.fromEntries(newest)))
   } catch (e) {
     console.warn('[wii-deletions] could not save delivered-cards.json', e)
   }

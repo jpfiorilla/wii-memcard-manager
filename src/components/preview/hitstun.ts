@@ -6,8 +6,10 @@ import type { FrameState, Scene, SceneSprite } from "@/vite-env";
 import type { Point, Who } from "./marks";
 import { STAGES } from "./stages";
 
-/** Tumble starts at this much hitstun. Less than that doesn't send anyone. */
+/** Tumble starts at this much hitstun, and always sends them. */
 const TUMBLE = 32;
+/** Lighter hits that leave them on the floor don't change their height by more than this, even on a slope. There's no DI on those. */
+const OFF_THE_FLOOR = 2;
 /** About the middle of a body, where a launch is followed from. */
 export const MIDDLE = 8;
 
@@ -65,9 +67,18 @@ export type Launch = { stun: Stun; who: Who; go: number; to: number; length: num
 const spriteOf = (scene: Scene, who: Who, at: number): SceneSprite | undefined => scene.frames[at]?.sprites.find((s) => s.you === (who === "you") && !s.follower && !s.isGone);
 const middle = (s: SceneSprite): Point => [s.x, s.y + MIDDLE];
 
-const found = new WeakMap<Scene, Launch[]>();
-/** Pushed back less than this, and where they end up would be drawn right on top of them. */
+/** Sent less far than this, and where they end up would be drawn right on top of them. */
 const FAR_ENOUGH = 10;
+/** Whether a hit too light to tumble still put them in the air, and far enough to be worth showing. */
+function isSent(scene: Scene, who: Who, go: number, to: number): boolean {
+  const spots = Array.from({ length: to - go + 1 }, (_, i) => spriteOf(scene, who, go + i)).filter((s) => s !== undefined);
+  if (spots.length < 2) return false;
+  const heights = spots.map((s) => s.y);
+  const rise = Math.max(...heights) - Math.min(...heights);
+  return rise > OFF_THE_FLOOR && Math.max(rise, Math.abs(spots.at(-1)!.x - spots[0].x)) >= FAR_ENOUGH;
+}
+
+const found = new WeakMap<Scene, Launch[]>();
 
 /** Every hit that sent someone, on them or on their shield. */
 export function launchesOf(scene: Scene): Launch[] {
@@ -83,7 +94,7 @@ export function launchesOf(scene: Scene): Launch[] {
         const [start, end] = [spriteOf(scene, who, go), spriteOf(scene, who, to)];
         return start && end && Math.abs(end.x - start.x) >= FAR_ENOUGH ? [{ stun: s.kind, who, go, to, length: to - go }] : [];
       }
-      return s.kind === "hitstun" && s.length && s.length >= TUMBLE ? [{ stun: s.kind, who, go, to, length: s.length }] : [];
+      return s.kind === "hitstun" && s.length && (s.length >= TUMBLE || isSent(scene, who, go, to)) ? [{ stun: s.kind, who, go, to, length: s.length }] : [];
     }),
   );
   found.set(scene, launches);

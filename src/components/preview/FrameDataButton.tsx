@@ -64,8 +64,8 @@ export function FrameDataButton({ mode, isOn, isUnavailable, onToggle, onPick }:
         open={isOpen}
         onClose={() => setIsOpen(false)}
         anchorEl={() => ref.current}
-        anchorOrigin={{ vertical: -8, horizontal: "right" }}
-        transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+        anchorOrigin={{ vertical: 48, horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
         slotProps={{ list: { "aria-label": "Frame data" } }}
       >
         {MODES.map((m) => (

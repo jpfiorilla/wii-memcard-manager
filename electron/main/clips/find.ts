@@ -53,6 +53,9 @@ export function pressesIn(slp: Buffer): Presses {
   return found
 }
 
+/** What a press at that frame keeps. */
+export const spanAt = (press: number, last: number): Span => ({ from: Math.max(FIRST, press - BEFORE), to: Math.min(last, press + AFTER), press })
+
 /** What each of your presses keeps. Ones that would overlap are one longer clip. */
 export function spansOf({ right, down, last }: Presses, you: number): Span[] {
   const yours = (list: Press[]) => list.filter((p) => p.player === you).map((p) => p.frame)
@@ -60,8 +63,7 @@ export function spansOf({ right, down, last }: Presses, you: number): Span[] {
   const spans: Span[] = []
   for (const press of yours(right)) {
     if (downs.some((d) => Math.abs(d - press) <= ROLL)) continue
-    const from = Math.max(FIRST, press - BEFORE)
-    const to = Math.min(last, press + AFTER)
+    const { from, to } = spanAt(press, last)
     const before = spans.at(-1)
     if (before && from <= before.to) before.to = to
     else if (to > from) spans.push({ from, to, press })

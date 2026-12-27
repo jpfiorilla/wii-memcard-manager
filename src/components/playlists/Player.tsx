@@ -98,8 +98,8 @@ function TrimBar({ part, total, onSave, onCancel, onAll }: Trimming) {
 type PlayerProps = {
   recording: CardRecording | null;
   link: PlayerLink;
-  /** Name of the last deleted one that can still be brought back. */
-  undoName: string | null;
+  /** The last thing done to one that can be taken back: the button, and what it does. */
+  undoable: { label: string; tip: string } | null;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
   onRename: (name: string) => void;
   /** How many Delete is about. */
@@ -116,7 +116,7 @@ type PlayerProps = {
 };
 
 /** The picked scenario or clip, big, with everything you do to one right under it. */
-export function Player({ recording, link, undoName, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onUndo }: PlayerProps) {
+export function Player({ recording, link, undoable, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onUndo }: PlayerProps) {
   return (
     <Box component="section" aria-label={isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -135,10 +135,10 @@ export function Player({ recording, link, undoName, onMenu, onRename, deletes, i
       <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px", containerType: "inline-size" }}>
         {trimming ? <TrimBar {...trimming} /> : <>
         {recording ? <NameField key={recording.path} name={recording.name} onRename={onRename} /> : <Box sx={{ flex: 1 }} />}
-        {undoName !== null && (
-          <Tooltip describeChild title={`Bring back ${undoName}`}>
-            <ButtonBase data-track="Undo delete" onClick={onUndo} sx={{ ...button, border: 0, px: "12px", color: "primary.light", whiteSpace: "nowrap" }}>
-              Undo delete
+        {undoable && (
+          <Tooltip describeChild title={undoable.tip}>
+            <ButtonBase data-track={undoable.label} onClick={onUndo} sx={{ ...button, border: 0, px: "12px", color: "primary.light", whiteSpace: "nowrap" }}>
+              {undoable.label}
             </ButtonBase>
           </Tooltip>
         )}

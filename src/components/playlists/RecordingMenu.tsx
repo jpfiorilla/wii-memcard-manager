@@ -1,14 +1,17 @@
-import { Box, Divider, ListSubheader, Menu, MenuItem } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Box, Divider, ListSubheader, Menu, MenuItem, Tooltip } from "@mui/material";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
 import RemoveIcon from "@mui/icons-material/Remove";
 import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
 import ContentCutIcon from "@mui/icons-material/ContentCut";
+import MovieOutlinedIcon from "@mui/icons-material/MovieOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import { Keycaps } from "@/components/controls/Tip";
 import { partLabel, type Part } from "@/components/preview/part";
+import { convertLabel, type ConvertTo } from "@/hooks/useConvert";
 import type { CardRecording, PlaylistSummary } from "@/vite-env";
 
 export type MenuTarget = {
@@ -31,6 +34,8 @@ type RecordingMenuProps = {
   onTrim: (recording: CardRecording) => void;
   /** Makes scenarios of missed punishes. */
   onToCard: (recordings: CardRecording[]) => void;
+  /** To the opposite tab. */
+  onConvert: (recordings: CardRecording[], to: ConvertTo) => void;
   onExport: (recording: CardRecording) => void;
   /** What part of a scenario would be exported, or null for all of it. */
   partOf: (recording: CardRecording) => Part | null;
@@ -38,13 +43,39 @@ type RecordingMenuProps = {
 
 const icon = { width: 20, display: "grid", placeItems: "center", flex: "none" };
 
+/** Greyed out when none of them can be, with why. */
+function ConvertItem({ recordings, to, onConvert }: { recordings: CardRecording[]; to: ConvertTo; onConvert: () => void }) {
+  const [whyNot, setWhyNot] = useState<string | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    void window.clips.whyNotConvert(recordings.map((r) => r.path)).then((whys) => isCurrent && setWhyNot(whys.every(Boolean) ? whys[0] : null));
+    return () => {
+      isCurrent = false;
+    };
+  }, [recordings]);
+  return (
+    <Tooltip describeChild placement="right" title={whyNot ?? ""}>
+      <span>
+        <MenuItem disabled={whyNot !== null} data-track={`Right-click menu > Convert to ${to}`} onClick={onConvert}>
+          {to === "clips" ? <MovieOutlinedIcon sx={{ fontSize: 20 }} /> : <SdCardOutlinedIcon sx={{ fontSize: 20 }} />}
+          {convertLabel(recordings.length, to)}
+          <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
+            <Keycaps hotkeys={[to === "clips" ? "toClip" : "toScenario"]} />
+          </Box>
+        </MenuItem>
+      </span>
+    </Tooltip>
+  );
+}
+
 /** Everything you can do to the selected scenarios or clips. */
-export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onTrim, onToCard, onExport, partOf }: RecordingMenuProps) {
+export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPlaylist, onNewPlaylist, onWho, onTrim, onToCard, onConvert, onExport, partOf }: RecordingMenuProps) {
   if (!target) return null;
   const { recordings } = target;
   const part = partOf(recordings[0]);
   const many = recordings.length > 1 ? recordings.length : null;
   const tags = new Set(recordings.map((r) => r.against?.tag));
+  const to = playlists ? "clips" : "scenarios";
   const pick = (action: () => void) => () => {
     onClose();
     action();
@@ -100,7 +131,7 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
         e.preventDefault();
         onClose();
       }}
-      slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 300 } }, list: { "aria-label": many ? `${many} ${playlists ? "scenarios" : "clips"}` : recordings[0].name } }}
+      slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 320 } }, list: { "aria-label": many ? `${many} ${playlists ? "scenarios" : "clips"}` : recordings[0].name } }}
     >
       {forScenarios}
       {recordings.every((r) => r.punish) && (
@@ -127,6 +158,7 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onSetInPla
           </Box>
         </MenuItem>
       )}
+      {!recordings.some((r) => r.punish) && <ConvertItem recordings={recordings} to={to} onConvert={pick(() => onConvert(recordings, to))} />}
       <MenuItem data-track="Right-click menu > Delete" data-track-detail={many ? `${many} scenarios` : recordings[0].name} onClick={pick(() => onDelete(recordings))}>
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
         Delete {many}

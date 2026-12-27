@@ -51,8 +51,8 @@ with , and . and you also see the rest of the way they go, the first frame they 
 **The stage as it was:** Fountain of Dreams platforms, Randall, and Pokemon Stadium transformations are where they were in the game, as long as the
 replay is still there and new enough to say (Slippi 3.18; Randall works with any).
 
-**Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the last 20 seconds before
-the press and 3 after show up in the Clips tab (Command 2) by the day you played, and play like scenarios do. Trim one with Command T. They never go on the memory card.
+**Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the whole stock you just
+took, or are about to, shows up in the Clips tab (Command 2) by the day you played, and play like scenarios do. If nobody died around then, it's the last 20 seconds. Trim one with Command T. They never go on the memory card.
 Pressed the wrong one? Convert to scenario or Convert to clip in the right-click menu makes it what the other button would have. Games already
 in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by
 your opponent.

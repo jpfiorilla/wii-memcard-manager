@@ -10,6 +10,7 @@ import { AERIALS, FREE_IN_AIR, couldStart, isAerial, isInAir, isSpecial, movesFo
 import { animationName, characters, type ArtStore } from './art'
 import { moveData, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
+import { jumps } from './outOfShield.json'
 import type { FighterPose } from './readSavestate'
 import type { Scene, SceneSprite } from './scene'
 import { motionOf, poseOn, specialsOf } from './specials'
@@ -127,14 +128,50 @@ function specialFlight(scene: Scene, who: Who, move: Special, at: number, last: 
 
 const heightsOf = (scene: Scene, at: number, x: number) => platformsOn(scene.stage, scene.frames[at]).filter(([l, r]) => x >= l && x <= r).map(([, , height]) => height)
 
-/** Where it would be, frame by frame. In the air they go the way they went, and on the ground they stay put. */
+/** How much slower they slide every frame on the ground. It's the same walking, standing or in a move: measured. */
+const tractionOf = (ckind: number) => (jumps as unknown as Record<string, number[]>)[ckind][6]
+
+/** On the ground they keep the speed they had, and lose some every frame, up to the edge. */
+function slideOf(scene: Scene, who: Who, at: number): (n: number) => number {
+  const start = spriteOf(scene, who, at)!
+  const [before, earlier] = [spriteOf(scene, who, at - 1), spriteOf(scene, who, at - 2)]
+  if (!before || !earlier) return () => start.x
+  const traction = tractionOf(ckindOf(scene, who))
+  const slid = [before.x]
+  let speed = before.x - earlier.x
+  return (n) => {
+    while (slid.length <= n + 1) {
+      const x = slid[slid.length - 1]
+      speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - traction)
+      const isOn = groundUnder(scene.stage, x + speed, before.y, scene.frames[at])
+      slid.push(isOn || !groundUnder(scene.stage, x, before.y, scene.frames[at]) ? x + speed : x)
+    }
+    return slid[n + 1]
+  }
+}
+
+/** The way they'd face. The C-stick turns them around for an fSmash, and anything out of a turn goes the new way, even before they look it. */
+function facingFor(scene: Scene, who: Who, move: Move, at: number): 1 | -1 {
+  const me = spriteOf(scene, who, at)!
+  const states = scene.states?.[sideOf(who)] ?? []
+  const now = states.find((s) => at >= s.from && at < s.to)
+  // They really did it there.
+  if (isAerial(move) || (now?.from === at && now.name.toLowerCase() === move.toLowerCase())) return facingOf(me.t)
+  const them = spriteOf(scene, other(who), at)
+  if (move === 'fSmash' && them && them.x !== me.x) return them.x < me.x ? -1 : 1
+  const old = now?.name === 'Turn' ? spriteOf(scene, who, now.from - 1) : undefined
+  return old ? (facingOf(old.t) === 1 ? -1 : 1) : facingOf(me.t)
+}
+
+/** Where it would be, frame by frame. In the air they go the way they went, and on the ground they slide to a stop. */
 function flightOf(scene: Scene, who: Who, move: Move, at: number, last: number, faces?: number) {
   if (isSpecial(move)) return specialFlight(scene, who, move, at, last, faces)
   const start = spriteOf(scene, who, at)
   if (!start) return []
-  const facing = facingOf(start.t)
+  const facing = faces ?? facingFor(scene, who, move, at)
+  const slide = isAerial(move) ? undefined : slideOf(scene, who, at)
   return Array.from({ length: last - at + 1 }, (_, n) => {
-    const s = (isAerial(move) && spriteOf(scene, who, at + n)) || start
+    const s = slide ? { x: slide(n), y: start.y } : (spriteOf(scene, who, at + n) ?? start)
     const pose = { ckind: ckindOf(scene, who), x: s.x, y: s.y, facing, action: ACTIONS[move], animFrame: n + 1 } as FighterPose
     return { pose, hitboxes: hitboxesOf(pose, facing) }
   })
@@ -176,7 +213,13 @@ export function tryMoves(scene: Scene, who: Who, from: number, to: number, only?
   const all = movesFor(ckindOf(scene, who))
   const rows = (only?.filter((m) => all.includes(m)) ?? all).map((move) => ({
     move,
-    cells: Array.from({ length: to - from + 1 }, (_, i): Cell => (couldStart(states, move, from + i) ? tryMove(scene, who, move, from + i) : null)),
+    cells: Array.from({ length: to - from + 1 }, (_, i): Cell => {
+      const at = from + i
+      if (!couldStart(states, move, at)) return null
+      const me = spriteOf(scene, who, at)
+      const isTurned = move === 'fSmash' && me && facingFor(scene, who, move, at) !== facingOf(me.t)
+      return { ...tryMove(scene, who, move, at), ...(isTurned && { isTurned: true as const }) }
+    }),
   }))
   return { who, from, rows: rows.filter((r) => only || r.cells.some(Boolean)) }
 }
@@ -196,11 +239,11 @@ export function describeTries({ from, rows }: Tries): string {
       const runs: { a: number; b: number; cell: Cell; first: number; last: number }[] = []
       cells.forEach((cell, i) => {
         const run = runs[runs.length - 1]
-        if (run && run.cell?.verdict === cell?.verdict && run.cell?.isBarely === cell?.isBarely) Object.assign(run, { b: i, last: cell?.on ?? 0 })
+        if (run && run.cell?.verdict === cell?.verdict && run.cell?.isBarely === cell?.isBarely && run.cell?.isTurned === cell?.isTurned) Object.assign(run, { b: i, last: cell?.on ?? 0 })
         else runs.push({ a: i, b: i, cell, first: cell?.on ?? 0, last: cell?.on ?? 0 })
       })
       const range = (a: number, b: number) => (a === b ? `${a + 1}` : `${Math.min(a, b) + 1}-${Math.max(a, b) + 1}`)
-      return `${move}: ${runs.map((r) => `pressed on ${range(from + r.a, from + r.b)} ${r.cell?.isBarely ? 'barely ' : ''}${r.cell ? SAYS[r.cell.verdict](range(r.first, r.last)) : "couldn't, still in something"}`).join('; ')}`
+      return `${move}: ${runs.map((r) => `pressed on ${range(from + r.a, from + r.b)} ${r.cell?.isBarely ? 'barely ' : ''}${r.cell ? SAYS[r.cell.verdict](range(r.first, r.last)) : "couldn't, still in something"}${r.cell?.isTurned ? ', turned around with the C-stick' : ''}`).join('; ')}`
     })
     .join('\n')
 }

@@ -11,7 +11,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container: devkitpro/devkitppc:latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,13 +22,13 @@ jobs:
           git fetch -q --depth 1 https://github.com/FIX94/Nintendont "$(cat ../ours/tm-sync/nintendont/COMMIT)"
           git checkout -q FETCH_HEAD
           git apply --stat --apply ../ours/tm-sync/nintendont/reps.patch
-      - name: Get the ARM compiler
-        run: dkp-pacman -Sy --noconfirm devkitARM
+      # Nintendont needs the Wii's compiler and the ARM one, and there's no image with both.
       - name: Build
         shell: bash
         run: |
-          export DEVKITARM=/opt/devkitpro/devkitARM
-          make -C nintendont
+          arm=$(docker create devkitpro/devkitarm:latest)
+          docker cp -q "$arm:/opt/devkitpro/devkitARM" devkitARM
+          docker run --rm -v "$PWD:/work" -w /work -e DEVKITARM=/work/devkitARM devkitpro/devkitppc:latest make -C nintendont
           ls -la nintendont/loader/*.dol
       - uses: actions/upload-artifact@v4
         with:

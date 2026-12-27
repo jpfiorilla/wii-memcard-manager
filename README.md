@@ -62,7 +62,7 @@ card goes into the Mac), it moves out of your scenarios folder into `Deleted on 
 doesn't come back, and shows up in the Trash. A card that looks wiped or replaced moves nothing.
 
 **Trash:** at the bottom of both lists (Command 3), with everything you deleted here or on the Wii. Play one to see if it's the
-right one, and put it back the way it was. After 30 days scenarios go to the Trash on your Mac, and clips are gone.
+right one, and restore it the way it was. After 30 days scenarios go to the Trash on your Mac, and clips are gone.
 
 **Messages:** what came of something shows up beside the name of the app, or as a Mac notification when you're not looking at it.
 

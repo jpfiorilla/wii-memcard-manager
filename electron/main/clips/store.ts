@@ -11,6 +11,7 @@ import { cutMotion, lacksStage, readReplayFrames, withStage, type Motion } from 
 import { YOSHIS } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
 import { sharing } from '../shared'
+import { writeWhole } from '../wholeFile'
 import type { Span } from './find'
 
 export type Clip = Span & {
@@ -45,11 +46,7 @@ const dir = () => path.join(app.getPath('userData'), 'clips')
 const listFile = () => path.join(dir(), 'clips.json')
 const motionFile = (id: string) => path.join(dir(), `${id}.json`)
 
-async function write(file: string, value: unknown) {
-  await fs.mkdir(path.dirname(file), { recursive: true })
-  await fs.writeFile(`${file}.tmp`, JSON.stringify(value))
-  await fs.rename(`${file}.tmp`, file)
-}
+const write = (file: string, value: unknown) => writeWhole(file, JSON.stringify(value))
 
 let kept: Promise<Kept> | null = null
 const load = (): Promise<Kept> =>

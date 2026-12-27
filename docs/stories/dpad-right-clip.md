@@ -56,6 +56,16 @@ I pressed right 9 times. I want to watch them back and keep 2.
 *Worked when:* I open the Clips tab and they play in the same player as scenarios, with the same hotkeys. I
 delete the junk as I go.
 
+**11b. The good part is 4 seconds of it.**
+Clips start 20 seconds early on purpose, so most of one is me walking around.
+*Worked when:* I press ⌘T, drag the ends in while seeing exactly which frame I'm cutting on, and press Return. It plays, shows and exports as those 4 seconds.
+
+**11c. I cut too much.**
+*Worked when:* I trim it again and the rest is still there. Nothing is ever really cut off.
+
+**11d. I already asked Claude about it.**
+*Worked when:* the frames and links in those answers still go to the same moments after I trim it.
+
 **12. This isn't a scenario.**
 *Worked when:* clips never go on the memory card, never count toward the 25, and never mix with scenarios.
 
@@ -140,6 +150,14 @@ not choppy. Two things to find out first, on your computers:
 - How long 20 seconds takes on the MacBook, and on the Windows PC.
 
 You'd need your own Melee ISO, which Slippi Launcher already knows about.
+
+## Trimming
+
+Built (1.24.0). ⌘T is also Trim in QuickTime. The whole clip stays on disk, and the list keeps which part of it is left, so going back costs nothing.
+
+- **Drag a handle:** the player shows the frame you're on. Let go of the start and it plays from there; let go of the end and it plays the last second up to it.
+- **To the exact frame:** stop on it with `,` and `.`, then `[` starts it there and `]` ends it there.
+- **Picked a part to loop first?** Trimming starts from that.
 
 ## To decide
 

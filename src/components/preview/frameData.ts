@@ -4,9 +4,10 @@
  * from the game are explained in docs/frame-data-plan.md and docs/melee-cues.md.
  */
 import type { FrameState } from "@/vite-env";
-import { ON_STAGE_BACKGROUND, PINK, QUIET, TEXT } from "@/theme/tokens";
+import { ON_STAGE_BACKGROUND, PINK, PINK_TEXT, QUIET, TEXT } from "@/theme/tokens";
 import { countOf, isHitting, isOnLedgeLine, isWithin, lastStuck, ledgeInvulText, stateAt } from "./frameCount";
 import { HITBOX, HITSTUN, INVUL, SHIELDSTUN, THEM } from "./colors";
+import { lCanceledLength, lMissText } from "./lCancel";
 
 const LINE = "rgba(255, 255, 255, 0.2)";
 const LEFTOVER = "rgba(255, 255, 255, 0.35)";
@@ -42,6 +43,27 @@ function box(ctx: Ctx, x: number, y: number, width: number, height: number, colo
   ctx.beginPath();
   ctx.roundRect(x, y, Math.max(0, width), height, radius);
   ctx.fill();
+}
+
+/** What an L-cancel would have cut off the lag. */
+function extraLag(ctx: Ctx, x: number, y: number, width: number, height: number, color: string, opacity: number) {
+  if (width <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
+  box(ctx, x, y, width, height, COVER, 0);
+  ctx.globalAlpha = opacity;
+  ctx.fillStyle = color;
+  for (let left = x - height; left < x + width; left += 5) {
+    ctx.beginPath();
+    ctx.moveTo(left + height * 0.5, y);
+    ctx.lineTo(left + height * 0.5 + 2.5, y);
+    ctx.lineTo(left + 2.5, y + height);
+    ctx.lineTo(left, y + height);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** Shieldstun's stripes. They move a step a frame, so they hold still when the clip does. */
@@ -128,10 +150,19 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
     right -= ctx.measureText(count.goal).width;
   }
   ctx.font = font(count.isFree ? 700 : 600, 14);
+  const countLeft = right - ctx.measureText(count.text).width;
   const hitting = isWithin(frame, s.connected) ? HITSTUN : isHitting(s, frame) ? HITBOX : null;
   ctx.fillStyle = hitting ?? (count.isFree ? TEXT : QUIET);
   ctx.fillText(count.text, right, y + 18);
   ctx.textAlign = "left";
+  if (s.lCanceled === false) {
+    const miss = lMissText(s);
+    ctx.font = font(600, 14);
+    const after = x + PAD + ctx.measureText(s.name).width + 8;
+    ctx.font = font(700, 14);
+    ctx.fillStyle = color === PINK ? PINK_TEXT : color;
+    if (after + ctx.measureText(miss).width + 6 < countLeft) ctx.fillText(miss, after, y + 18);
+  }
   if (isOnLedgeLine(s, frame)) return drawLedge(ctx, s.ledge!, frame, x + PAD, y + 33);
   if (!s.length) return;
 
@@ -157,6 +188,11 @@ export function drawStrip(ctx: Ctx, states: FrameState[], frame: number, { x, y 
   bar(end, length, 1, LEFTOVER);
   bar(0, Math.min(n, end), 3, s.kind === "hitstun" ? HITSTUN : color);
   if (n > end) bar(end, n, 3, TEXT);
+  if (s.lCanceled === false) {
+    const cut = at(lCanceledLength(s.length));
+    extraLag(ctx, cut, y + 30, at(end) - cut, 6, TEXT, 0.45);
+    extraLag(ctx, cut, y + 30, at(n) - cut, 6, color, 1);
+  }
   for (const [first, last] of s.hits ?? []) {
     const isNow = n >= first && n <= last;
     bar(first - 1, last, 7, (isNow && hitting) || HITBOX, isNow ? 1 : DIM);
@@ -203,6 +239,10 @@ export function drawLanes(ctx: Ctx, lanes: [FrameState[], FrameState[]], frame: 
         ctx.globalAlpha = stun ? 0.34 : 0.42;
         box(ctx, left, top, Math.min(wide, at(stuckTo) - left), 24, color, 3);
         ctx.globalAlpha = 1;
+      }
+      if (s.lCanceled === false && s.length) {
+        const cut = s.counts.findIndex((n) => n > lCanceledLength(s.length!));
+        if (cut >= 0) extraLag(ctx, at(s.from + cut), top, left + wide - at(s.from + cut), 24, color, 0.55);
       }
       // The whole height, because whether you can hit them is the first thing to know.
       const invul = (s.invul ?? []).map(([from, to]) => ({ x: at(from), width: Math.min(at(to), left + wide) - at(from) }));

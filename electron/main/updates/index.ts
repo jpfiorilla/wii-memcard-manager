@@ -6,7 +6,7 @@ import { unfinishedWork } from '../activity'
 import { log } from '../log'
 import { track } from '../usage'
 import { appFrom, download, removeAll, swapAfterQuit, unpack, unpacked } from './install'
-import { newerRelease, type Release } from './release'
+import { newestRelease, type Release } from './release'
 
 export type UpdateState = {
   status: 'latest' | 'checking' | 'downloading' | 'ready' | 'failed'
@@ -19,9 +19,9 @@ export type UpdateState = {
   progress?: number
 }
 
-const LATEST = 'https://api.github.com/repos/jpfiorilla/wii-memcard-manager/releases/latest'
+const RELEASES = 'https://api.github.com/repos/jpfiorilla/wii-memcard-manager/releases?per_page=20'
 const FIRST_LOOK_MS = 20_000
-const LOOK_EVERY_MS = 4 * 60 * 60 * 1000
+const LOOK_EVERY_MS = 30 * 60 * 1000
 
 const dir = () => path.join(app.getPath('userData'), 'updates')
 let state: UpdateState = { status: 'latest' }
@@ -80,9 +80,9 @@ async function look() {
   if (!ready) set({ status: 'checking' })
   let release: Release | null = null
   try {
-    const reply = await fetch(LATEST, { headers: { accept: 'application/vnd.github+json' } })
+    const reply = await fetch(RELEASES, { headers: { accept: 'application/vnd.github+json' } })
     if (!reply.ok) throw new Error(`GitHub answered ${reply.status}`)
-    release = newerRelease(await reply.json(), ready?.version ?? app.getVersion(), process.platform)
+    release = newestRelease(await reply.json(), ready?.version ?? app.getVersion(), process.platform)
     if (release) await prepare(release)
     else if (!ready) set({ status: 'latest' })
   } catch (e) {

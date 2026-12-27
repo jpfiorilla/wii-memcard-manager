@@ -18,6 +18,7 @@ export const CKIND_BY_INTERNAL = [8, 2, 0, 1, 4, 5, 6, 19, 11, 12, 14, 14, 13, 1
 const FOX = 2
 const FALCO = 20
 const LINK = 6
+const PEACH = 12
 /** By CKIND. */
 const JUMPSQUATS = [4, 5, 3, 4, 3, 8, 6, 4, 4, 4, 5, 4, 5, 5, 3, 5, 3, 5, 6, 3, 5, 4, 4, 5, 3, 6]
 
@@ -173,6 +174,8 @@ export const isDoubleJump = (p: FighterPose) => gameName(p).startsWith('JumpAeri
 
 function nameOf(p: FighterPose): string {
   const name = NAMES.find(([pattern]) => pattern.test(gameName(p)))?.[1] ?? (p.action < COMMON ? 'Item' : 'Special')
+  // Their names are the wrong way around for her: this is the turnip, and the other one is Toad.
+  if (p.ckind === PEACH && (name === 'neutralB' || name === 'downB')) return name === 'neutralB' ? 'downB' : 'neutralB'
   if (p.ckind !== FOX && p.ckind !== FALCO) return name
   return name === 'downB' ? 'Shine' : name === 'neutralB' ? 'Laser' : name
 }
@@ -184,8 +187,8 @@ const LUIGI = 7
 const countsFrom0 = (ckind: number, name: string) => name === 'Grab' || name === 'Dash grab' || (ckind === LUIGI && name === 'Jab')
 
 /**
- * What libmelee has on a character's moves, by our names. Specials aren't in it: some count from 0, and only a
- * clip with one in it says which.
+ * What libmelee has on a character's moves, by our names. Specials are in specials.ts, because they're often a few
+ * of these in a row.
  */
 export function moveData(ckind: number): { jumpsquat: number; moves: MoveData[] } {
   const all = Object.entries(moves[CKIND_BY_INTERNAL.indexOf(ckind)] ?? {}).filter(([action]) => Number(action) < COMMON)

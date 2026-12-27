@@ -55,7 +55,11 @@ Every move that was really pressed in 8 games was tried the same way, and compar
 - When it hits, it's on the right frame about 4 times in 5, and within one frame 9 times in 10.
 - Hits on shield: 78 of 83 found.
 - Not in the table: 137 where the clip went another way first, like getting hit or landing. Then it says it can't tell.
-- **Left out:** grabs and specials. Grabs came out wrong more often than right.
+- **Left out:** grabs, which came out wrong more often than right.
+- **Specials:** Marth neutralB, sideB and upB, Shine and Rest, moved the way 427 replays say the game moves them. On every one that was
+  really used in 104 games, it was right about 368 of 390 it said hit (94%), 70 of 96 that barely did (73%), and 1,587 of 1,600 misses. The
+  shieldbreaker was only released right away 21 times, and one of those was wrong. The others can be looked up but not tried: nobody has
+  worked out how they move.
 - The outlines aren't exactly the hurtboxes, which is where most of the wrong ones come from.
 - It says whether it hits, not where it sends them. There's no damage or knockback in the app yet.
 

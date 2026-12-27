@@ -125,6 +125,12 @@ describe('what it can look at', () => {
     expect(await run('frame_data', { character: 'Marth', moves: ['upTilt', 'Grab'] }, 'clip')).toMatch(/jumpsquat 4[^]*upTilt: 39 frames, iasa 32, hitboxes 6-12[^]*Grab: 30 frames, hitboxes 7-8/)
   })
 
+  it('has specials, by either name and counted from the press', async () => {
+    expect(await run('frame_data', { character: 'Marth', moves: ['shield breaker'] }, 'clip')).toMatch(/^Marth, jumpsquat 4\nneutralB \(Shieldbreaker\): 44 frames, hitboxes 16-21\./)
+    expect(await run('frame_data', { character: 'Fox', moves: ['specials'] }, 'clip')).toMatch(/neutralB on the ground \(Laser\): 40 frames, projectile out on 12[^]*downB \(Shine\): hitboxes 1, invul 1/)
+    expect(await run('frame_data', { character: 'Marth' }, 'clip')).toMatch(/fAir: [^]*sideB 2 up/)
+  })
+
   it('only notes a pattern after seeing it in two clips', async () => {
     const trail = newTrail()
     const note = { text: 'Keeps shielding late', scenario_ids: ['a', 'b'] }

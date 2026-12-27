@@ -9,6 +9,7 @@ import { resolveStagingDir } from './gciBatchPipeline'
 import { removePendingByLocalPath } from './pendingSdQueue'
 import { readUserSettings } from './userSettings'
 import { applyWiiCardDirectory, rememberDeliveredCard } from './deletedOnWii'
+import { keepRep } from './reps/store'
 import {
   lanIPv4Addresses,
   startWiiSyncServer,
@@ -84,6 +85,11 @@ async function doReconfigure(broadcast: Broadcast) {
         const r = await applyWiiCardDirectory(dir, etag)
         if ('skipped' in r) console.log(`[wii-deletions] ${remote}: ${r.skipped}`)
         else if (r.moved.length) await afterWiiDeletions()
+      },
+      onRep: async (data, remote) => {
+        const rep = await keepRep(path.join(app.getPath('userData'), 'reps'), data)
+        console.log(rep ? `[reps] ${remote}: ${rep.scenario.name} #${rep.number}, ${rep.motion.frames.length} frames` : `[reps] ${remote}: not a rep (${data.length} bytes)`)
+        return Boolean(rep)
       },
       onWiiLog: async (text, remote) => {
         // The Wii sends the tail of sd:/apps/tm-sync/tmsync.log after each run that reaches the Mac.

@@ -1,0 +1,83 @@
+diff --git a/kernel/Patch.c b/kernel/Patch.c
+index a03e33e..15734fe 100644
+--- a/kernel/Patch.c
++++ b/kernel/Patch.c
+@@ -1848,7 +1848,15 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
+ 	else
+ 		bbaEmuWanted = 0;
+ 
+-	if(bbaEmuWanted)
++	if(GAME_ID == REPS_GAME_ID)
++	{
++		bbaEmuWanted = BBA_REPS;
++		SOCurrentTotalFDs = 2;
++		write32(SO_HSP_LOC, REPS_MARK);
++		sync_after_write((void*)SO_HSP_LOC, 0x20);
++	}
++
++	if(bbaEmuWanted && bbaEmuWanted != BBA_REPS)
+ 		PatchCount &= ~FPATCH_OSSleepThread;
+ 	/* Set up patch pattern lists */
+ 	FuncPatterns CurFPatternsList[PCODE_MAX];
+diff --git a/kernel/main.c b/kernel/main.c
+index fac0829..2b06a72 100644
+--- a/kernel/main.c
++++ b/kernel/main.c
+@@ -371,7 +371,7 @@ int _main( int argc, char *argv[] )
+ 		{
+ 			if(DiscCheckAsync())
+ 				DIInterrupt();
+-			else if(!bbaEmuWanted)
++			else if(!bbaEmuWanted || bbaEmuWanted == BBA_REPS)
+ 				udelay(200); //let the driver load data
+ 		}
+ 		else if(SaveCard == true) /* DI IRQ indicates we might read async, so dont write at the same time */
+@@ -448,7 +448,8 @@ int _main( int argc, char *argv[] )
+ 		if(bbaEmuWanted)
+ 		{
+ 			SOCKUpdateRegisters();
+-			udelay(200);
++			if(bbaEmuWanted != BBA_REPS)
++				udelay(200);
+ 		}
+ 		StreamUpdateRegisters();
+ 		CheckOSReport();
+diff --git a/kernel/sock.c b/kernel/sock.c
+index 0e176e1..21d97c6 100644
+--- a/kernel/sock.c
++++ b/kernel/sock.c
+@@ -61,6 +61,8 @@ static u32 *so_stack;
+ static int sockFd, nwcFd;
+ static int ourCurrentIP;
+ 
++extern vu32 bbaEmuWanted;
++
+ static u32 SOCKAlarm()
+ {
+ 	struct ipcmessage *msg = NULL;
+@@ -166,6 +168,8 @@ static u32 SOCKAlarm()
+ 		sock_entry_arm[i].busy = 0;
+ 		sync_after_write(&sock_entry_arm[i], 0x20);
+ 		soBusy[i] = 0;
++		if(bbaEmuWanted == BBA_REPS) //it looks every frame, and has no handler
++			continue;
+ 		write32(HSP_INT, 0x2000 | ((ioctl&SO_THREAD_FD) ? ioctl : i)); // HSP IRQ
+ 		sync_after_write( (void*)HSP_INT, 0x20 );
+ 		//int rep = 0;
+diff --git a/kernel/sock.h b/kernel/sock.h
+index 2ca1954..2fa100f 100644
+--- a/kernel/sock.h
++++ b/kernel/sock.h
+@@ -42,6 +42,12 @@ typedef struct _so_struct_arm {
+ //used to share location of HSP Interrupt Handler
+ #define		SO_HSP_LOC		0x13026C80
+ 
++//Training Mode talks to the mailbox itself, so it gets no patches, interrupts or added delays.
++//It looks for this at SO_HSP_LOC before it does.
++#define		BBA_REPS		3
++#define		REPS_GAME_ID	0x47544D45 //GTME
++#define		REPS_MARK		0x52455053 //REPS
++
+ //all the IOS calls we do
+ #define so_accept 0x01
+ #define so_bind 0x02

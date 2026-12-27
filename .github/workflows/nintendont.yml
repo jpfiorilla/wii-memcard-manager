@@ -1,0 +1,38 @@
+name: Nintendont for reps
+
+# Regular Nintendont with its network mailbox open to Training Mode. See docs/stories/reps.md.
+# Nothing uses the result yet: it's an artifact to try on a Wii.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["tm-sync/nintendont/**", ".github/workflows/nintendont.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+      - name: Get the Nintendont it's for, and change it
+        shell: bash
+        run: |
+          git init -q nintendont && cd nintendont
+          git fetch -q --depth 1 https://github.com/FIX94/Nintendont "$(cat ../ours/tm-sync/nintendont/COMMIT)"
+          git checkout -q FETCH_HEAD
+          git apply --stat --apply ../ours/tm-sync/nintendont/reps.patch
+      - name: Get the ARM compiler
+        run: dkp-pacman -Sy --noconfirm devkitARM
+      - name: Build
+        shell: bash
+        run: |
+          export DEVKITARM=/opt/devkitpro/devkitARM
+          make -C nintendont
+          ls -la nintendont/loader/*.dol
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nintendont-reps
+          path: nintendont/loader/loader.dol
+          if-no-files-found: error

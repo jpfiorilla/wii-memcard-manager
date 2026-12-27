@@ -199,6 +199,31 @@ it('Command U restarts to update, only once there is one', async () => {
   await app.page.getByText('Asked to restart').waitFor()
 })
 
+it('an update you ask for shows how far along it is, and then restarts', async () => {
+  await app.electron.evaluate(({ BrowserWindow, ipcMain }) => {
+    let status = 'latest'
+    const send = (progress: number) => BrowserWindow.getAllWindows()[0].webContents.send('updates:changed', { status, version: '99.0.0', progress })
+    for (const c of ['updates:get', 'updates:check', 'updates:install']) ipcMain.removeHandler(c)
+    ipcMain.handle('updates:get', () => ({ status, version: '99.0.0', canUpdate: true }))
+    ipcMain.handle('updates:check', async () => {
+      status = 'downloading'
+      for (const progress of [0, 0.4]) send(progress)
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      status = 'ready'
+      send(1)
+    })
+    ipcMain.handle('updates:install', () => ({ ok: false, error: 'Asked to restart' }))
+  })
+  await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+u' : 'Control+u')
+  const bar = app.page.getByRole('progressbar', { name: 'Updating to 99.0.0' })
+  await bar.waitFor()
+  expect(await bar.getAttribute('aria-valuenow')).toBe('40')
+  await app.page.waitForTimeout(600)
+  await app.page.screenshot({ path: process.env.UPDATE_BAR_PICTURE ?? `${app.dir}/bar.png` })
+  await app.page.getByText('Asked to restart').waitFor()
+  await bar.waitFor({ state: 'detached' })
+})
+
 it('opens the way it was left', async () => {
   await app.resize(1040, 740)
   await app.rows.nth(3).click()

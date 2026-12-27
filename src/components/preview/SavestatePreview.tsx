@@ -262,8 +262,8 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
   const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
   const hasRhythm = !isStill && isRhythmOn && hasInputs && !trimming;
   const [part, setPartOnly] = useState<Part | null>(() => trimming ?? (resume ? resume.part : hasRhythm ? savedPart(id) : null));
-  const isStopped = isHeld || isScrubbing;
-  const [played, jump, clock] = useLoop(scene.frames.length, isStopped, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
+  const isWaiting = isHeld || isScrubbing;
+  const [played, jump, clock] = useLoop(scene.frames.length, isWaiting, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
   /** While you drag an end, the frame it's on, so you can see what you're cutting. */
   const [end, setEnd] = useState<{ frame: number; is: "start" | "end" } | null>(null);
   const at = end?.frame ?? played;
@@ -313,7 +313,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
   const [hearsStick, toggleStick] = useSavedToggle("rhythm.hearsStick");
   const [mutesPresses, togglePresses] = useSavedToggle("rhythm.mutesPresses");
   const isMuted = { stick: !hearsStick, press: mutesPresses };
-  const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), clock, hasRhythm && !isStopped);
+  const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), clock, hasRhythm && !isWaiting);
   const frame = scene.frames[at];
   const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
   const clear = Math.min(0.55, coveredBy(showsInputs && hasInputs, frameData) + (hasRhythm ? RHYTHM_COVER : 0));
@@ -533,7 +533,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
             onPart={setPart}
             isMuted={isMuted}
             onMute={(row) => (row === "stick" ? toggleStick() : togglePresses())}
-            onShow={(frame) => isStopped && seek(frame)}
+            onShow={(frame) => isWaiting && seek(frame)}
           />
         </Box>
       )}

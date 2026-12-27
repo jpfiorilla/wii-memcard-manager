@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aheadAt, launchesOf, stunLeft } from '../src/components/preview/hitstun'
+import { camerasWithRoom, cameraFor } from '../src/components/preview/camera'
+import { aheadAt, launchesOf, roomWhilePlaying, sentAt, stunLeft } from '../src/components/preview/hitstun'
 import { reachOf } from '../src/components/preview/outline'
 import type { FrameState, Scene } from '../src/vite-env'
 
@@ -102,4 +103,33 @@ describe('shieldstun', () => {
     expect(ahead.range).toBeNull()
   })
   it('says nothing when they barely move', () => expect(aheadAt(shielded(0.2), HIT)).toEqual([]))
+})
+
+describe('the camera while DI is showing', () => {
+  const whole = clip({ length: 40 })
+  const scene = { ...whole, frames: whole.frames.slice(0, 70) }
+  const usual = cameraFor(scene.frames, 4 / 3)
+  const boxes = (list: string[]) => list.map((c) => c.split(' ').map(Number))
+  const cameras = boxes(camerasWithRoom(usual, roomWhilePlaying(scene), 4 / 3))
+  it('has all of it in the picture from the first frame of the hit', () => {
+    const points = sentAt(scene, HIT)[0].range!.flat()
+    for (const [x, y, width, height] of cameras.slice(HIT, scene.states![1][0].to)) {
+      for (const [px, py] of points) {
+        expect(px).toBeGreaterThan(x)
+        expect(px).toBeLessThan(x + width)
+        expect(-py).toBeGreaterThan(y)
+        expect(-py).toBeLessThan(y + height)
+      }
+    }
+  })
+  it('never jumps, and keeps its shape', () => {
+    cameras.forEach(([, , width, height], i) => {
+      expect(width / height).toBeCloseTo(4 / 3, 1)
+      if (i) expect(Math.abs(width - cameras[i - 1][2])).toBeLessThan(8)
+    })
+  })
+  it('stays as it was when nobody is sent', () => {
+    const quiet = { ...scene, states: [[], []] } as unknown as Scene
+    expect(camerasWithRoom(usual, roomWhilePlaying(quiet), 4 / 3)).toEqual(usual)
+  })
 })

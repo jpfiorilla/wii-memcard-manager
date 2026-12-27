@@ -11,7 +11,7 @@ import type { ArtStore } from '../preview/art'
 import { inputsFromFrames, motionBetween, withStage } from '../preview/motion'
 import { buildScene } from '../preview/scene'
 import { missedIn } from '../../../src/components/preview/punishes'
-import { FIRST, pressesIn, spanAt, spansOf, type Span } from './find'
+import { FIRST, pressesIn, spanAt, spansOf, stocksOf, type Span } from './find'
 import { shortName } from './names'
 import { addClip, clipWith, isKnown, setDeleted, setLookedAt, setPunished, trimPunishes, type Clip } from './store'
 
@@ -67,7 +67,14 @@ async function openGame(replay: string, config: Config) {
     })
     return clip
   }
-  return { me: me.playerIndex, last: Math.max(...Object.keys(frames).map(Number)), partOf, add }
+  const order = Object.keys(frames).map(Number).sort((a, b) => a - b)
+  const doing = (player: number) =>
+    order.flatMap((frame) => {
+      const action = frames[frame].players[player]?.post.actionStateId
+      return typeof action === 'number' ? [{ frame, action }] : []
+    })
+  const stocks = [...stocksOf('you', doing(me.playerIndex)), ...stocksOf('them', doing(them.playerIndex))]
+  return { me: me.playerIndex, last: order[order.length - 1], stocks, partOf, add }
 }
 
 async function addAll(game: NonNullable<Awaited<ReturnType<typeof openGame>>>, wanted: Wanted[]) {
@@ -84,7 +91,7 @@ export async function makeClips(replay: string, config: Config): Promise<Clip[]>
   const slp = await fs.readFile(replay)
   const presses = pressesIn(slp)
   const game = presses.right.length ? await openGame(replay, config) : null
-  const made = game ? await addAll(game, spansOf(presses, game.me).map((span) => ({ ...span, id: idOf(replay, `${span.press}`) }))) : []
+  const made = game ? await addAll(game, spansOf(presses, game.me, game.stocks).map((span) => ({ ...span, id: idOf(replay, `${span.press}`) }))) : []
   await setLookedAt(replay, slp.length)
   return made
 }
@@ -98,8 +105,8 @@ export async function makeClipAt(replay: string, config: Config, press: number, 
     await setDeleted([id], false)
     return (await clipWith(id)) ?? null
   }
-  const span = spanAt(press, game.last)
-  return game.add({ ...span, from: Math.min(span.from, from), id })
+  const span = spanAt(press, game.last, game.stocks)
+  return game.add({ ...span, from: Math.min(span.from, from), to: Math.max(span.to, Math.min(press, game.last)), id })
 }
 
 /** The ones you missed, from the whole game. What they missed is only marked on the timeline. */

@@ -15,7 +15,8 @@ import { clipIdOf } from '../clips/ids'
 import { readClipMotion } from '../clips/store'
 import { ArtStore } from './art'
 import { readInputs } from './inputs'
-import { motionFromFrames, readReplayFrames, type Motion } from './motion'
+import { lacksStage, motionFromFrames, readReplayFrames, withStage, type Motion } from './motion'
+import { hasMovingParts } from './movingStages'
 import { readSavestate, type Savestate } from './readSavestate'
 import { likelyReplays } from './likelyReplays'
 import { buildScene, type Scene } from './scene'
@@ -67,7 +68,14 @@ async function findMotion(gci: Buffer, gciPath: string, save: Savestate): Promis
   let kept: Motion | null = null
   try {
     kept = JSON.parse(await fs.readFile(file, 'utf8')) as Motion
-    if (kept.hasLCancels) return kept
+    if (kept.hasLCancels) {
+      if (!lacksStage(kept, save.stage)) return kept
+      const whole = withStage(kept, save.stage, save.frame, null)
+      if (whole !== kept) {
+        await saveMotion(file, whole)
+        return whole
+      }
+    }
     // Kept before there was all of this, so read its replay again if it's still there.
   } catch {
     /* made before previews existed, or by hand */
@@ -105,8 +113,10 @@ async function sceneOf(gciPath: string, still: boolean): Promise<PreviewResult> 
   const gci = await fs.readFile(resolved)
   const save = readSavestate(gci)
   if (!save) return { ok: false, error: "Can't read this scenario" }
-  const motion = still ? null : await findMotion(gci, resolved, save)
-  const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu }]
+  // The savestate doesn't say where the moving parts of a stage were.
+  const found = still && !hasMovingParts(save.stage) ? null : await findMotion(gci, resolved, save)
+  const motion = still ? null : found
+  const frames = motion?.frames ?? [{ hmn: save.hmn, cpu: save.cpu, moved: found?.frames[0].moved }]
   const header = decodeTmceExportHeader(gci)
   const base = {
     stage: save.stage,

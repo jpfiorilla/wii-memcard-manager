@@ -22,9 +22,13 @@ const actions = data.actions as string[]
 const urlFor = (zip: string) => `https://raw.githubusercontent.com/frankborden/slippilab/${data.commit}/public/zips/${zip}.zip`
 const DOWNLOAD_TIMEOUT_MS = 60_000
 
+const HELD = 'CaptureWaitHi'
+
 export function animationName(ckind: number, action: number): string {
   const c = characters[ckind]
   const name = actions[action]
+  // Nobody has drawings of being thrown or held by a special, so they stay the way they're held in a grab.
+  if (c && c.animations[name] === '' && /^(Thrown|Capture)/.test(name)) return HELD
   return c?.animations[name] ?? c?.specials[action] ?? name ?? ''
 }
 

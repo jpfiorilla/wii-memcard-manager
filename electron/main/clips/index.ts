@@ -16,7 +16,7 @@ import { asRecording, clipIdOf } from './ids'
 import { makeClips, makePunishes } from './make'
 import { clipWith, dropDeleted, dropPunishes, hasEnoughPunishes, readClipMotion, readClips, renameClip, setDeleted, setTrim, wasLookedAt, wasPunished, type Clip } from './store'
 
-function changed() {
+export function changed() {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('clips:changed')
 }
 

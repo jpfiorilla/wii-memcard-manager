@@ -40,7 +40,7 @@ opponent as the CPU replaying their inputs), named like `falco FoD 2.22 2026-12-
 puts it on the card, so the next TM Sync has it. Built on Aitch's
 [tm_replay](https://github.com/AlexanderHarrison/tm_replay), the library Melee Improover uses
 (`native/slp-savestates`). Turn it off in the header or menu bar; Settings sets how many seconds
-before each press it starts. If you die within two seconds of that start, it starts once you're off the
+before each press it starts. Presses close together become one scenario that goes on to the last of them. If you die within two seconds of that start, it starts once you're off the
 respawn platform instead. **From replays…** does the same for replays you already have: pick a
 tournament or set under your base replays folder. Offline games without connect codes find you by
 nametag, port or character from clip settings, then by who pressed D-pad down.
@@ -48,8 +48,11 @@ nametag, port or character from clip settings, then by who pressed D-pad down.
 **Seeing hitstun:** whoever is in hitstun fills with orange, and it drains as it runs out. Pause, or step
 with , and . and you also see the rest of the way they go, the first frame they can act, and everywhere DI could have sent them.
 
+**The stage as it was:** Fountain of Dreams platforms, Randall, and Pokemon Stadium transformations are where they were in the game, as long as the
+replay is still there and new enough to say (Slippi 3.18; Randall works with any).
+
 **Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the last 20 seconds before
-the press and 3 after show up in the Clips tab (Command 2), and play like scenarios do. They never go on the memory card. Games already
+the press and 3 after show up in the Clips tab (Command 2) by the day you played, and play like scenarios do. Trim one with Command T. They never go on the memory card. Games already
 in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by
 your opponent.
 
@@ -61,7 +64,7 @@ doesn't come back. Nothing is deleted outright; a card that looks wiped or repla
 got shielded, whether a combo was true, how late you were. Connect the Claude app once, and questions open there and use
 your Claude plan. Claude can look at the clip frame by frame and take the player to the moment it means. Or give it an
 [API key](https://platform.claude.com/keys/api-keys) to get answers in the tab itself, which Anthropic charges for by the
-question. The menu under the box says which, and what Claude can look at. Nothing is sent until you ask something.
+question. You can keep sending while it answers. The menu under the box says which, and what Claude can look at. Nothing is sent until you ask something.
 
 **Connections:** Connect, in Settings, adds the app to the Claude desktop app, and Other apps copies the same
 connection for any AI app that supports [MCP](https://modelcontextprotocol.io). It works on this computer only, while

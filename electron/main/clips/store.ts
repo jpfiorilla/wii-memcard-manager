@@ -8,7 +8,7 @@ import { app } from 'electron'
 import type { PlayerNames } from '../clipper/whoPlayed'
 import type { Inputs } from '../preview/inputs'
 import { cutMotion, lacksStage, readReplayFrames, withStage, type Motion } from '../preview/motion'
-import { FOUNTAIN } from '../preview/movingStages'
+import { YOSHIS } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
 import type { Span } from './find'
 
@@ -140,7 +140,7 @@ async function readWhole(id: string): Promise<ClipMotion> {
   if (!clip) return kept
   let motion = kept.motion
   try {
-    motion = withStage(motion, stage, clip.from, stage === FOUNTAIN ? readReplayFrames(clip.replay) : null)
+    motion = withStage(motion, stage, clip.from, stage === YOSHIS ? null : readReplayFrames(clip.replay))
   } catch {
     /* replay moved or unreadable */
   }

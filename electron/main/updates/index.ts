@@ -66,7 +66,7 @@ async function prepare(release: Release) {
   set({ status: 'downloading', version, notes, progress: 0 })
   const get = () =>
     download(release, file, (progress) => {
-      if (progress - shown < 0.05) return
+      if (progress - shown < 0.02) return
       shown = progress
       set({ status: 'downloading', version, notes, progress })
     })

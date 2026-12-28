@@ -15,7 +15,7 @@ import { WhereTo } from "./HitstunMarks";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
 import { LCANCEL_SIZE, lCancelTags } from "./lCancel";
-import { PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
+import { DIGIT_HEIGHT, PLUS_SIZE, TOO_LATE_OPACITY, drained, plusTag } from "./plusMinus";
 import { USUAL_WIDTH } from "./StageMarks";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
@@ -81,7 +81,7 @@ function drawPercent(ctx: CanvasRenderingContext2D, x: number, icon: Icon, value
 /** In the canvas's own font, which a picture made of SVG doesn't have. */
 const plusFont = (size: number) => `700 ${size}px "DM Sans", system-ui, sans-serif`;
 
-type Tag = { text: string; color: string; x: number; y: number; size: number; opacity: number };
+type Tag = { text: string; color: string; x: number; y: number; size: number; opacity: number; left?: number };
 
 /** Words on the stage, where StageText puts them in the player. */
 function drawTags(ctx: CanvasRenderingContext2D, camera: string, scale: number, tags: Tag[]) {
@@ -92,12 +92,18 @@ function drawTags(ctx: CanvasRenderingContext2D, camera: string, scale: number, 
   ctx.lineJoin = "round";
   ctx.lineWidth = 1.8 * scale * zoom;
   ctx.strokeStyle = "#0b0716";
-  for (const { text, color, x, y, size, opacity } of tags) {
+  for (const { text, color, x, y, size, opacity, left: isLeft = 1 } of tags) {
     ctx.font = plusFont(size * scale * zoom);
     ctx.fillStyle = color;
     const spot = [(x - left) * zoom, (-y - top) * zoom] as const;
     ctx.globalAlpha = opacity;
     ctx.strokeText(text, ...spot);
+    if (isLeft < 1) {
+      const fill = ctx.createLinearGradient(0, spot[1] - size * DIGIT_HEIGHT * scale * zoom, 0, spot[1]);
+      fill.addColorStop(1 - isLeft, drained(color, opacity));
+      fill.addColorStop(1 - isLeft, color);
+      ctx.fillStyle = fill;
+    }
     ctx.fillText(text, ...spot);
   }
   ctx.globalAlpha = 1;
@@ -108,7 +114,7 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   const colorOf = (who: "you" | "them") => (who === "you" ? PINK_TEXT : THEM);
   const plus = plusTag(scene, at, camera, scale);
   const tags = lCancelTags(scene, at, camera, scale, covered, plus).map(({ text, x, y, who }): Tag => ({ text, x, y, color: colorOf(who), size: LCANCEL_SIZE, opacity: 1 }));
-  if (plus) tags.push({ text: plus.text, x: plus.x, y: plus.y, color: colorOf(plus.who), size: PLUS_SIZE, opacity: plus.isTooLate ? TOO_LATE_OPACITY : 1 });
+  if (plus) tags.push({ text: plus.text, x: plus.x, y: plus.y, color: colorOf(plus.who), size: PLUS_SIZE, opacity: plus.isTooLate ? TOO_LATE_OPACITY : 1, left: plus.left });
   drawTags(ctx, camera, scale, tags);
 }
 

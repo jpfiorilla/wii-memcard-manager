@@ -32,7 +32,7 @@ when I could act to when they could.
 
 ## What's built
 
-One number, over whoever can act first after a hit or a shield: `+7`. It holds until they can act, counts down what's left while the color drains out of it like hitstun, and goes away when you
+One number, over whoever can act first after a hit or a shield: `+7`. It holds until they can act, counts down what's left, and goes away when you
 both can. No words, no bars, no button. At first it was on both, `−7` and `+7`, which read as if you were both stuck for the same time.
 
 - **Hits and shields.** Whiffs are left out. The numbers are up for 29% of a game as it is, and with whiffs they'd be on most of neutral.

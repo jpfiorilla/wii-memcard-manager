@@ -26,6 +26,7 @@ import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
 import { WhereTo } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
+import { useAspect } from "./useAspect";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
 import { lCancelTags } from "./lCancel";
@@ -45,8 +46,6 @@ import { savedPart, useRhythm } from "./useRhythm";
 import { useScrub, type ScrubProps } from "./useScrub";
 import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useDiMode, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
-/** Shape until the container has been measured. */
-const DEFAULT_ASPECT = 440 / 260;
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
 const STILL_HOLD_START_MS = 100;
 /** Slow enough to follow what's being drawn, and time to take in where it ends up. */
@@ -73,21 +72,6 @@ function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
 const SKIP_SECONDS = 2;
 const FAR_SKIP_SECONDS = 4;
 const everySkip = () => 500;
-
-function useAspect() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [aspect, setAspect] = useState(DEFAULT_ASPECT);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => el.clientHeight > 0 && setAspect(el.clientWidth / el.clientHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, aspect] as const;
-}
 
 /** How far through the clip it is. */
 function Progress({ done }: { done: number }) {
@@ -430,7 +414,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
           <LCancelMark key={tag.who} tag={tag} scale={scale} isPaused={isHeld && !isScrubbing} />
         ))}
         {plus && (
-          <StageText testId="plus" left={plus.left} x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.isTooLate && TOO_LATE_OPACITY} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
+          <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.isTooLate && TOO_LATE_OPACITY} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
             {plus.text}
           </StageText>
         )}

@@ -49,6 +49,7 @@ export const HOTKEYS = {
   plusMinus: { keys: ["p"], cap: "P" },
   frameData: { keys: ["f"], cap: "F" },
   frameDataMode: { keys: ["f"], cap: "Shift F", withShift: true },
+  map: { keys: ["m"], cap: "M" },
   trim: { keys: ["t"], cap: isMac ? "⌘ T" : "Ctrl T", withCommand: true },
   finish: { keys: ["Enter"], cap: "Return" },
   startHere: { keys: ["["], cap: "[" },

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { say, sayProblem, sayWhenDone } from "@/components/messages/messages";
 import { exportVideo } from "@/components/preview/exportVideo";
-import { EXPORTS_WHAT_YOU_SEE, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, isSavedOn, savedDiMode, savedFrameDataMode } from "@/components/preview/useSavedToggle";
+import { EXPORTS_WHAT_YOU_SEE, SHOWS_DRIFT, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, isSavedOn, savedDiMode, savedFrameDataMode } from "@/components/preview/useSavedToggle";
 import { partLabel, type Part } from "@/components/preview/part";
 import type { CardRecording } from "@/vite-env";
 
@@ -26,6 +26,7 @@ export function useExportVideo() {
       const video = await exportVideo(loaded.scene, {
         hitboxes: matches && isSavedOn(SHOWS_HITBOXES),
         di: matches ? savedDiMode() : "off",
+        drift: matches && isSavedOn(SHOWS_DRIFT),
         inputs: matches && isSavedOn(SHOWS_INPUTS),
         frameData: matches && isSavedOn(SHOWS_FRAME_DATA) ? savedFrameDataMode() : null,
         plus: isSavedOn(SHOWS_PLUS),

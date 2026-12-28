@@ -114,10 +114,10 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   drawTags(ctx, camera, scale, tags);
 }
 
-type Extras = { hitboxes: boolean; di?: DiMode; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
+type Extras = { hitboxes: boolean; di?: DiMode; drift?: boolean; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, di = "off", inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = false, inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -149,7 +149,7 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", inputs, 
       const frame = scene.frames[at];
       const held = (inputs && frame.inputs) || [];
       const ahead = showsDi ? sentAt(scene, at) : [];
-      const drifts = showsDi ? driftsAt(scene, at) : [];
+      const drifts = drift ? driftsAt(scene, at) : [];
       const scale = Math.max(1, Number(cameras[at].split(" ")[2]) / USUAL_WIDTH);
       const sticks = di !== "stick" ? [] : diSticks(scene, at, ahead, cameras[at], scale, plus ? plusTag(scene, at, cameras[at], scale) : null);
       flushSync(() =>

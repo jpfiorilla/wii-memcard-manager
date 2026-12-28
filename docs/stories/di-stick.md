@@ -5,6 +5,8 @@ holding the stick when it counted.
 
 That's one frame. DI is read from the control stick on the last frame of hitlag, and nothing before or after it matters.
 
+**Built December 27, 2026: A.** `src/components/preview/diStick.ts`.
+
 ## Stories
 
 1. When I hit someone, I see exactly which way they held, so I learn what they do and what it does to my follow-up.

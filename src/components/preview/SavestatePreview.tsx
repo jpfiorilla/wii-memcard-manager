@@ -24,7 +24,7 @@ import { STAGES } from "./stages";
 import { aheadAt, roomFor, roomWhilePlaying, sentAt } from "./hitstun";
 import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
-import { WhereTo } from "./HitstunMarks";
+import { WhereTo, WhereToLabels } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
@@ -43,7 +43,7 @@ import { useInputSounds } from "./useInputSounds";
 import { FPS, useLoop } from "./useLoop";
 import { savedPart, useRhythm } from "./useRhythm";
 import { useScrub, type ScrubProps } from "./useScrub";
-import { SHOWS_DI, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
+import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useDiMode, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** Shape until the container has been measured. */
 const DEFAULT_ASPECT = 440 / 260;
@@ -169,11 +169,18 @@ function MetronomeIcon() {
 }
 
 /** Everywhere from one end of DI to the other. */
-const DiIcon = () => (
+/** With the stick on it when that's showing. */
+const DiIcon = ({ hasStick }: { hasStick: boolean }) => (
   <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke={HITSTUN} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M4 19 5.5 3.5A15 15 0 0 1 19.5 17.5Z" fill={HITSTUN} fillOpacity={0.35} stroke="none" />
     <path d="M5.5 3.5A15 15 0 0 1 19.5 17.5" strokeWidth={2} />
     <path d="M4 19 13 9.5" strokeWidth={2.2} strokeDasharray="0 3.9" />
+    {hasStick && (
+      <g stroke="#fff" strokeWidth={1.3}>
+        <circle cx={16.5} cy={5.5} r={4.3} fill="#0b0716" />
+        <circle cx={17.8} cy={4.4} r={1.3} fill={HITSTUN} stroke="none" />
+      </g>
+    )}
   </svg>
 );
 
@@ -259,7 +266,9 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
-  const [showsDi, toggleDi] = useSavedToggle(SHOWS_DI);
+  const [diMode, turnDi] = useDiMode();
+  const showsDi = diMode !== "off";
+  const showsDiStick = diMode === "stick";
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
   const [showsPlus, togglePlus] = useSavedToggle(SHOWS_PLUS);
   const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
@@ -333,9 +342,9 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
   const isStopped = isHeld && !isScrubbing;
   /** Stopped on a frame it's always there. While it plays it gives away what's next, so that's up to them. */
   const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
-  const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene), aspect) : null), [camera, scene, aspect, isStill, showsDi]);
+  const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene, showsDiStick), aspect) : null), [camera, scene, aspect, isStill, showsDi, showsDiStick]);
   const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
-  const wide = ahead.length && isStopped ? roomyCamera(playing, roomFor(ahead)) : null;
+  const wide = ahead.length && isStopped ? roomyCamera(playing, roomFor(ahead, showsDiStick)) : null;
   const view = useEasedCamera(cameraWith(playing, [...whole, ...drawings]), wide);
   const scale = Math.max(1, Number(view.split(" ")[2]) / USUAL_WIDTH);
   const plus = isStill || mark || !showsPlus ? null : plusTag(scene, at, view, scale, isHeld && !isScrubbing);
@@ -406,7 +415,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
     }),
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
-    ...(!isStill && states && { di: { down: toggleDi } }),
+    ...(!isStill && states && { di: { down: turnDi } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
     ...(!isStill && hasInputs && !game && { rhythm: { down: toggleRhythm } }),
     ...(!hasRhythm && part && !trimming && { wholeClip: { down: () => setPart(null) } }),
@@ -425,9 +434,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
             {plus.text}
           </StageText>
         )}
-        {diSticks(scene, at, ahead, view, scale, plus).map((stick, i) => (
-          <DiStickMark key={i} mark={stick} scale={scale} />
-        ))}
+        {showsDiStick ? diSticks(scene, at, ahead, view, scale, plus).map((stick, i) => <DiStickMark key={i} mark={stick} scale={scale} />) : ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (
@@ -468,15 +475,15 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
             </StageButton>
             <StageButton
               label="Show DI while it plays"
-              does={!states ? "No DI without its replay" : showsDi ? "Only show DI when paused" : "Show DI while it plays"}
+              does={!states ? "No DI without its replay" : { off: "Show DI while it plays", on: "Add the stick they held", stick: "Only show DI when paused" }[diMode]}
               hotkey="di"
               note={states ? "Where a hit sends them, and could have" : undefined}
               track="Toggle DI"
               isOn={showsDi && Boolean(states)}
               isUnavailable={!states}
-              onClick={toggleDi}
+              onClick={turnDi}
             >
-              <DiIcon />
+              <DiIcon hasStick={showsDiStick} />
             </StageButton>
             <StageButton
               label="Rhythm"

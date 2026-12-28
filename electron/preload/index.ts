@@ -101,6 +101,17 @@ contextBridge.exposeInMainWorld('clips', {
   },
 })
 
+contextBridge.exposeInMainWorld('games', {
+  list: () => ipcRenderer.invoke('games:list'),
+  make: (to: string, path: string, frame: number, part: { from: number; to: number } | null) => ipcRenderer.invoke('games:make', to, path, frame, part),
+  showReplay: (path: string) => ipcRenderer.invoke('games:showReplay', path),
+  onChanged: (callback: () => void) => {
+    const listener = () => callback()
+    ipcRenderer.on('games:changed', listener)
+    return () => ipcRenderer.removeListener('games:changed', listener)
+  },
+})
+
 contextBridge.exposeInMainWorld('trash', {
   list: () => ipcRenderer.invoke('trash:list'),
   putBack: (paths: string[]) => ipcRenderer.invoke('trash:putBack', paths),

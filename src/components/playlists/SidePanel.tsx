@@ -11,10 +11,12 @@ import type { CardView } from "./useCardView";
 import type { PlaylistView } from "./types";
 
 /** What the player can be on. The Trash opens in place of whichever list it was under. */
-export type Source = "scenarios" | "clips" | "trash";
-export type SideTab = "scenarios" | "clips" | "chat";
+export type Source = "scenarios" | "clips" | "games" | "trash";
+export type SideTab = "scenarios" | "clips" | "games" | "chat";
 
-const TAB = { height: 36, scenarios: 142, clips: 88, chat: 80 };
+const TAB = { height: 36, scenarios: 142, clips: 88, games: 104, chat: 80 };
+/** Beside a list there's only room for the words. */
+const NARROW_TAB: Record<SideTab, number> = { scenarios: 112, clips: 72, games: 84, chat: 68 };
 /** How far the back tab sits lower than the open one. */
 const BEHIND = 4;
 
@@ -28,10 +30,10 @@ function tabShape(width: number, edge: Edge | undefined): string {
 
 type Edge = "left" | "right";
 
-type FolderTabProps = { id: SideTab; isOpen: boolean; /** The side of the panel it's against. */ edge?: Edge; tip: ComponentProps<typeof Tip>["lines"]; note?: string; onOpen: () => void; children: ReactNode };
+type FolderTabProps = { id: SideTab; isNarrow: boolean; isOpen: boolean; /** The side of the panel it's against. */ edge?: Edge; tip: ComponentProps<typeof Tip>["lines"]; note?: string; onOpen: () => void; children: ReactNode };
 
-function FolderTab({ id, isOpen, edge, tip, note, onOpen, children }: FolderTabProps) {
-  const width = TAB[id];
+function FolderTab({ id, isNarrow, isOpen, edge, tip, note, onOpen, children }: FolderTabProps) {
+  const width = (isNarrow ? NARROW_TAB : TAB)[id];
   const d = tabShape(width, edge);
   return (
     <Tip placement="top" lines={tip} note={note}>
@@ -119,6 +121,7 @@ type SidePanelProps = {
   /** Which list the player is on, so Chat goes back to it. */
   source: Source;
   clipCount: number;
+  gameCount: number;
   cardView: CardView;
   onCardView: (view: CardView) => void;
   selectedCount: number;
@@ -130,8 +133,10 @@ type SidePanelProps = {
 };
 
 /** What's beside the player: folders, one open at a time. */
-export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCardView, selectedCount, trashCount, isTrashOpen, onTrash, children }: SidePanelProps) {
-  const isList = tab !== "chat";
+export function SidePanel({ tab, onTab, view, source, clipCount, gameCount, cardView, onCardView, selectedCount, trashCount, isTrashOpen, onTrash, children }: SidePanelProps) {
+  /** A game isn't deleted from here, and there's one way to show them, so there's nothing to put under those. */
+  const hasFooter = tab !== "chat" && (tab !== "games" || isTrashOpen);
+  const isNarrow = cardView === "list";
   const picking: ComponentProps<typeof Tip>["lines"] = [
     { label: "Previous or next", hotkeys: ["previous", "next"] },
     { label: "Select up to here", hotkeys: ["selectRange"] },
@@ -152,9 +157,9 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
   return (
     <Box
       component="aside"
-      aria-label="Scenarios, clips and chat"
+      aria-label="Scenarios, clips, games and chat"
       data-track-area="Side panel"
-      data-track-view={isTrashOpen ? "Trash" : tab === "scenarios" ? `Scenarios on the card: ${cardView}` : tab === "clips" ? `Clips: ${cardView}` : "Chat"}
+      data-track-view={isTrashOpen ? "Trash" : tab === "scenarios" ? `Scenarios on the card: ${cardView}` : tab === "clips" ? `Clips: ${cardView}` : tab === "games" ? "Games" : "Chat"}
       onTransitionEnd={(e) => e.target === e.currentTarget && setIsGliding(false)}
       sx={{ flex: "none", width: WIDTH[cardView], ...(isGliding && { transition: "width 220ms cubic-bezier(0.2, 0, 0, 1)" }), "@media (prefers-reduced-motion: reduce)": { transition: "none" }, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
@@ -163,27 +168,38 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
           <FolderTab
             id="scenarios"
             edge="left"
+            isNarrow={isNarrow}
             isOpen={tab === "scenarios" && !isTrashOpen}
             onOpen={() => onTab("scenarios")}
             note={about || undefined}
             tip={tab === "scenarios" ? picking : [{ label: "Scenarios on the card", hotkeys: ["scenarios"] }]}
           >
             {selectedCount > 1 && source === "scenarios" ? `${selectedCount} selected` : "Scenarios"}
-            <Box component="span" sx={numberSx}>
-              {view.card.length}/{view.cap}
-            </Box>
+            {!isNarrow && (
+              <Box component="span" sx={numberSx}>
+                {view.card.length}/{view.cap}
+              </Box>
+            )}
           </FolderTab>
-          <FolderTab id="clips" isOpen={tab === "clips" && !isTrashOpen} onOpen={() => onTab("clips")} tip={tab === "clips" ? picking : [{ label: "What you kept with D-pad right", hotkeys: ["clips"] }]}>
+          <FolderTab id="clips" isNarrow={isNarrow} isOpen={tab === "clips" && !isTrashOpen} onOpen={() => onTab("clips")} tip={tab === "clips" ? picking : [{ label: "What you kept with D-pad right", hotkeys: ["clips"] }]}>
             Clips
-            {clipCount > 0 && (
+            {clipCount > 0 && !isNarrow && (
               <Box component="span" sx={numberSx}>
                 {clipCount}
               </Box>
             )}
           </FolderTab>
+          <FolderTab id="games" isNarrow={isNarrow} isOpen={tab === "games" && !isTrashOpen} onOpen={() => onTab("games")} tip={tab === "games" ? picking.slice(0, 1) : [{ label: "Whole games, to watch and ask Claude about", hotkeys: ["games"] }]}>
+            Games
+            {gameCount > 0 && !isNarrow && (
+              <Box component="span" sx={numberSx}>
+                {gameCount}
+              </Box>
+            )}
+          </FolderTab>
           <Box sx={{ flex: 1 }} />
           {/* On the other side, since it's about whichever one you picked in the lists. */}
-          <FolderTab id="chat" edge="right" isOpen={tab === "chat"} onOpen={() => onTab("chat")} tip={[{ label: "Ask Claude about this one", hotkeys: ["chat"] }]}>
+          <FolderTab id="chat" edge="right" isNarrow={isNarrow} isOpen={tab === "chat"} onOpen={() => onTab("chat")} tip={[{ label: "Ask Claude about this one", hotkeys: ["chat"] }]}>
             Chat
           </FolderTab>
         </Box>
@@ -198,7 +214,7 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
           flex: 1,
           minHeight: 0,
           mt: "-1px",
-          p: isList ? "6px 11px 0" : "14px 11px 11px",
+          p: hasFooter ? "6px 11px 0" : tab === "games" ? "6px 11px 4px" : "14px 11px 11px",
           display: "flex",
           flexDirection: "column",
           border: `1.5px solid ${RAISED_ON}`,
@@ -227,9 +243,9 @@ export function SidePanel({ tab, onTab, view, source, clipCount, cardView, onCar
           )}
           {children}
         </Box>
-        {isList && (
+        {hasFooter && (
           <Box sx={{ flex: "none", position: "relative", mx: "-11px" }}>
-            <TrashRow count={trashCount} backTo={isTrashOpen ? (tab === "clips" ? "Clips" : "Scenarios") : null} onClick={onTrash} />
+            <TrashRow count={trashCount} backTo={isTrashOpen ? (tab === "clips" ? "Clips" : tab === "games" ? "Games" : "Scenarios") : null} onClick={onTrash} />
             <Box role="group" aria-label="Show as" sx={{ display: "flex", gap: "2px", position: "absolute", right: "5px", top: "4px" }}>
               {views.map(({ value, label, icon }) => (
                 <Tip key={value} placement="top" lines={[{ label }]}>

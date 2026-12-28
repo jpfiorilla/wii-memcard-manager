@@ -51,6 +51,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
   const result = useScene(recording);
   const scene = result && "scene" in result ? result.scene : null;
   const { chat, pending, waiting, error } = c;
+  const isGame = Boolean(recording.game);
   const isPendingHere = pending?.recordingId === recording.id;
   const turnCount = chat?.turns.length ?? 0;
   const isApp = chat?.settings.answers === "app";
@@ -97,7 +98,7 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
     <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box ref={logRef} role="log" aria-label="Chat about this scenario" sx={{ flex: 1, minHeight: 0, overflowY: "auto", mr: "-6px", pr: "6px", ml: "-4px", pl: "4px", display: "flex", flexDirection: "column", gap: "16px", scrollbarWidth: "thin", scrollbarColor: `${LINE} transparent` }}>
         {chat.turns.map((turn) => (
-          <ChatTurnView key={turn.id} turn={turn} scene={scene} pointer={pointer} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onAnswerOffer={(text) => void c.answerOffer(turn.id, text)} onNotes={() => setIsNotesOpen(true)} />
+          <ChatTurnView key={turn.id} turn={turn} scene={scene} isGame={isGame} pointer={pointer} onMarkWrong={(why) => void c.markWrong(turn.id, why)} onAnswerOffer={(text) => void c.answerOffer(turn.id, text)} onNotes={() => setIsNotesOpen(true)} />
         ))}
         {isPendingHere && (
           <>
@@ -165,8 +166,8 @@ export function ChatPanel({ recording, chat: c, pointer }: ChatPanelProps) {
           <Box
             component="textarea"
             ref={boxRef}
-            aria-label="Ask about this clip"
-            placeholder="Ask about this clip"
+            aria-label={`Ask about this ${isGame ? "game" : "clip"}`}
+            placeholder={`Ask about this ${isGame ? "game" : "clip"}`}
             rows={1}
             maxLength={QUESTION_MAX}
             value={draft}

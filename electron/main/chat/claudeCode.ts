@@ -153,9 +153,10 @@ export async function askClaudeCode(q: Omit<Question, 'client'>, runner: Omit<Ru
   await fs.promises.mkdir(r.cwd, { recursive: true })
   const trail = newTrail()
   const { context, prompt } = clipContext(q, trail)
-  const system = `${systemPrompt(q.level)}\n\n${context}`
+  // A game is too long for a command line, so it goes in with the question.
+  const system = q.game ? systemPrompt(q.level) : `${systemPrompt(q.level)}\n\n${context}`
   const tools = toolsFor(q.level).map((t) => t.name)
-  const ask = `${conversation(q.earlier)}${prompt}`
+  const ask = `${q.game ? `${context}\n\n` : ''}${conversation(q.earlier)}${prompt}`
   const session = openSession({ scene: q.scene, level: q.level, reach: q.reach, trail, onLook: q.onLook })
   try {
     const check = (text: string) => uncheckedNumbers(text, knownNumbers(trail.shown, trail.frames), q.scene.frames.length)
@@ -169,7 +170,7 @@ export async function askClaudeCode(q: Omit<Question, 'client'>, runner: Omit<Ru
       // Pointing isn't worth a number from nowhere.
       if (unchecked.length || !left.length) [answer, unchecked] = [next, left]
     }
-    return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost: 0, isOnPlan: true, notes: trail.notes, ...(trail.tried && { tried: trail.tried }), ...(trail.offer && { offer: trail.offer }) }
+    return { answer, looked: [q.game ? 'the whole game' : 'what happened in this clip', ...new Set(trail.looked)], unchecked, cost: 0, isOnPlan: true, notes: trail.notes, ...(trail.tried && { tried: trail.tried }), ...(trail.offer && { offer: trail.offer }) }
   } catch (e) {
     if (e instanceof SignedOut) isReady = false
     throw e

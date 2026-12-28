@@ -20,6 +20,7 @@ import { registerBatchSavestatesIpc } from './batchSavestates'
 import { track } from '../usage'
 import { beginActivity, during } from '../activity'
 import { catchUp, clipsFrom, punishesFrom } from '../clips'
+import { catchUpOnGames, gameEnded } from '../games'
 import { asRecording } from '../clips/ids'
 
 export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
@@ -88,6 +89,7 @@ function start() {
 
 /** Both kinds in one message, so a game never says two things at once. */
 async function sayWhatCameOf(replay: string) {
+  if (config) void gameEnded(replay, config)
   const [scenarios, clips] = await Promise.all([savestatesFor(replay), clipsFor(replay)])
   if (scenarios.length || clips.length) await say({ about: 'saved', scenarios, clips })
 }
@@ -214,7 +216,10 @@ export function startClipper() {
     console.warn('[clipper] could not watch clipper.json for changes', e)
   }
   // Once the window has had its turn.
-  setTimeout(() => config && void catchUp(config), CATCH_UP_AFTER_MS)
+  setTimeout(() => {
+    if (!config) return
+    void catchUp(config).then(() => config && catchUpOnGames(config))
+  }, CATCH_UP_AFTER_MS)
   app.on('before-quit', () => {
     configWatcher?.close()
     stop()

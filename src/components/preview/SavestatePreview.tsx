@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PauseIcon from "@mui/icons-material/Pause";
 import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
 import { CharacterIcon } from "@/components/memcard/CharacterIcon";
-import type { Scene, SceneFrame } from "@/vite-env";
+import type { GameOf, Scene, SceneFrame } from "@/vite-env";
 import { PINK, PINK_TEXT, SIZE } from "@/theme/tokens";
 import { Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
@@ -22,7 +22,9 @@ import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
 import { aheadAt, roomFor, roomWhilePlaying, sentAt } from "./hitstun";
-import { WhereTo, WhereToLabels } from "./HitstunMarks";
+import { DiStickMark } from "./DiStickMark";
+import { diSticks } from "./diStick";
+import { WhereTo } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
@@ -30,6 +32,8 @@ import { lCancelTags } from "./lCancel";
 import { LCancelMark } from "./LCancelMark";
 import { MOVE_SIZE, PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
 import { PunishMarks } from "./PunishMarks";
+import { StockMarks, StocksNow, stocksAt } from "./StockMarks";
+import { clock } from "./clock";
 import { missedIn } from "./punishes";
 import { StageText } from "./StageText";
 import { partBetween, type Part } from "./part";
@@ -184,22 +188,25 @@ const PlusMinusIcon = () => (
 /** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
 const PERCENT_WIDTH = 120;
 
-type PercentProps = { ckind: number; costume: number; value: number; color: string; shake: [x: number, y: number] };
+type PercentProps = { ckind: number; costume: number; value: number; color: string; shake: [x: number, y: number]; children?: ReactNode };
 
-function Percent({ ckind, costume, value, color, shake }: PercentProps) {
+function Percent({ ckind, costume, value, color, shake, children }: PercentProps) {
   return (
     <Box
       data-testid="percent"
-      sx={{ ...ON_STAGE, flex: "none", width: PERCENT_WIDTH, "@container (max-width: 640px)": { width: 92 }, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+      sx={{ ...ON_STAGE, position: "relative", flex: "none", width: PERCENT_WIDTH, "@container (max-width: 640px)": { width: 92 }, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
     >
       <CharacterIcon ckind={ckind} costume={costume} size={26} />
       <span style={{ transform: `translate(${shake[0]}px, ${shake[1]}px)` }}>{value}%</span>
+      {children}
     </Box>
   );
 }
 
 type SavestatePreviewProps = {
   scene: Scene;
+  /** How it went, when it's a whole game. */
+  game?: GameOf;
   /** "still" is a list thumbnail: no percents, and nothing to click. */
   size: "still" | "large";
   /** The save's own id, to keep its rhythm. */
@@ -246,7 +253,7 @@ const RHYTHM_COVERS = RHYTHM_HEIGHT + 8;
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, size, id, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, trimming = null, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, game, size, id, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, trimming = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
@@ -261,10 +268,10 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
   const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
-  const hasRhythm = !isStill && isRhythmOn && hasInputs && !trimming;
+  const hasRhythm = !isStill && !game && isRhythmOn && hasInputs && !trimming;
   const [part, setPartOnly] = useState<Part | null>(() => trimming ?? (resume ? resume.part : hasRhythm ? savedPart(id) : null));
   const isWaiting = isHeld || isScrubbing;
-  const [played, jump, clock] = useLoop(scene.frames.length, isWaiting, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
+  const [played, jump, loopClock] = useLoop(scene.frames.length, isWaiting, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
   /** While you drag an end, the frame it's on, so you can see what you're cutting. */
   const [end, setEnd] = useState<{ frame: number; is: "start" | "end" } | null>(null);
   const at = end?.frame ?? played;
@@ -314,9 +321,10 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
   const [hearsStick, toggleStick] = useSavedToggle("rhythm.hearsStick");
   const [mutesPresses, togglePresses] = useSavedToggle("rhythm.mutesPresses");
   const isMuted = { stick: !hearsStick, press: mutesPresses };
-  const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), clock, hasRhythm && !isWaiting);
+  const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), loopClock, hasRhythm && !isWaiting);
   const frame = scene.frames[at];
-  const frameData = !isStill && showsFrameData && states ? frameDataMode : null;
+  // All of a game at once is too fine to read.
+  const frameData = !isStill && showsFrameData && states ? (game ? "move" : frameDataMode) : null;
   const clear = Math.min(0.55, coveredBy(showsInputs && hasInputs, frameData) + (hasRhythm ? RHYTHM_COVER : 0));
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
   const drawings = useMemo(() => (ghost ? drawingsForGhost(scene, ghost, at) : mark ? drawingsFor(scene, mark, at) : []), [scene, mark, ghost, at]);
@@ -368,6 +376,11 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
     // It would go back to the start otherwise.
     requestAnimationFrame(() => jumpRef.current(at));
   };
+  const playFrom = (frame: number) => {
+    setPart(null);
+    setIsHeld(false);
+    jump(frame, true);
+  };
   const goToMissed = (frame: number) => {
     setPart(null);
     setIsHeld(true);
@@ -394,15 +407,16 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
     ...(!isStill && states && { di: { down: toggleDi } }),
-    ...(!isStill && hasInputs && { inputs: { down: toggleInputs }, rhythm: { down: toggleRhythm } }),
+    ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
+    ...(!isStill && hasInputs && !game && { rhythm: { down: toggleRhythm } }),
     ...(!hasRhythm && part && !trimming && { wholeClip: { down: () => setPart(null) } }),
-    ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData }, frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
+    ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData } }),
+    ...(!isStill && states && !game && { frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
-        {ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
         {lCancels.map((tag) => (
           <LCancelMark key={tag.who} tag={tag} scale={scale} isPaused={isHeld && !isScrubbing} />
         ))}
@@ -411,6 +425,9 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
             {plus.text}
           </StageText>
         )}
+        {diSticks(scene, at, ahead, view, scale, plus).map((stick, i) => (
+          <DiStickMark key={i} mark={stick} scale={scale} />
+        ))}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (
@@ -437,7 +454,7 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
             <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" note={states ? "And missed L-cancels" : undefined} track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
               <PlusMinusIcon />
             </StageButton>
-            <FrameDataButton mode={frameDataMode} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
+            <FrameDataButton mode={game ? "move" : frameDataMode} canPick={!game} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
             <StageButton
               label="Show controller inputs"
               does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
@@ -463,12 +480,12 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
             </StageButton>
             <StageButton
               label="Rhythm"
-              does={!hasInputs ? "No controller inputs recorded in this one" : isRhythmOn ? "Stop the rhythm" : "Hear your inputs as a rhythm"}
+              does={!hasInputs ? "No controller inputs recorded in this one" : game ? "Only for scenarios and clips" : isRhythmOn ? "Stop the rhythm" : "Hear your inputs as a rhythm"}
               hotkey="rhythm"
-              note={hasInputs ? "Moving inputs changes the rhythm, not the scenario" : undefined}
+              note={hasInputs && !game ? "Moving inputs changes the rhythm, not the scenario" : undefined}
               track="Toggle rhythm"
               isOn={hasRhythm}
-              isUnavailable={!hasInputs}
+              isUnavailable={!hasInputs || Boolean(game)}
               onClick={toggleRhythm}
             >
               <MetronomeIcon />
@@ -492,17 +509,17 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
                 {/* Keeps its room while it plays, so the buttons beside it stay put when it stops. */}
                 <PauseIcon data-testid={isHeld ? "paused" : undefined} sx={{ fontSize: 24, ml: "-4px", visibility: isHeld ? "visible" : "hidden" }} />
                 {/* As wide as the last one, so it doesn't shift while it counts. */}
-                <Box component="span" sx={{ minWidth: `${String(scene.frames.length).length}ch`, textAlign: "right" }}>
-                  {at + 1}
+                <Box component="span" sx={{ minWidth: `${(game ? clock(at) : String(scene.frames.length)).length}ch`, textAlign: "right" }}>
+                  {game ? clock(at) : at + 1}
                 </Box>
-                <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary", "@container (max-width: 520px)": { display: "none" } }}>/ {scene.frames.length}</Box>
+                <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary", "@container (max-width: 520px)": { display: "none" } }}>/ {game ? clock(scene.frames.length) : scene.frames.length}</Box>
               </Box>
             </>
           )}
         </Box>
       )}
       {!isStill && (
-        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: hasRhythm ? 60 + RHYTHM_COVERS : 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: hasRhythm ? 60 + RHYTHM_COVERS : game ? 80 : 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
           {showsInputs && frame.inputs && (
             <Box sx={{ display: "flex", justifyContent: "space-between" }}>
               {frame.inputs.map((input, i) => (
@@ -547,7 +564,9 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
           onMouseDown={unfocus}
           sx={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button, & [role=slider]": { pointerEvents: "auto" } }}
         >
-          <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)} />
+          <Percent ckind={scene.hmn} costume={scene.hmnCostume} value={frame.percents[0]} color={PINK_TEXT} shake={percentShake(scene.frames, at, 0)}>
+            {game && <StocksNow count={stocksAt(game, "you", at)} ckind={scene.hmn} costume={scene.hmnCostume} />}
+          </Percent>
           {isLoop && (
             <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: trimming ? "20px" : "8px" }}>
               <Box sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
@@ -563,19 +582,21 @@ export function SavestatePreview({ scene, size, id, goTo = null, mark = null, gh
                           { label: "Start here", hotkeys: ["startHere" as const] },
                           { label: "End here", hotkeys: ["endHere" as const] },
                         ]
-                      : [part ? { label: "Loop the whole clip", hotkeys: ["wholeClip" as const] } : { label: "Loop a part", hotkeys: ["selectPart" as const] }]),
+                      : [part ? { label: `Loop the whole ${game ? "game" : "clip"}`, hotkeys: ["wholeClip" as const] } : { label: "Loop a part", hotkeys: ["selectPart" as const] }]),
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>
                     <Scrubber at={at} count={scene.frames.length} part={part} onSeek={seek} onPart={setPart} onHold={setIsScrubbing} onEnd={trimming ? onEnd : undefined} />
                   </Box>
                 </Tip>
-                <PunishMarks missed={missed} count={scene.frames.length} onGoTo={goToMissed} />
+                {game ? <StockMarks game={game} scene={scene} onGoTo={playFrom} /> : <PunishMarks missed={missed} count={scene.frames.length} onGoTo={goToMissed} />}
               </Box>
             </Box>
           )}
           {!isLoop && <Box sx={{ flex: 1 }} />}
-          <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} shake={percentShake(scene.frames, at, 1)} />
+          <Percent ckind={scene.cpu} costume={scene.cpuCostume} value={frame.percents[1]} color={THEM} shake={percentShake(scene.frames, at, 1)}>
+            {game && <StocksNow count={stocksAt(game, "them", at)} ckind={scene.cpu} costume={scene.cpuCostume} isRight />}
+          </Percent>
         </Box>
       )}
       {isLoop && isStill && (

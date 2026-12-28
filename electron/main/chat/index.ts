@@ -10,12 +10,15 @@ import { log } from '../log'
 import { readLibrary } from '../memcard'
 import { asRecording, clipIdOf } from '../clips/ids'
 import { clipWith } from '../clips/store'
+import { asRecording as gameAsRecording, gameIdOf } from '../games/ids'
+import { gameWith } from '../games/store'
 import { readClip } from '../preview'
 import { track } from '../usage'
 import { askClaude, explain, type Question } from './ask'
 import { askClaudeCode, planStatus, type PlanStatus } from './claudeCode'
 import { chatAsText } from './copied'
 import { describeClip, startersFor } from './events'
+import { gameStarters } from './game'
 import * as store from './store'
 import type { Reach } from './tools'
 import { asTrimmed } from './trimmed'
@@ -45,10 +48,14 @@ const runner = () => ({
   server: { command: process.execPath, args: [path.join(mcpDir(), 'server.mjs')], env: { ELECTRON_RUN_AS_NODE: '1' } },
 })
 
+const gameAt = (at: string) => gameWith(gameIdOf(at) ?? '')
+
 async function recordingAt(gciPath: string) {
   const id = clipIdOf(gciPath)
   const clip = id && (await clipWith(id))
   if (clip) return asRecording(clip)
+  const game = await gameAt(gciPath)
+  if (game) return gameAsRecording(game)
   const found = (await readLibrary())?.recordings.find((r) => r.path === gciPath)
   if (!found) throw new Error("That scenario isn't here any more.")
   return found
@@ -72,8 +79,8 @@ const reach: Reach = {
 }
 
 async function stateOf(gciPath: string): Promise<ChatState> {
-  const [recording, scene, hasKey, settings] = await Promise.all([recordingAt(gciPath), readClip(gciPath), store.hasKey(), store.readSettings()])
-  return { turns: asTrimmed(await store.readTurns(recording.id), await startOf(gciPath)), starters: scene ? startersFor(scene) : [], hasClip: scene !== null, hasKey, plan: settings.answers === 'plan' ? await planStatus() : null, level: settings.level, settings }
+  const [recording, scene, game, hasKey, settings] = await Promise.all([recordingAt(gciPath), readClip(gciPath), gameAt(gciPath), store.hasKey(), store.readSettings()])
+  return { turns: asTrimmed(await store.readTurns(recording.id), await startOf(gciPath)), starters: scene ? (game ? gameStarters(game) : startersFor(scene)) : [], hasClip: scene !== null, hasKey, plan: settings.answers === 'plan' ? await planStatus() : null, level: settings.level, settings }
 }
 
 let asking: AbortController | null = null
@@ -92,7 +99,7 @@ async function ask(gciPath: string, question: string, frame: number, onLook: (wh
     const notes = store.describeNotes(await store.readNotes(), level)
     const ask = async (q: Omit<Question, 'client'>) => (answers === 'plan' ? askClaudeCode(q, runner()) : askClaude({ ...q, client: connect(await store.readKey()) }))
     const found = await during('Asking Claude', async () =>
-      ask({ scene, name: recording.name, level, notes, earlier: asTrimmed(await store.readTurns(recording.id), start), question, frame, reach, signal: mine.signal, onLook }),
+      ask({ scene, game: await gameAt(gciPath), name: recording.name, level, notes, earlier: asTrimmed(await store.readTurns(recording.id), start), question, frame, reach, signal: mine.signal, onLook }),
     )
     const turn: Turn = { id: crypto.randomUUID(), question, frame, ...found, ...(start && { start }) }
     const turns = [...(await store.readTurns(recording.id)), turn]
@@ -113,6 +120,8 @@ const MOST_QUESTION = 2000
 
 /** Opens a new chat in the Claude app with the question typed in. He presses send there, and it runs on his plan. */
 async function askInApp(gciPath: string, question: string, frame: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  // It would only get part of it.
+  if (gameIdOf(gciPath)) return { ok: false, error: "The Claude app can't read a whole game yet. Pick another way to ask in the menu under the box." }
   const { id, name } = await recordingAt(gciPath)
   const text = `${question.trim().slice(0, MOST_QUESTION)}\n\n(About "${name}" in Wii Memcard Manager, scenario id ${id}. My player is on frame ${frame}. Use look_at_scenario.)`
   try {

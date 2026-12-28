@@ -70,6 +70,9 @@ describe('over whoever can act first', () => {
     expect(plusTag(shielded, 6, camera, 1)).toMatchObject({ who: 'them', text: '+6' })
     expect(plusTag(shielded, 20, camera, 1)).toBeNull()
   })
+  it('drains from when they can act until the other can', () => {
+    expect([6, 14, 17, 19].map((f) => plusTag(shielded, f, camera, 1)!.left)).toEqual([1, 1, 0.5, 1 / 6])
+  })
   it('is nothing when nobody is first', () => {
     const even = clip([state('Jab', 0, 13, { length: 13 }), open('Stand', 13, 100)], [open('Shield', 0, 6), stun('shieldstun', 6, 13, 3), open('Shield', 13, 100)])
     expect(plusOn(even, 6)).toEqual([0, 0])

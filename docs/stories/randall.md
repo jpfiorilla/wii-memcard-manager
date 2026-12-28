@@ -36,14 +36,10 @@ Like Clippy, but good. *Worked when:* he never asks me anything, never covers an
 
 ## The icon
 
-No clouds. The first three were turned down: a plain one is SoundCloud or cloud storage, and the one people know is Nintendo's drawing, which can't be the face of
-this. The name already says the joke, so the icon is his name on something that isn't alive.
+Turned down: three plain clouds (one was SoundCloud), and his name on a tag, a work shirt and a desk plate. The one from the game is Nintendo's drawing, so it isn't ours to use.
 
-| | Good | Not so good |
-|---|---|---|
-| **A. Name tag** (pick) | Introduces himself, which is the whole joke. Keeps the pink and violet. A band and a letter still read at 16 pixels | A lot of words when it's big |
-| **B. Work shirt** | Someone who works here and fixes your things | The script gets thin when it's small |
-| **C. Desk** | The straightest face of the three | Looks like an office app |
+**Proposed: a buoy.** It takes what he does and not how he looks: he's a thing, he bobs along on his own time, and he's what you hope is there when you're falling.
+No face, and he leans a little. The lamp can mean busy, and in the menu bar he's one color over a wave.
 
 ## Where the job gets said
 

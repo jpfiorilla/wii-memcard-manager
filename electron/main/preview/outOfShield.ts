@@ -8,6 +8,7 @@ import { shieldsOf } from '../../../src/components/preview/plusMinus'
 import type { Punish, PunishMove } from '../../../src/components/preview/punishes'
 import { groundUnder } from '../../../src/components/preview/stages'
 import { AERIALS } from '../../../src/components/preview/tries'
+import { NUMBERS, sidewaysJump, slowed } from './engine'
 import { moveData } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import data from './outOfShield.json'
@@ -15,8 +16,6 @@ import type { FighterPose } from './readSavestate'
 import type { Scene, SceneSprite } from './scene'
 import { ACTIONS, SURE, distanceTo, shapeOn, spriteOf, sweep, type Who } from './whatIf'
 
-type Jump = [shortHop: number, fullHop: number, gravity: number, fallSpeed: number, airSpeed: number, airAccel: number, friction: number]
-const JUMPS = data.jumps as unknown as Record<string, Jump>
 const UP_BS = data.upB as unknown as Record<string, [action: number, path: [x: number, y: number][]]>
 
 const GRAB = 212
@@ -25,10 +24,6 @@ const SHINE = 365
 const SPACIES = [2, 20]
 /** Anything out of shield but a grab goes through a jump, and it takes a frame of that before it can be cancelled. */
 const CANCEL = 1
-/** How fast a jump goes sideways to begin with, unless they're slower than that in the air. Measured: 0.7 to 0.95. */
-const JUMP_DRIFT = 0.7
-/** They slow down quicker than their friction says after a hit on shield. Measured. */
-const SLOWER = 1.5
 /** Nothing here takes longer. */
 const MOST_FRAMES = 30
 /** Further than this from the middle of someone and nothing reaches. */
@@ -81,14 +76,14 @@ export function plansOf(ckind: number, facing: number, towards: number): Plan[] 
       })
 
   const { jumpsquat } = moveData(ckind)
-  const [shortHop, fullHop, gravity, fallSpeed, airSpeed, airAccel] = JUMPS[ckind]
+  const [shortHop, fullHop, gravity, fallSpeed] = NUMBERS[ckind]
+  const sideways = sidewaysJump(ckind, MOST_FRAMES + 1)
   const inAir = (hop: number, drift: number) => {
     const path = [{ x: 0, y: 0 }]
-    let [vx, vy] = [Math.min(JUMP_DRIFT, airSpeed), hop]
+    let vy = hop
     while (path.length <= MOST_FRAMES) {
       const last = path[path.length - 1]
-      path.push({ x: last.x + vx * drift, y: last.y + vy })
-      vx = Math.min(airSpeed, vx + airAccel)
+      path.push({ x: last.x + sideways[path.length - 1] * drift, y: last.y + vy })
       vy = Math.max(-fallSpeed, vy - gravity)
     }
     return path.slice(1)
@@ -110,12 +105,12 @@ export function plansOf(ckind: number, facing: number, towards: number): Plan[] 
 export function slideFrom(scene: Scene, who: Who, at: number): Place | null {
   const [now, before] = [spriteOf(scene, who, at), spriteOf(scene, who, at - 1)]
   if (!now) return null
-  const speed = before ? now.x - before.x : 0
-  const slowing = JUMPS[who === 'you' ? scene.hmn : scene.cpu][6] * SLOWER
-  const frames = Math.floor(Math.abs(speed) / slowing)
+  const ckind = who === 'you' ? scene.hmn : scene.cpu
+  const slid = [now.x]
+  let speed = before ? now.x - before.x : 0
   return (n) => {
-    const k = Math.min(n, frames)
-    return { x: now.x + Math.sign(speed) * (Math.abs(speed) * k - (slowing * k * (k + 1)) / 2), y: now.y }
+    while (slid.length <= n) slid.push(slid[slid.length - 1] + (speed = slowed(ckind, speed)))
+    return { x: slid[n], y: now.y }
   }
 }
 

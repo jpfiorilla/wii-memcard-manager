@@ -50,7 +50,7 @@ It's what went along with winning, not proof of why. People spotdodge when they'
 
 ### After a throw
 
-97 upThrows on Fox at 30 to 75%, 24 frames after he leaves your hand, which is when you can act. He's in one of three places: one for each way he can DI. That's
+97 upThrows on Fox at 30 to 75%, 24 frames after he leaves your hand, which is when you can act. He's in one of three places, one for each way he can DI, about a third of the time each (30, 35, 32). That's
 the grab feeling, on purpose: you don't have to watch everything, only three spots.
 
 ## Looks

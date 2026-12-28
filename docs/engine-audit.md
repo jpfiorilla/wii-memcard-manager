@@ -37,6 +37,16 @@ What it did to the app:
 
 Holding L or R when hitlag ends also scales the knockback in the code, but by 1.
 
+## Drift
+
+| What | Checked | From |
+|---|---|---|
+| Each frame of drift adds the character's own air acceleration, up to their air speed. Over it, only friction | 7,969 of 8,003, 15 frames ahead | `ftCommon_CalcSelfAccel_Drift` |
+| Fast falling is one speed, and there's no slowing down again, except that a double jump drops it when its animation ends | The same ones | `ftCommon_FallFast`, `ftCo_Fall` |
+| An airdodge starts at 3.1 and keeps 90% of it each frame | 275 of 289 with a direction | `ftCo_EscapeAir_Phys` |
+
+Fast fall speeds are from SmashWiki. All 12 characters in the replays had exactly those.
+
 ## Not in the code
 
 - How long moves last and where their hitboxes are is animation data on the disc. That's still libmelee and replays.

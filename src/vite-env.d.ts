@@ -349,10 +349,16 @@ export type ClipsApi = {
 }
 
 /** Your whole games (main process: electron/main/games). One has `game:` and its id where a scenario has its file. */
+/** `who` opened the other up, who was at `x`, `y`. Frames are counted from 0. */
+export type Opening = { frame: number; until: number; who: "you" | "them"; x: number; y: number; damage: number; isStock: boolean }
+/** Every opening out of neutral, and how many frames of neutral you spent on each part of the floor (main process: electron/main/games/openings.ts). */
+export type Openings = { openings: Opening[]; stood: [x: number, frames: number][] }
+
 export type GamesApi = {
   list: () => Promise<CardRecording[]>
   /** Keeps that part, or what the D-pad would have kept on that frame, both counted from 0. */
   make: (to: 'scenarios' | 'clips', path: string, frame: number, part: { from: number; to: number } | null) => Promise<{ ok: true; to: 'scenarios' | 'clips'; path: string; name: string } | { ok: false; error: string }>
+  openings: (path: string) => Promise<({ ok: true } & Openings) | { ok: false; error: string }>
   /** In Finder. */
   showReplay: (path: string) => Promise<void>
   onChanged: (callback: () => void) => () => void

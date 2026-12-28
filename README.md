@@ -59,7 +59,8 @@ your opponent.
 
 **Games:** the Games tab (Command 3) has every game in your replays folder by day and by set, one line each: your stocks in pink over theirs in blue,
 and whoever won with what they had left. Click a head on the timeline to see that stock go. Scenario and Clip do what the D-pad would have on that frame, or keep the
-part you Shift drag on the timeline. In the Chat tab Claude reads the whole game, so ask where you lost it.
+part you Shift drag on the timeline. Map shows every opening where it happened: hover a dot to see it, click to watch the whole punish. The floor is
+brighter where you spent more of neutral. In the Chat tab Claude reads the whole game, so ask where you lost it.
 
 **Deleted on the Wii:** delete a scenario in TM:CE and, the next time TM Sync starts (or the SD
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it

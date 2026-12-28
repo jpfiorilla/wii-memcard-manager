@@ -72,6 +72,15 @@ describe('the DI range', () => {
     expect(direction(range![0])).toBeCloseTo(24, 0)
     expect(direction(range!.at(-1)!)).toBeCloseTo(60, 0)
   })
+  it('says what they held on the last frame of hitlag, and which way it sends without it', () => {
+    const scene = clip({ stick: [0, 0] })
+    scene.frames = scene.frames.map((f, i) => ({ ...f, inputs: [null, [0, i === START - 1 ? 0 : 80, i === START - 1 ? 70 : 0, 0, 0, 0]] }) as typeof f)
+    expect(aheadAt(scene, START + 3)[0].held!.stick).toEqual([0, 70])
+    // Hardly touching it counts for nothing.
+    const { held } = aheadAt(clip({ stick: [10, 5] }), START)[0]
+    expect(held!.stick).toEqual([0, 0])
+    expect(held!.plain).toBeCloseTo(60, 0)
+  })
   it("isn't shown when something got in the way", () => expect(aheadAt(clip({ off: 20 }), START)[0].range).toBeNull())
 })
 

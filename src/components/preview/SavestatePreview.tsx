@@ -22,7 +22,9 @@ import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
 import { STAGES } from "./stages";
 import { aheadAt, roomFor, roomWhilePlaying, sentAt } from "./hitstun";
-import { WhereTo, WhereToLabels } from "./HitstunMarks";
+import { DiStickMark } from "./DiStickMark";
+import { diSticks } from "./diStick";
+import { WhereTo } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { lCancelTags } from "./lCancel";
@@ -371,7 +373,6 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
-        {ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
         {lCancels.map((tag) => (
           <LCancelMark key={tag.who} tag={tag} scale={scale} isPaused={isHeld && !isScrubbing} />
         ))}
@@ -380,6 +381,9 @@ export function SavestatePreview({ scene, size, goTo = null, mark = null, ghost 
             {plus.text}
           </StageText>
         )}
+        {diSticks(scene, at, ahead, view, scale, plus).map((stick, i) => (
+          <DiStickMark key={i} mark={stick} scale={scale} />
+        ))}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (

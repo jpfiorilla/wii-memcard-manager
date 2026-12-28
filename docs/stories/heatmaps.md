@@ -27,10 +27,11 @@ A game has about 23 openings out of neutral, and only about a quarter of it is n
 | | What it is | Good | Bad |
 | --- | --- | --- | --- |
 | A. Glow | Where each of you stood in neutral, as a glow in your colors | It's what people mean by a heatmap | There's nothing to do with it |
-| **B. Openings** (pick) | A dot for every opening, where whoever got hit was. Blue ones, over the floor, are theirs. Pink ones, under it, are yours. Bigger is more damage, a white ring took the stock | Answers "where do I keep getting hit?" and takes you there | Dots in the same place stack, so how high one is in a stack means nothing |
+| **B. Openings** (pick) | A dot for every opening, where whoever got hit was: blue ones are theirs, pink ones are yours. Ones in the same place are one dot with a number. Bigger is more damage, a white ring took a stock | Answers "where do I keep getting hit?" and takes you there | Dots next to each other get nudged apart a little |
 
 - It's a Map button under a game, beside Scenario and Clip. It takes the place of the picture, and Play goes back.
-- Hovering a dot says what the opening was, like "nAir, 32%, 1:48".
+- Hovering a dot says what the openings were, like "nAir, 32%, 1:48". Clicking one with a number plays them one after another.
+- Nothing is drawn anywhere it didn't happen. An earlier one had yours under the floor to keep the colors apart, and it only looked like they were inside the stage.
 - In the one drawn, you got opened up 16 times and only twice near an edge. So it wasn't about getting cornered.
 
 ---

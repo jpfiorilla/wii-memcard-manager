@@ -39,8 +39,10 @@ Like Clippy, but good. *Worked when:* he never asks me anything, never covers an
 He has to be a cloud. Turned down: three plain ones (one was SoundCloud), his name on a tag, a work shirt and a desk plate, and a buoy. The one from the game
 is Nintendo's drawing, so it isn't ours to use.
 
-**Proposed: a cloud going by.** Pink, at night over water, with a big front and three streaks behind him. Randall is always on his way somewhere, so that's what he's
-doing. No face. In the menu bar he's one color, streaks and all.
+A cloud going by, with streaks behind him, didn't work either: Randall doesn't rush.
+
+**Proposed: a cloud at night.** Pink, lit from the upper left, hanging over still water with his reflection in it. The smallest sizes and the menu bar get a simpler
+drawing with fewer bumps.
 
 ## Where the job gets said
 

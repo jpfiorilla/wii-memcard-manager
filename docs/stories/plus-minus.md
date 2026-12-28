@@ -39,7 +39,7 @@ both can. No words, no bars, no button. At first it was on both, `−7` and `+7`
 - **It counts everything that keeps you busy:** hitlag, landing lag, L-cancels, techs, and the bounce from a missed tech.
 - **Cut off by the next hit** counts as if it had gone on, so a combo says how much time there was.
 - **Nothing after a kill,** or when the clip ends before there's a way to tell.
-- **On a paused launch** the "Can act 264" label is gone, since the number says it, and the DI range is only marked "DI".
+- **On a paused launch** the "Can act 264" label is gone, since the number says it.
 - **Exported videos** have the numbers too, and Claude is told the same ones.
 
 ## Numbers

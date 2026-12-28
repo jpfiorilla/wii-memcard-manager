@@ -1,5 +1,5 @@
 import { HITSTUN } from "./colors";
-import { GATE, MARKS, type DiStick } from "./diStick";
+import { GATE, MARKS, STICK_SIZE, type DiStick } from "./diStick";
 
 const INK = "#0b0716";
 const FULL = 80;
@@ -9,7 +9,7 @@ const GATE_POINTS = Array.from({ length: 8 }, (_, i) => `${(GATE * Math.cos((i *
 export const DiStickMark = ({ mark: { at, stick, most }, scale }: { mark: DiStick; scale: number }) => {
   const [x, y] = stick.map((v) => (v / FULL) * GATE * 0.86);
   return (
-    <g data-testid="di-stick" data-stick={stick.join()} transform={`translate(${at.join(" ")}) scale(${scale})`} strokeLinecap="round" strokeLinejoin="round">
+    <g data-testid="di-stick" data-stick={stick.join()} transform={`translate(${at.join(" ")}) scale(${scale * STICK_SIZE})`} strokeLinecap="round" strokeLinejoin="round">
       {most?.map((angle) => (
         <g key={angle} transform={`rotate(${angle})`} data-testid="most-di">
           <path d={`M${MARKS.from} 0H${MARKS.to}`} stroke={INK} strokeWidth={3.4} />

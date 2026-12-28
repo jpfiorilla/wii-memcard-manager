@@ -52,18 +52,3 @@ export function WhereTo({ scene, ahead, scale }: { scene: Scene; ahead: Ahead[];
     );
   });
 }
-
-export const DI_SIZE = 5;
-/** Names the range at whichever end of it is further from them. */
-export function labelSpots(ahead: Ahead[], scale: number): Point[] {
-  return ahead.flatMap(({ then, range }): Point[] => {
-    if (!range || !then) return [];
-    const ends = [range[0].at(-1)!, range.at(-1)!.at(-1)!];
-    const away = ([x, y]: Point) => Math.hypot(x - then.x, y - then.y - MIDDLE);
-    const [x, y] = away(ends[0]) > away(ends[1]) ? ends[0] : ends[1];
-    return [[x, y - 6 * scale]];
-  });
-}
-
-export const WhereToLabels = ({ ahead, scale }: { ahead: Ahead[]; scale: number }) =>
-  labelSpots(ahead, scale).map(([x, y], i) => <StageText key={i} testId="di-label" x={x} y={y} size={DI_SIZE} color={HITSTUN} scale={scale}>DI</StageText>);

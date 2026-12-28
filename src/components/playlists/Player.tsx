@@ -8,8 +8,12 @@ import UndoIcon from "@mui/icons-material/Undo";
 import { PreviewBox, type PlayerLink } from "@/components/preview/PreviewBox";
 import type { Part } from "@/components/preview/part";
 import { FPS } from "@/components/preview/useLoop";
+import { DpadIcon } from "@/components/controls/Dpad";
 import { Tip } from "@/components/controls/Tip";
 import type { CardRecording } from "@/vite-env";
+import { withoutDate } from "./dateGroups";
+import { StocksLeft } from "./GameList";
+import { nameOf } from "./sets";
 import { CONTROL, FIELD, FOCUS, HOVER, LINE, RADIUS, SIZE, STAGE } from "@/theme/tokens";
 
 /** Same limits as TM:CE's own keyboard (electron/main/gcmemcard/tmceExportHeader.ts). */
@@ -98,6 +102,34 @@ function TrimBar({ part, total, onSave, onCancel, onAll }: Trimming) {
   );
 }
 
+/** Who a game was against and how it ended, and what you can make out of it. */
+function GameBar({ recording, hasPart, onMake }: { recording: CardRecording; hasPart: boolean; onMake: (to: "scenarios" | "clips") => void }) {
+  const name = nameOf(recording);
+  return (
+    <>
+      <Box sx={{ flex: 1, minWidth: 0, pl: "4px", display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
+        <Typography component="h2" sx={{ fontSize: SIZE.big, fontWeight: 700 }}>
+          {withoutDate(recording.name)}
+        </Typography>
+        {name && <Typography sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontSize: SIZE.body, fontWeight: 500, color: "text.secondary" }}>{name}</Typography>}
+        <StocksLeft recording={recording} size={20} />
+      </Box>
+      <Tip lines={[{ label: hasPart ? "Make a scenario of this part" : "Same as pressing D-pad down here" }]} note={hasPart ? undefined : "It ends on this frame"}>
+        <ButtonBase data-track="Make a scenario from a game" onClick={() => onMake("scenarios")} sx={{ ...button, px: "14px", gap: "8px" }}>
+          <DpadIcon />
+          Scenario
+        </ButtonBase>
+      </Tip>
+      <Tip lines={[{ label: hasPart ? "Keep this part as a clip" : "Same as pressing D-pad right here" }]} note={hasPart ? undefined : "It keeps the whole stock. Shift drag on the timeline to keep only a part"}>
+        <ButtonBase data-track="Make a clip from a game" onClick={() => onMake("clips")} sx={{ ...button, px: "14px", gap: "8px" }}>
+          <DpadIcon turn={-90} />
+          Clip
+        </ButtonBase>
+      </Tip>
+    </>
+  );
+}
+
 type PlayerProps = {
   recording: CardRecording | null;
   link: PlayerLink;
@@ -115,12 +147,15 @@ type PlayerProps = {
   onToCard: (() => void) | null;
   /** When it's in the Trash, where deleting is for good. */
   onPutBack: (() => void) | null;
+  /** For whole games: keeps the part that's picked, or what the D-pad would have. */
+  onMake: ((to: "scenarios" | "clips") => void) | null;
+  hasPart: boolean;
 };
 
 /** The picked scenario or clip, big, with everything you do to one right under it. */
-export function Player({ recording, link, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onPutBack }: PlayerProps) {
+export function Player({ recording, link, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onPutBack, onMake, hasPart }: PlayerProps) {
   return (
-    <Box component="section" aria-label={isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
+    <Box component="section" aria-label={onMake ? "Game" : isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
         role="group"
         onContextMenu={(e) => recording && onMenu(recording, e)}
@@ -135,7 +170,7 @@ export function Player({ recording, link, onMenu, onRename, deletes, isClip, onD
       </Box>
 
       <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px", containerType: "inline-size" }}>
-        {trimming ? <TrimBar {...trimming} /> : <>
+        {trimming ? <TrimBar {...trimming} /> : onMake && recording ? <GameBar recording={recording} hasPart={hasPart} onMake={onMake} /> : <>
         {recording ? <NameField key={recording.path} name={recording.name} onRename={onPutBack ? undefined : onRename} /> : <Box sx={{ flex: 1 }} />}
         {onPutBack && (
           <Tip lines={[{ label: "Goes back where it was", hotkeys: ["putBack"] }]}>

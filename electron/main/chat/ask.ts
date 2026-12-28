@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import type { Scene } from '../preview/scene'
 import { knownNumbers, uncheckedNumbers } from './check'
 import { clipContext, fixDraft } from './context'
+import type { GameCourse } from './game'
 import { unpointed, withMoveNames } from './pointed'
 import { systemPrompt } from './prompt'
 import { newTrail, runChatTool, toolsFor, type Reach, type Trail } from './tools'
@@ -19,6 +20,8 @@ const EARLIER_TURNS = 8
 export type Question = {
   client: Anthropic
   scene: Scene
+  /** How it went, when it's a whole game. */
+  game?: GameCourse | null
   name: string
   level: Level
   /** Already in words; empty when there are none or it can't use them. */
@@ -103,7 +106,7 @@ export async function askClaude(q: Question): Promise<Answer> {
     }
     // Pointing isn't worth a number from nowhere.
     if (draft && !draft.unchecked.length && unchecked.length) ({ answer, unchecked } = draft)
-    return { answer, looked: ['what happened in this clip', ...new Set(trail.looked)], unchecked, cost, notes: trail.notes, ...(trail.tried && { tried: trail.tried }), ...(trail.offer && { offer: trail.offer }) }
+    return { answer, looked: [q.game ? 'the whole game' : 'what happened in this clip', ...new Set(trail.looked)], unchecked, cost, notes: trail.notes, ...(trail.tried && { tried: trail.tried }), ...(trail.offer && { offer: trail.offer }) }
   }
   throw new Error("Claude didn't get to an answer. Try asking something smaller.")
 }

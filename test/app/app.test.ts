@@ -106,6 +106,18 @@ it('Shift C converts, and C on its own does not', async () => {
   await said.waitFor()
 })
 
+it('Command 3 opens Games, which says what goes there, and Command 4 the Trash', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const tab = app.page.getByRole('tab', { name: /^Games/ })
+  await app.page.keyboard.press(`${mod}+3`)
+  await app.page.getByText('Your games show up here').waitFor()
+  expect(await tab.getAttribute('aria-selected')).toBe('true')
+  await app.page.keyboard.press(`${mod}+4`)
+  await app.page.getByText('Trash is empty').waitFor()
+  await app.page.keyboard.press(`${mod}+1`)
+  await app.rows.first().waitFor()
+})
+
 it('Command 2 opens Clips, which says how to make one and leaves the scenario in the player', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   const name = await app.page.getByLabel('Name', { exact: true }).inputValue()

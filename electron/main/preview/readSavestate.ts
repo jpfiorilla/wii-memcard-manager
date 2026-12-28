@@ -46,6 +46,8 @@ export type FighterPose = {
   /** Frames of hitstun left. Holds in hitlag. */
   stun?: number
   invul?: boolean
+  /** Falling with no jump left: [drift, fall, and the two of being sent]. */
+  fall?: [vx: number, vy: number, kx: number, ky: number]
   /** On the frame an aerial lands: whether it was L-canceled. */
   lCancel?: boolean
 }

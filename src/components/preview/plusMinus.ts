@@ -96,24 +96,14 @@ export function plusMinusAt(scene: Scene, at: number): [number, number] | null {
   return free[0] < free[1] ? [left, -left] : free[0] > free[1] ? [-left, left] : [0, 0];
 }
 
-/** All of it until one of them can act, then what's left of it. */
-function leftAt(free: [number, number], at: number): number {
-  const [first, last] = [Math.min(...free), Math.max(...free)];
-  return Math.min(1, (last - at) / (last - first));
-}
-
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-export type PlusTag = { text: string; /** How much of it is left, from 1 to 0, like hitstun drains. */ left: number; who: "you" | "them"; x: number; y: number; /** What would have hit from there. */ move?: string; /** On a shield, and nothing is fast enough or reaches. */ isTooLate?: true };
+export type PlusTag = { text: string; who: "you" | "them"; x: number; y: number; /** What would have hit from there. */ move?: string; /** On a shield, and nothing is fast enough or reaches. */ isTooLate?: true };
 export const TOO_LATE_OPACITY = 0.4;
 export const MOVE_SIZE = 6;
 /** About how wide a letter is, for its size. */
 const LETTER = 0.58;
 export const PLUS_SIZE = 8;
-/** How tall a digit is, for its size. */
-export const DIGIT_HEIGHT = 0.7;
-/** What's under the color once it has drained. Lighter on one that's see-through already, so it can still be read. */
-export const drained = (color: string, opacity: number) => `color-mix(in srgb, ${color} ${opacity < 1 ? 65 : 40}%, #0b0716)`;
 /** Clear of a head or a shield. */
 const ABOVE = 23;
 /** Someone this close over them is where the number would go, so it goes under their feet. */
@@ -148,7 +138,7 @@ export function plusTag(scene: Scene, at: number, camera: string, scale: number,
   const s = spriteOf(scene, you, at);
   if (!s) return null;
   const text = signed(Math.abs(plus[0]));
-  const { from, free } = exchangesOf(scene).findLast((e) => e.from <= at)!;
+  const from = exchangesOf(scene).findLast((e) => e.from <= at)?.from;
   const punish = scene.punishes?.find((p) => p.from === from);
   const move = punish && punishAt(punish, at)?.move;
   const [left, top, width] = camera.split(" ").map(Number);
@@ -157,7 +147,6 @@ export function plusTag(scene: Scene, at: number, camera: string, scale: number,
   const side = Math.max(edge, half + 2 * scale);
   return {
     text,
-    left: leftAt(free!, at),
     ...(isPaused && move && { move }),
     ...(punish && !move && { isTooLate: true as const }),
     who: you ? "you" : "them",

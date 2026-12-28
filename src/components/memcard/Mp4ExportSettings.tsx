@@ -10,7 +10,7 @@ export function Mp4ExportSettings() {
       <Typography variant="subtitle2" component="h3">
         MP4 export
       </Typography>
-      <SettingRow label="Show hitboxes, DI, inputs and frame data" about="Whichever of them you have on in the player. With this off, MP4s only show the characters and percents.">
+      <SettingRow label="Show hitboxes, DI, drift, inputs and frame data" about="Whichever of them you have on in the player. With this off, MP4s only show the characters and percents.">
         <Switch checked={isOn} onChange={toggle} />
       </SettingRow>
     </Box>

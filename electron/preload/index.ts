@@ -104,6 +104,7 @@ contextBridge.exposeInMainWorld('clips', {
 contextBridge.exposeInMainWorld('games', {
   list: () => ipcRenderer.invoke('games:list'),
   make: (to: string, path: string, frame: number, part: { from: number; to: number } | null) => ipcRenderer.invoke('games:make', to, path, frame, part),
+  openings: (path: string) => ipcRenderer.invoke('games:openings', path),
   showReplay: (path: string) => ipcRenderer.invoke('games:showReplay', path),
   onChanged: (callback: () => void) => {
     const listener = () => callback()

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
+import ScatterPlotOutlinedIcon from "@mui/icons-material/ScatterPlotOutlined";
 import SdCardOutlinedIcon from "@mui/icons-material/SdCardOutlined";
 import ContentCutIcon from "@mui/icons-material/ContentCut";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -14,7 +15,7 @@ import type { CardRecording } from "@/vite-env";
 import { withoutDate } from "./dateGroups";
 import { StocksLeft } from "./GameList";
 import { nameOf } from "./sets";
-import { CONTROL, FIELD, FOCUS, HOVER, LINE, RADIUS, SIZE, STAGE } from "@/theme/tokens";
+import { CONTROL, FIELD, FOCUS, HOVER, LINE, RADIUS, SIZE, STAGE, picked } from "@/theme/tokens";
 
 /** Same limits as TM:CE's own keyboard (electron/main/gcmemcard/tmceExportHeader.ts). */
 const NAME_MAX = 31;
@@ -103,7 +104,7 @@ function TrimBar({ part, total, onSave, onCancel, onAll }: Trimming) {
 }
 
 /** Who a game was against and how it ended, and what you can make out of it. */
-function GameBar({ recording, hasPart, onMake }: { recording: CardRecording; hasPart: boolean; onMake: (to: "scenarios" | "clips") => void }) {
+function GameBar({ recording, hasPart, onMake, isMap, onMap }: { recording: CardRecording; hasPart: boolean; onMake: (to: "scenarios" | "clips") => void; isMap: boolean; onMap: () => void }) {
   const name = nameOf(recording);
   return (
     <>
@@ -114,17 +115,27 @@ function GameBar({ recording, hasPart, onMake }: { recording: CardRecording; has
         {name && <Typography sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontSize: SIZE.body, fontWeight: 500, color: "text.secondary" }}>{name}</Typography>}
         <StocksLeft recording={recording} size={20} />
       </Box>
+      <Tip lines={[{ label: isMap ? "Back to the game" : "Where every opening happened", hotkeys: ["map"] }]}>
+        <ButtonBase data-track="Map of a game" aria-pressed={isMap} onClick={onMap} sx={{ ...button, px: "14px", gap: "8px", ...(isMap && { ...picked(true), borderColor: "transparent" }) }}>
+          <ScatterPlotOutlinedIcon sx={{ fontSize: 20 }} />
+          Map
+        </ButtonBase>
+      </Tip>
       <Tip lines={[{ label: hasPart ? "Make a scenario of this part" : "Same as pressing D-pad down here" }]} note={hasPart ? undefined : "It ends on this frame"}>
-        <ButtonBase data-track="Make a scenario from a game" onClick={() => onMake("scenarios")} sx={{ ...button, px: "14px", gap: "8px" }}>
+        <span>
+        <ButtonBase data-track="Make a scenario from a game" disabled={isMap} onClick={() => onMake("scenarios")} sx={{ ...button, px: "14px", gap: "8px" }}>
           <DpadIcon />
           Scenario
         </ButtonBase>
+        </span>
       </Tip>
       <Tip lines={[{ label: hasPart ? "Keep this part as a clip" : "Same as pressing D-pad right here" }]} note={hasPart ? undefined : "It keeps the whole stock. Shift drag on the timeline to keep only a part"}>
-        <ButtonBase data-track="Make a clip from a game" onClick={() => onMake("clips")} sx={{ ...button, px: "14px", gap: "8px" }}>
+        <span>
+        <ButtonBase data-track="Make a clip from a game" disabled={isMap} onClick={() => onMake("clips")} sx={{ ...button, px: "14px", gap: "8px" }}>
           <DpadIcon turn={-90} />
           Clip
         </ButtonBase>
+        </span>
       </Tip>
     </>
   );
@@ -151,10 +162,12 @@ type PlayerProps = {
   /** For whole games: keeps the part that's picked, or what the D-pad would have. */
   onMake: ((to: "scenarios" | "clips") => void) | null;
   hasPart: boolean;
+  /** Shows the map of a game, or the game again. */
+  onMap: () => void;
 };
 
 /** The picked scenario or clip, big, with everything you do to one right under it. */
-export function Player({ recording, link, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onPutBack, onMake, hasPart }: PlayerProps) {
+export function Player({ recording, link, onMenu, onRename, deletes, isClip, onDelete, onTrim, trimming, onToCard, onPutBack, onMake, hasPart, onMap }: PlayerProps) {
   return (
     <Box component="section" aria-label={onMake ? "Game" : isClip ? "Clip" : "Scenario"} data-track-area="Player" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
       <Box
@@ -171,7 +184,7 @@ export function Player({ recording, link, onMenu, onRename, deletes, isClip, onD
       </Box>
 
       <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px", containerType: "inline-size" }}>
-        {trimming ? <TrimBar {...trimming} /> : onMake && recording ? <GameBar recording={recording} hasPart={hasPart} onMake={onMake} /> : <>
+        {trimming ? <TrimBar {...trimming} /> : onMake && recording ? <GameBar recording={recording} hasPart={hasPart} onMake={onMake} isMap={Boolean(link.map)} onMap={onMap} /> : <>
         {recording ? <NameField key={recording.path} name={recording.name} onRename={onPutBack ? undefined : (onRename ?? undefined)} /> : <Box sx={{ flex: 1 }} />}
         {onPutBack && (
           <Tip lines={[{ label: "Goes back where it was", hotkeys: ["putBack"] }]}>

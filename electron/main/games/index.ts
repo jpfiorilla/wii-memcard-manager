@@ -19,6 +19,7 @@ import { scheduleAutoBatch } from '../memcard/build'
 import { track } from '../usage'
 import { readUserSettings } from '../userSettings'
 import { asRecording, gameIdOf } from './ids'
+import { readOpenings } from './openings'
 import { courseOf } from './read'
 import { gameWith, keep, readGames, save, tidy, wasRead, type Game } from './store'
 
@@ -136,6 +137,16 @@ async function make(to: 'scenarios' | 'clips', at: string, frame: number, part: 
 export function registerGamesIpc(getConfig: () => Config | null) {
   ipcMain.handle('games:list', async () => (await readGames()).map(asRecording))
   ipcMain.handle('games:make', (_e, to: 'scenarios' | 'clips', at: string, frame: number, part: Part | null) => make(to, at, frame, part, getConfig()))
+  ipcMain.handle('games:openings', async (_e, at: string) => {
+    const game = await gameWith(gameIdOf(at) ?? '')
+    try {
+      if (!game) throw new Error('The replay is gone')
+      await fs.access(game.replay).catch(() => Promise.reject(new Error('The replay is gone')))
+      return { ok: true, ...readOpenings(game.replay, game.stage, game.you.port, game.them.port) }
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) }
+    }
+  })
   ipcMain.handle('games:showReplay', async (_e, at: string) => {
     const game = await gameWith(gameIdOf(at) ?? '')
     if (game) shell.showItemInFolder(game.replay)

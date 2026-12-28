@@ -20,13 +20,13 @@ I tell a friend at a tournament. *Worked when:* they laugh, and I only need one 
 I've never heard of it and I'm on the GitHub page or the first screen. *Worked when:* I know it's for practicing Melee before I scroll or press anything.
 
 **3. What is this in my menu bar?**
-I installed it a month ago. *Worked when:* pointing at the cloud tells me.
+I installed it a month ago. *Worked when:* pointing at it tells me.
 
 **4. Which one is it in the Dock?**
-*Worked when:* I find it by its shape, and don't take it for cloud storage or the weather.
+*Worked when:* I find it by its shape.
 
 **5. Is it doing something?**
-*Worked when:* Randall is moving. When he's still, nothing is going on.
+*Worked when:* I can tell without reading anything.
 
 **6. It's still my app**
 I update and it has a new name. *Worked when:* my scenarios, clips, notes, settings and the Wii all work, and it told me once why it's called something else.
@@ -36,13 +36,14 @@ Like Clippy, but good. *Worked when:* he never asks me anything, never covers an
 
 ## The icon
 
+No clouds. The first three were turned down: a plain one is SoundCloud or cloud storage, and the one people know is Nintendo's drawing, which can't be the face of
+this. The name already says the joke, so the icon is his name on something that isn't alive.
+
 | | Good | Not so good |
 |---|---|---|
-| **A. Solid** | The simplest | Could be cloud storage or the weather |
-| **B. On his line** (pick) | His rail and the line under the player are the same thing, so it says what you do in the app: go back and forth over a moment | A bit more to draw at 16 pixels |
-| **C. Play** | Says video right away | Looks like a streaming service |
-
-The menu bar gets only the cloud, since it's one color and tiny there.
+| **A. Name tag** (pick) | Introduces himself, which is the whole joke. Keeps the pink and violet. A band and a letter still read at 16 pixels | A lot of words when it's big |
+| **B. Work shirt** | Someone who works here and fixes your things | The script gets thin when it's small |
+| **C. Desk** | The straightest face of the three | Looks like an office app |
 
 ## Where the job gets said
 
@@ -51,11 +52,7 @@ and the menu bar tooltip. The app itself only says Randall.
 
 ## What he does
 
-- He sits before the name at the top. Busy, he floats out one side and back in the other, in the same spot, in place of the spinner.
-- During an update he rides the bar.
-- With less motion turned on he fades instead.
-
-He's our own drawing: a flat bottom, three bumps and no face. Not the one from the game.
+To be worked out again once there's an icon. Moving still has to mean busy, and still has to mean done.
 
 ## Changing the name
 

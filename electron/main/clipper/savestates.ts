@@ -40,6 +40,34 @@ function runHelper(args: string[]): Promise<{ ok: true; stdout: string } | { ok:
   })
 }
 
+/** The same without going through every frame, for reading many at once. `pressesOf` counts a port's D-pad down. */
+export async function findMeFast(replay: string, config: Config, pressesOf: () => (port: number) => number) {
+  const game = new SlippiGame(replay)
+  const settings = game.getSettings()
+  const players = settings?.players ?? []
+  if (!settings || players.length !== 2) return null
+  const tags = readTags(replay, players)
+  const { mainCharacter, mainCostume } = await readUserSettings()
+  const presses = pressesOf()
+  const read = players.map((p): ReplayPlayer => asReplayPlayer(p, tags, presses(p.playerIndex)))
+  const me = identifyMe(read, config.me, mainCharacter === null ? undefined : characters.getCharacterName(mainCharacter), mainCostume)
+  if ('error' in me) return null
+  const metadata = game.getMetadata()
+  const names = whoPlayed(players, metadata?.players, me.playerIndex, tagsWithYou(tags, me.playerIndex, config.me.tag))
+  return { you: players.find((p) => p.playerIndex === me.playerIndex)!, them: players.find((p) => p.playerIndex !== me.playerIndex)!, stage: settings.stageId ?? 0, startAt: metadata?.startAt ?? null, against: names?.opponent }
+}
+
+type SettingsPlayer = { playerIndex: number; characterId?: number | null; characterColor?: number | null; nametag?: string | null; connectCode?: string | null }
+const asReplayPlayer = (p: SettingsPlayer, tags: Record<number, string>, presses: number): ReplayPlayer => ({
+  playerIndex: p.playerIndex,
+  character: p.characterId == null ? '' : characters.getCharacterName(p.characterId),
+  costume: p.characterColor ?? 0,
+  tag: tags[p.playerIndex] ?? '',
+  nametag: p.nametag ?? '',
+  connectCode: p.connectCode ?? '',
+  presses,
+})
+
 const BUTTON_BITS: Record<Config['savestates']['button'], number> = {
   'dpad-left': 0x0001,
   'dpad-right': 0x0002,
@@ -66,15 +94,7 @@ function readReplay(replay: string, button: Config['savestates']['button'], myTa
       if (isDown && !wasDown) presses++
       wasDown = isDown
     }
-    return {
-      playerIndex: p.playerIndex,
-      character: p.characterId == null ? '' : characters.getCharacterName(p.characterId),
-      costume: p.characterColor ?? 0,
-      tag: tags[p.playerIndex] ?? '',
-      nametag: p.nametag ?? '',
-      connectCode: p.connectCode ?? '',
-      presses,
-    }
+    return asReplayPlayer(p, tags, presses)
   })
   const metadata = game.getMetadata()
   return { players: read, startAt: metadata?.startAt ?? null, whoPlayed: (you) => whoPlayed(players, metadata?.players, you, tagsWithYou(tags, you, myTag)) }

@@ -12,6 +12,7 @@ import { createAppWindowIcon, createTrayMenuBarImage } from './trayIcon'
 import { clipperConfig, clipperMenuItems, onClipperChanged, registerClipperIpc, startClipper } from './clipper'
 import { registerPreviewIpc } from './preview'
 import { registerClipsIpc } from './clips'
+import { registerGamesIpc } from './games'
 import { registerConvertIpc } from './convert'
 import { registerExportIpc } from './preview/exportIpc'
 import { registerTrashIpc, startTrash } from './trash'
@@ -165,6 +166,7 @@ registerMemcardIpc()
 registerClipperIpc()
 registerPreviewIpc()
 registerClipsIpc(clipperConfig)
+registerGamesIpc(clipperConfig)
 registerConvertIpc(clipperConfig)
 registerAssistantIpc()
 registerChatIpc()

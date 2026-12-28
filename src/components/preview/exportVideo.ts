@@ -7,9 +7,11 @@ import { ON_STAGE_BACKGROUND, PINK, PINK_TEXT } from "@/theme/tokens";
 import type { Scene } from "@/vite-env";
 import { cameraFor, camerasWithRoom, coveredBy } from "./camera";
 import { Controller } from "./Controller";
-import { HITSTUN, THEM } from "./colors";
+import { THEM } from "./colors";
 import { roomWhilePlaying, sentAt } from "./hitstun";
-import { DI_SIZE, WhereTo, labelSpots } from "./HitstunMarks";
+import { DiStickMark } from "./DiStickMark";
+import { diSticks } from "./diStick";
+import { WhereTo } from "./HitstunMarks";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
 import { LCANCEL_SIZE, lCancelTags } from "./lCancel";
@@ -146,12 +148,13 @@ export async function exportVideo(scene: Scene, { hitboxes, di = false, inputs, 
       const held = (inputs && frame.inputs) || [];
       const ahead = showsDi ? sentAt(scene, at) : [];
       const scale = Math.max(1, Number(cameras[at].split(" ")[2]) / USUAL_WIDTH);
+      const sticks = diSticks(scene, at, ahead, cameras[at], scale, plus ? plusTag(scene, at, cameras[at], scale) : null);
       flushSync(() =>
         root.render(
           createElement(
             Fragment,
             null,
-            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT, behind: ahead.length > 0 && createElement(WhereTo, { scene, ahead, scale }) }),
+            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT, behind: ahead.length > 0 && createElement(WhereTo, { scene, ahead, scale }) }, ...sticks.map((mark, key) => createElement(DiStickMark, { key, mark, scale }))),
             ...held.map((input, i) => input && createElement(Controller, { key: i, input, label: i ? "them" : "you" })),
           ),
         ),
@@ -160,7 +163,6 @@ export async function exportVideo(scene: Scene, { hitboxes, di = false, inputs, 
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
-      drawTags(ctx, cameras[at], scale, labelSpots(ahead, scale).map(([x, y]) => ({ text: "DI", color: HITSTUN, x, y, size: DI_SIZE, opacity: 1 })));
       if (plus) drawPlus(ctx, scene, at, cameras[at], scale, covered);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {

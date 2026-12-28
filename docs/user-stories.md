@@ -7,6 +7,18 @@ and records what changed because of it.
 Add a story whenever a real session turns up something new. Keep them about life, not features:
 "I got back from a tournament", not "I clicked From replays".
 
+## What all of them are for
+
+**Take a load off the player's mind.** In a grab you know what state they're in, about how long you have, and that it's your turn, so
+you can relax and think. Most other hits feel like anything could happen. They're just as fixed, but nobody can see it. The app shows it
+until you know it without looking.
+
+So, for anything new:
+
+- **Does it settle something?** Whose turn it is, how long there is, what was open. "Now there's one less thing to wonder about" is the best result.
+- **Does it ask for anything?** Things to clear out, decide or keep up with are load. So are lists nobody asked for.
+- **Is it the least that says it?** One number over two. More detail is there when you turn it on, and off until then.
+
 ---
 
 ### 1. Back from a tournament with new replays

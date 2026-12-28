@@ -12,6 +12,7 @@ A map of one game: what happened, and where. Maps made from many games at once a
 4. I see what I was doing well too, not only what went wrong.
 5. I open the next game of the set, and see whether it moved.
 6. I don't set anything to get it. There are no filters.
+7. A pile of dots doesn't fool me: I can tell getting hit there a lot from being there a lot.
 
 ## What's worth showing
 
@@ -30,9 +31,23 @@ A game has about 23 openings out of neutral, and only about a quarter of it is n
 | **B. Openings** (pick) | A dot for every opening, where whoever got hit was: blue ones are theirs, pink ones are yours. Ones in the same place are one dot with a number. Bigger is more damage, a white ring took a stock | Answers "where do I keep getting hit?" and takes you there | Dots next to each other get nudged apart a little |
 
 - It's a Map button under a game, beside Scenario and Clip. It takes the place of the picture, and Play goes back.
-- Hovering a dot says what the openings were, like "nAir, 32%, 1:48". Clicking one with a number plays them one after another.
+- **Hovering a dot shows what happened:** a small one of the moment, playing, and a line for each opening there with when, what it was and how much it did. The one you're on is what plays. Clicking goes to it.
 - Nothing is drawn anywhere it didn't happen. An earlier one had yours under the floor to keep the colors apart, and it only looked like they were inside the stage.
-- In the one drawn, you got opened up 16 times and only twice near an edge. So it wasn't about getting cornered.
+
+### The planes that came back
+
+The one with the bullet holes: dots only show where you got hit, and you get hit most where you are most. So the floor is brighter where you spent more
+time in neutral. Many dots on a dim floor is a problem. Many dots on a bright floor might only be where you live.
+
+Both kinds were in the same set:
+
+| | Hits you took: middle, edges | Per 10 seconds there: middle, edges | |
+| --- | --- | --- | --- |
+| Game 1 | 14, 2 | 6.2, 1.8 | It really was the middle |
+| Game 2 | 7, 4 | 2.2, 2.5 | Looks like the middle, and it's a tie |
+
+And over 111 games, it's 2.9 and 2.6. It also can't show what you never did, like a spot you never went to because it felt bad.
+
 
 ---
 

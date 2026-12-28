@@ -7,6 +7,9 @@ That's one frame. DI is read from the control stick on the last frame of hitlag,
 
 **Built December 27, 2026: A.** `src/components/preview/diStick.ts`.
 
+**Changed December 27, 2026:** the stick was huge and too much to have on all the time, so the DI button has three settings: off, on, and on with the
+stick. A click or D goes to the next one. It's also about two thirds the size it was, and "DI" is back on the range without it.
+
 ## Stories
 
 1. When I hit someone, I see exactly which way they held, so I learn what they do and what it does to my follow-up.

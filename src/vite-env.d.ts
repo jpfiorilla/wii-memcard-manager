@@ -198,6 +198,10 @@ export type SceneSprite = {
   isGone?: true
   shield?: [number, number, number]
   hitboxes?: [x: number, y: number, radius: number][]
+  /** How fast they're going while all they have left is drift: on their own, and from being hit. */
+  fall?: [vx: number, vy: number, kx: number, ky: number]
+  /** A fast fall during a double jump is gone when its animation ends: ftCo_Fall. */
+  losesFastFall?: true
 }
 /** Button bits, stick x and y, C-stick x and y (each -80 to 80), and trigger (0 to 140). */
 export type ControllerInput = [buttons: number, x: number, y: number, cx: number, cy: number, trigger: number]
@@ -242,6 +246,8 @@ export type Scene = {
   states?: [you: FrameState[], them: FrameState[]]
   ruler?: { name: string; outline: string; t: string; height: number }
   punishes?: import("./components/preview/punishes").Punish[]
+  /** How each of them moves in the air. */
+  air?: [you: import("./components/preview/drift").Air | null, them: import("./components/preview/drift").Air | null]
 }
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {

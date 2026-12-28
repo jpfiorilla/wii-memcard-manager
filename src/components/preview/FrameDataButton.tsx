@@ -30,6 +30,8 @@ function ModeIcon({ mode }: { mode: FrameDataMode }) {
 
 type FrameDataButtonProps = {
   mode: FrameDataMode;
+  /** Off for a whole game, where all of it at once is too fine to read. */
+  canPick: boolean;
   isOn: boolean;
   isUnavailable: boolean;
   onToggle: () => void;
@@ -37,13 +39,13 @@ type FrameDataButtonProps = {
 };
 
 /** Turns frame data on and off. A right-click, or its hotkey, picks how it's shown. */
-export function FrameDataButton({ mode, isOn, isUnavailable, onToggle, onPick }: FrameDataButtonProps) {
+export function FrameDataButton({ mode, canPick, isOn, isUnavailable, onToggle, onPick }: FrameDataButtonProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const open = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!isUnavailable) setIsOpen(true);
+    if (!isUnavailable && canPick) setIsOpen(true);
   };
   return (
     <Box ref={ref} sx={{ position: "relative", flex: "none" }}>
@@ -51,7 +53,7 @@ export function FrameDataButton({ mode, isOn, isUnavailable, onToggle, onPick }:
         label="Show frame data"
         does={isUnavailable ? "No frame data without its replay" : isOn ? "Hide frame data" : "Show frame data"}
         hotkey="frameData"
-        also={{ label: mode === "move" ? "Show whole clip" : "Show current move", hotkeys: ["frameDataMode"] }}
+        also={canPick ? { label: mode === "move" ? "Show whole clip" : "Show current move", hotkeys: ["frameDataMode"] } : undefined}
         track="Toggle frame data"
         isOn={isOn && !isUnavailable}
         isUnavailable={isUnavailable}

@@ -59,7 +59,11 @@ export type PlaylistSummary = {
 /** `name` is the one TM:CE's list shows. */
 /** What's known about someone, from most to least identifying. */
 export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
-export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish; /** What's left of a clip, counted in all of it. */ trim?: { from: number; to: number }; trashed?: Trashed }
+export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish; /** What's left of a clip, counted in all of it. */ trim?: { from: number; to: number }; trashed?: Trashed; game?: GameOf }
+/** One stock in a game, in the player's frames. `to` is the frame they died on, or the last one. */
+export type GameStock = { who: 'you' | 'them'; from: number; to: number; percent: number; isLost: boolean }
+/** How a whole game went. `left` is your stocks, then theirs. */
+export type GameOf = { stage: number; you: { ckind: number; costume: number }; length: number; stocks: GameStock[]; left: [number, number]; winner: 'you' | 'them' | null }
 /** When it was deleted, and where. */
 export type Trashed = { at: number; from: 'scenarios' | 'clips' | 'wii' }
 /** What there was, how plus you were, and where in the clip. */
@@ -344,6 +348,16 @@ export type ClipsApi = {
   onChanged: (callback: () => void) => () => void
 }
 
+/** Your whole games (main process: electron/main/games). One has `game:` and its id where a scenario has its file. */
+export type GamesApi = {
+  list: () => Promise<CardRecording[]>
+  /** Keeps that part, or what the D-pad would have kept on that frame, both counted from 0. */
+  make: (to: 'scenarios' | 'clips', path: string, frame: number, part: { from: number; to: number } | null) => Promise<{ ok: true; to: 'scenarios' | 'clips'; path: string; name: string } | { ok: false; error: string }>
+  /** In Finder. */
+  showReplay: (path: string) => Promise<void>
+  onChanged: (callback: () => void) => () => void
+}
+
 /** What you deleted in the last 30 days (main process: electron/main/trash). A scenario has `trash:` and a key where it had its file. */
 export type TrashApi = {
   list: () => Promise<CardRecording[]>
@@ -370,6 +384,7 @@ declare global {
   interface Window {
     savestates: SavestatesApi
     clips: ClipsApi
+    games: GamesApi
     trash: TrashApi
     messages: MessagesApi
     preview: PreviewApi

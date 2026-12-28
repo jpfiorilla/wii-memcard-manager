@@ -21,6 +21,7 @@ export function QuestionBubble({ children }: { children: string }) {
 const cents = (cost: number) => (cost < 0.01 ? "Less than a cent" : `About ${Math.round(cost * 100)}¢`);
 
 type ChatTurnViewProps = {
+  isGame: boolean;
   turn: ChatTurn;
   scene: Scene | null;
   pointer: Pointer;
@@ -31,7 +32,7 @@ type ChatTurnViewProps = {
 };
 
 /** A question and its answer: what it looked at, the answer, and a flag for when it's wrong. */
-export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onAnswerOffer, onNotes }: ChatTurnViewProps) {
+export function ChatTurnView({ turn, scene, isGame, pointer, onMarkWrong, onAnswerOffer, onNotes }: ChatTurnViewProps) {
   const [why, setWhy] = useState<string | null>(null);
   const isWrong = turn.wrong !== undefined;
   const isSure = turn.unchecked.length === 0;
@@ -54,7 +55,7 @@ export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onAnswerOffer,
           >
             <Box component="span" tabIndex={0} sx={{ display: "flex", alignItems: "center", gap: "6px", borderRadius: "4px", cursor: "default", ...FOCUS }}>
               {isSure && <CheckIcon sx={{ fontSize: 16, color: GREEN }} />}
-              {isSure ? "Checked the clip" : <Box component="span" sx={{ color: AMBER }}>Couldn't check {turn.unchecked.join(", ")}</Box>}
+              {isSure ? `Checked the ${isGame ? "game" : "clip"}` : <Box component="span" sx={{ color: AMBER }}>Couldn't check {turn.unchecked.join(", ")}</Box>}
             </Box>
           </Tooltip>
           <Tooltip describeChild placement="top" title={isWrong ? "Marked wrong. Click to take it back." : "Mark as wrong"}>
@@ -95,7 +96,7 @@ export function ChatTurnView({ turn, scene, pointer, onMarkWrong, onAnswerOffer,
           </Box>
         )}
         <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", opacity: isWrong ? 0.55 : 1 }}>
-          <AnswerText text={turn.answer} askedOn={turn.frame} scene={scene} pointer={pointer} />
+          <AnswerText text={turn.answer} askedOn={turn.frame} scene={scene} isGame={isGame} pointer={pointer} />
         </Box>
         {turn.tried && <TriesChart tries={turn.tried} pointer={pointer} />}
         {isWrong && turn.wrong && <Typography sx={{ fontSize: SIZE.aside, lineHeight: "23px", color: AMBER }}>{turn.wrong}</Typography>}

@@ -121,20 +121,27 @@ const SINK = 4.5;
 /** Every way DI could have sent them, from the least turned to the most, each up to the first frame they can act. */
 export type DiRange = Point[][];
 
-/** Null when it can't be worked out. */
-export function diRange(scene: Scene, { stun, who, go, to }: Launch): DiRange | null {
+/** The control stick on the last frame of hitlag, the only one DI is read from. Nothing on it when it's as good as let go. */
+function heldAt(scene: Scene, { who, go }: Launch): Point | null {
+  const input = scene.frames[Math.max(0, go - 1)]?.inputs?.[who === "you" ? 0 : 1];
+  if (!input) return null;
+  return Math.hypot(input[1], input[2]) < STICK.deadzone ? [0, 0] : [input[1], input[2]];
+}
+
+/** The range, and the way they'd have gone without DI in degrees. Null when it can't be worked out. */
+export function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: number } | null {
+  const { stun, who, go, to } = launch;
   if (stun === "shieldstun") return null;
   const air = AIR[who === "you" ? scene.hmn : scene.cpu];
   const [start, a, b, last] = [go, go + 1, go + 2, to].map((k) => spriteOf(scene, who, k));
-  const input = scene.frames[Math.max(0, go - 1)]?.inputs?.[who === "you" ? 0 : 1];
-  if (!air || !start || !a || !b || !last || !input || to - go < 4) return null;
+  const stick = heldAt(scene, launch);
+  if (!air || !start || !a || !b || !last || !stick || to - go < 4) return null;
   const [gravity, fallSpeed] = air;
   // The first step can have ASDI in it, so the launch is what comes after. Gravity has pulled twice by then.
   const vx = b.x - a.x;
   const vy = b.y - a.y + gravity * 2;
   const speed = Math.hypot(vx, vy) + DECAY;
   const went = degreesOf(vx, vy);
-  const stick: Point = Math.hypot(input[1], input[2]) < STICK.deadzone ? [0, 0] : [input[1], input[2]];
   // The way it would have gone without DI: what turns into the way it went.
   let plain = went;
   for (let i = 0; i < 12; i++) plain = went - turnedBy(stick, plain);
@@ -168,7 +175,7 @@ export function diRange(scene: Scene, { stun, who, go, to }: Launch): DiRange | 
   };
   const [endX, endY] = fly(went).at(-1)!;
   if (Math.hypot(endX - last.x, endY - MIDDLE - last.y) > TRUSTED) return null;
-  return Array.from({ length: 19 }, (_, i) => fly(plain - MOST_DI + i * 2));
+  return { plain, range: Array.from({ length: 19 }, (_, i) => fly(plain - MOST_DI + i * 2)) };
 }
 
 export type Ahead = {
@@ -180,9 +187,11 @@ export type Ahead = {
   /** Them on the first frame after. */
   then: SceneSprite | null;
   range: DiRange | null;
+  /** What they held for DI, and the way it'd have gone without any, in degrees. Holding straight across that is the most DI. */
+  held: { stick: Point; plain: number | null } | null;
 };
 
-const ranges = new WeakMap<Launch, DiRange | null>();
+const ranges = new WeakMap<Launch, ReturnType<typeof diRange>>();
 
 /** What's still to come for everyone who is being sent on this frame, hitlag included. */
 export function aheadAt(scene: Scene, at: number): Ahead[] {
@@ -200,7 +209,9 @@ export function aheadAt(scene: Scene, at: number): Ahead[] {
       if (s) tens.push(middle(s));
     }
     if (!ranges.has(launch)) ranges.set(launch, diRange(scene, launch));
-    return [{ launch, path, tens, then: spots.at(-1) ?? null, range: ranges.get(launch)! }];
+    const di = ranges.get(launch) ?? null;
+    const stick = launch.stun === "hitstun" ? heldAt(scene, launch) : null;
+    return [{ launch, path, tens, then: spots.at(-1) ?? null, range: di?.range ?? null, held: stick && { stick, plain: di?.plain ?? null } }];
   });
 }
 
@@ -225,6 +236,9 @@ export function roomWhilePlaying(scene: Scene): Point[][] {
   return room;
 }
 
+/** Clear of a head, for the stick over it. */
+export const OVER_HEAD = 34;
+
 /** Everything that has to be in the picture for it. */
 export const roomFor = (ahead: Ahead[]): Point[] =>
-  ahead.flatMap(({ path, then, range }) => [...path, ...(then ? ([[then.x - 14, then.y - 9], [then.x + 14, then.y + 20]] as Point[]) : []), ...(range ?? []).flat().map(([x, y]): Point => [x, y + 6])]);
+  ahead.flatMap(({ path, then, range, held }) => [...(held ? path.map(([x, y]): Point => [x, y + OVER_HEAD - MIDDLE]) : []), ...path, ...(then ? ([[then.x - 14, then.y - 9], [then.x + 14, then.y + 20]] as Point[]) : []), ...(range ?? []).flat().map(([x, y]): Point => [x, y + 6])]);

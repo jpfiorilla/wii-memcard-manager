@@ -68,7 +68,7 @@ export async function sayWhenDone(message: New & { title: string }) {
 }
 
 /** Somewhere a message can take you. */
-export type Place = { to: "scenarios" | "clips"; paths: string[] } | { to: "trash" } | { to: "chat"; about: string };
+export type Place = { to: "scenarios" | "clips" | "games"; paths: string[] } | { to: "trash" } | { to: "chat"; about: string };
 let goThere: (place: Place) => void = () => {};
 /** The main screen says how to get there. */
 export const setGoTo = (go: typeof goThere) => void (goThere = go);

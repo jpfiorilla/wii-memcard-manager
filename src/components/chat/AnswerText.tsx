@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { ButtonBase, Typography } from "@mui/material";
+import { clock } from "@/components/preview/clock";
 import { canDraw, momentOf, partFor, type Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
 import type { Scene } from "@/vite-env";
@@ -26,6 +27,8 @@ type AnswerTextProps = {
   askedOn?: number;
   /** Null until it's loaded. */
   scene: Scene | null;
+  /** Frames of a whole game are written as times. */
+  isGame: boolean;
   pointer: Pointer;
 };
 
@@ -35,7 +38,7 @@ const isSame = (a: Mark | null, b: Mark) => JSON.stringify(a) === JSON.stringify
  * An answer, with its frames as buttons: one goes there and waits, a range plays that part. Words that point at
  * something go to where it is and draw it, until they're clicked again or the player moves on.
  */
-export function AnswerText({ text, askedOn, scene, pointer: { goTo, mark, onGoTo, onLeave, frameRef } }: AnswerTextProps) {
+export function AnswerText({ text, askedOn, scene, isGame, pointer: { goTo, mark, onGoTo, onLeave, frameRef } }: AnswerTextProps) {
   const point = (m: Mark) => {
     if (!scene) return;
     const part = partFor(scene, m, frameRef.current ?? 0);
@@ -55,11 +58,12 @@ export function AnswerText({ text, askedOn, scene, pointer: { goTo, mark, onGoTo
         }
         const isOn = !mark && goTo?.from === piece.from && goTo.to === piece.to;
         const isPart = piece.to - piece.from > 1;
-        const label = isPart ? `${piece.from + 1}-${piece.to}` : `${piece.from + 1}`;
+        const say = (frame: number) => (isGame ? clock(frame) : `${frame + 1}`);
+        const label = isPart ? `${say(piece.from)}-${say(piece.to - 1)}` : say(piece.from);
         return (
           <ButtonBase
             key={k}
-            aria-label={isPart ? `Play frames ${label}` : `Go to frame ${label}`}
+            aria-label={isGame ? `${isPart ? "Play" : "Go to"} ${label}` : isPart ? `Play frames ${label}` : `Go to frame ${label}`}
             aria-pressed={isOn}
             data-track={isPart ? "Chat: play a part" : "Chat: go to a frame"}
             onClick={() => onGoTo({ ...piece })}

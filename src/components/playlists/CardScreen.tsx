@@ -73,6 +73,8 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const [part, setPart] = useState(lastState?.player?.part ?? null);
   /** The clip that's being trimmed, how much of it there is, and how the player starts out. */
   const [trimming, setTrimming] = useState<{ path: string; total: number; from: Part; frame: number } | null>(null);
+  /** Games show their map, whichever one you go to. */
+  const [isMap, setIsMap] = useState(false);
   const exportVideo = useExportVideo();
   const mine = useClips();
   const { games, isLoaded: hasReadGames, make } = useGames();
@@ -121,6 +123,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const sending = useRef(0);
   /** A move that never happened has to be worked out before there's anything to see. */
   const sendTo = async (path: string, part: Part, mark?: Mark) => {
+    setIsMap(false);
     const mine = ++sending.current;
     if (mark?.does !== "try") return setSent({ path, part, mark });
     const ghost = await window.preview.whatIf(path, mark.who, mark.move, mark.at);
@@ -265,6 +268,18 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     if (recording.game && !picked) return say({ title: "Pick a part to export first", body: "Shift drag on the timeline" });
     void exportVideo(recording, picked);
   };
+  const showsMap = isMap && isGames && selected !== null;
+  const turnMap = () => {
+    if (!isGames || !selected) return;
+    // It carries on from where it was.
+    if (!showsMap) setResume({ path: selected.path, frame: frameRef.current, isHeld: heldRef.current, part });
+    setIsMap(!showsMap);
+  };
+  const goToOpening = (part: Part) => {
+    if (!selected) return;
+    setResume(null);
+    void sendTo(selected.path, part);
+  };
   const makeFrom = (to: "scenarios" | "clips", game: CardRecording) => void make(to, game, frameRef.current, partOf(game));
 
   useHotkeys({
@@ -281,6 +296,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     clips: { down: () => openTab("clips") },
     games: { down: () => openTab("games") },
     ...(chosen.length > 0 && !trimming && !isTrash && !isGames && !chosen.some((r) => r.punish) && { convert: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
+    ...(isGames && { map: { down: turnMap } }),
     exportVideo: { down: () => selected && !trimming && exportOf(selected) },
   });
 
@@ -288,7 +304,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo: sentTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume: trimming ? { frame: trimming.frame, isHeld: false, part: null } : resume, onPart: setPart, trimming: trimming?.from }}
+        link={{ goTo: sentTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume: trimming ? { frame: trimming.frame, isHeld: false, part: null } : resume, onPart: setPart, trimming: trimming?.from, map: showsMap ? { onGoTo: goToOpening, onClose: turnMap } : null }}
         onTrim={isClips && selected && chosen.length === 1 ? () => void trim(selected) : null}
         trimming={
           trimming && {
@@ -308,6 +324,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
         onMenu={openMenu}
         onMake={isGames && selected ? (to) => makeFrom(to, selected) : null}
         hasPart={part !== null}
+        onMap={turnMap}
       />
       <SidePanel tab={tab} onTab={openTab} view={view} source={source} trashCount={trash.items.length} isTrashOpen={source === "trash"} onTrash={openTrash} clipCount={mine.clips.length} gameCount={games.length} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
         {source === "trash" && !trash.items.length ? (

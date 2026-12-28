@@ -26,7 +26,7 @@ export function StockMarks({ game: { stocks, length }, scene, onGoTo }: StockMar
           data-track="Go to a stock"
           data-track-detail={who}
           onClick={() => onGoTo(Math.max(0, to - LEAD))}
-          sx={{ position: "absolute", ...(isYou ? { top: 15 } : { bottom: 15 }), width: 18, ml: "-9px", height: 28, display: "flex", flexDirection: isYou ? "column" : "column-reverse", alignItems: "center", justifyContent: "flex-start", gap: "1px", borderRadius: "4px", "&:hover img": { transform: "scale(1.15)" }, "& img": { transition: "transform 120ms" }, "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}` } }}
+          sx={{ position: "absolute", ...(isYou ? { top: 15 } : { bottom: 15 }), width: 18, ml: "-9px", height: 28, display: "flex", flexDirection: isYou ? "column" : "column-reverse", alignItems: "center", justifyContent: "flex-start", gap: "1px", borderRadius: "4px", "&:hover img": { transform: "scale(1.15)" }, /* Only the head, so the line under it still scrubs. */ "&&": { pointerEvents: "none" }, "& img": { pointerEvents: "auto", transition: "transform 120ms" }, "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}` } }}
           style={{ left: `${(to / (length - 1)) * 100}%` }}
         >
           <Box sx={{ flex: "none", width: 3, height: 10, borderRadius: "2px", boxShadow: "0 0 0 1.5px #0b0716", bgcolor: isYou ? PINK_TEXT : THEM }} />

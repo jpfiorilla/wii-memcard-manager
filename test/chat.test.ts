@@ -238,6 +238,14 @@ describe('asking', () => {
     expect(await askClaudeCode({ ...plain, question: 'made up' }, runner)).toMatchObject({ unchecked: [] })
     await expect(askClaudeCode({ ...plain, question: 'limit' }, runner)).rejects.toThrow(/resets at 8pm/)
     await expect(askClaudeCode({ ...plain, question: 'signed out' }, runner)).rejects.toThrow(/signed out/)
+    // A whole game is too long for a command line, so it's in the question.
+    const log = path.join(dir, 'log')
+    const game = { stocks: [{ who: 'you' as const, from: 0, to: 99, percent: 50, isLost: true }], left: [3, 4] as [number, number], winner: 'them' as const, length: 200 }
+    expect((await askClaudeCode({ ...plain, game }, { ...runner, env: { ...process.env, STAND_IN_LOG: log } })).looked[0]).toBe('the whole game')
+    const { args, prompt } = JSON.parse(fs.readFileSync(log, 'utf8').split('\n')[0])
+    expect(prompt).toContain('This is a whole game')
+    expect(prompt).toContain('frames   who   what')
+    expect(args.join(' ')).not.toContain('frames   who   what')
     // Over as soon as it's answered.
     for (const token of sessions.keys()) expect(() => describeSession(token)).toThrow(/over/)
     app.close()

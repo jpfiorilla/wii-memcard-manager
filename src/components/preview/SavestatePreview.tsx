@@ -522,7 +522,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
                           { label: "Start here", hotkeys: ["startHere" as const] },
                           { label: "End here", hotkeys: ["endHere" as const] },
                         ]
-                      : [part ? { label: "Loop the whole clip", hotkeys: ["wholeClip" as const] } : { label: "Loop a part", hotkeys: ["selectPart" as const] }]),
+                      : [part ? { label: `Loop the whole ${game ? "game" : "clip"}`, hotkeys: ["wholeClip" as const] } : { label: "Loop a part", hotkeys: ["selectPart" as const] }]),
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>

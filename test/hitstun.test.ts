@@ -14,7 +14,7 @@ function clip({ angle = 60, stick = [0, 0], length = 40, off = 0, counted = leng
   const to = START + counted - 1
   const at = (x: number, y: number) => ({ o: 0, t: `translate(${x} ${y}) scale(1 1)`, you: false, x, y })
   const frames = Array.from({ length: HIT + LAG }, () => ({ sprites: [at(0, 10)], percents: [0, 0], inputs: [null, [0, ...stick, 0, 0, 0]] }))
-  let [x, y, falling] = [0, 10, 0]
+  let [x, y, falling] = [0, 10, -0.08]
   let [vx, vy] = [Math.cos((angle * Math.PI) / 180) * 3, Math.sin((angle * Math.PI) / 180) * 3]
   for (let i = 0; i < 80; i++) {
     frames.push({ ...frames[0], sprites: [at(x + (i > 30 ? off : 0), y)] })
@@ -59,7 +59,7 @@ describe('where they go from here', () => {
 })
 
 describe('the DI range', () => {
-  const direction = (way: [number, number][]) => (Math.atan2(way[1][1] - way[0][1] + 0.08, way[1][0] - way[0][0]) * 180) / Math.PI
+  const direction = (way: [number, number][]) => (Math.atan2(way[1][1] - way[0][1] + 0.16, way[1][0] - way[0][0]) * 180) / Math.PI
   it('goes 18 degrees each way', () => {
     const { range } = aheadAt(clip(), START)[0]
     expect(direction(range![0])).toBeCloseTo(42, 0)
@@ -80,6 +80,29 @@ describe('the DI range', () => {
     const { held } = aheadAt(clip({ stick: [10, 5] }), START)[0]
     expect(held!.stick).toEqual([0, 0])
     expect(held!.plain).toBeCloseTo(60, 0)
+  })
+  it('is there when they jump or get hit again as soon as they can act', () => {
+    const scene = clip()
+    const next = scene.frames[START + 39].sprites[0]
+    Object.assign(next, { x: next.x + 4, y: next.y + 6 })
+    expect(aheadAt(scene, START)[0].range).not.toBeNull()
+  })
+  it('is there for a long launch at top falling speed, as the game had it', () => {
+    // Marth's upTilt on Sheik: how fast it sent her on the first frame she moved, without gravity.
+    const SHEIK = 19
+    const scene = { ...clip({ length: 50 }), cpu: SHEIK }
+    let [x, y, vx, vy, falling] = [-39.278, 30.506, 0.981, 3.638, -0.12]
+    for (let k = START; k < START + 50; k++) {
+      scene.frames[k] = { ...scene.frames[k], sprites: [{ ...scene.frames[k].sprites[0], x, y }] }
+      const speed = Math.hypot(vx, vy)
+      ;[vx, vy] = [(vx * (speed - 0.051)) / speed, (vy * (speed - 0.051)) / speed]
+      falling = Math.max(falling - 0.12, -2.13)
+      ;[x, y] = [x + vx, y + vy + falling]
+    }
+    // Where she was in the replay 48 frames later.
+    expect(scene.frames[START + 48].sprites[0].x).toBeCloseTo(-7.808, 1)
+    expect(scene.frames[START + 48].sprites[0].y).toBeCloseTo(60.836, 1)
+    expect(aheadAt(scene, START)[0].range).not.toBeNull()
   })
   it("isn't shown when something got in the way", () => expect(aheadAt(clip({ off: 20 }), START)[0].range).toBeNull())
 })

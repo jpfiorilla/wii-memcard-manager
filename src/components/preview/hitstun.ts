@@ -133,13 +133,16 @@ export function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: 
   const { stun, who, go, to } = launch;
   if (stun === "shieldstun") return null;
   const air = AIR[who === "you" ? scene.hmn : scene.cpu];
-  const [start, a, b, last] = [go, go + 1, go + 2, to].map((k) => spriteOf(scene, who, k));
+  const [start, a, b, last] = [go, go + 1, go + 2, to - 1].map((k) => spriteOf(scene, who, k));
   const stick = heldAt(scene, launch);
   if (!air || !start || !a || !b || !last || !stick || to - go < 4) return null;
   const [gravity, fallSpeed] = air;
-  // The first step can have ASDI in it, so the launch is what comes after. Gravity has pulled twice by then.
+  // Gravity has already pulled once on the first frame they move. A throw has no hitlag, so that frame is one later there.
+  const thrown = !scene.states![who === "you" ? 0 : 1].some((s) => s.to === to && s.from < go - 1);
+  const pulled = gravity * (thrown ? 2 : 1);
+  // The first step can have ASDI in it, so the launch is what comes after.
   const vx = b.x - a.x;
-  const vy = b.y - a.y + gravity * 2;
+  const vy = b.y - a.y + pulled + gravity * 2;
   const speed = Math.hypot(vx, vy) + DECAY;
   const went = degreesOf(vx, vy);
   // The way it would have gone without DI: what turns into the way it went.
@@ -148,10 +151,12 @@ export function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: 
 
   const stage = STAGES[scene.stage];
   const edge = stage ? Math.max(...stage.ground.split(" ").map((p) => p.split(",").map(Number)).filter(([, y]) => y > -5).map(([x]) => x)) : 0;
+  // Drawn on the floor while they dip, not in it.
+  const onFloor = (x: number, y: number) => (Math.abs(x) <= edge && y > -SINK ? Math.max(0, y) : y);
   const fly = (angle: number): Point[] => {
     let kx = Math.cos(radians(angle)) * speed;
     let ky = Math.sin(radians(angle)) * speed;
-    let falling = 0;
+    let falling = -pulled;
     let [x, y] = [start.x, start.y];
     const way: Point[] = [[x, y + MIDDLE]];
     for (let k = go; k < to; k++) {
@@ -164,8 +169,7 @@ export function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: 
       }
       x += kx;
       y = next;
-      // Drawn on the floor while they dip, not in it.
-      way.push([x, (Math.abs(x) <= edge && y > -SINK ? Math.max(0, y) : y) + MIDDLE]);
+      way.push([x, onFloor(x, y) + MIDDLE]);
       const now = Math.hypot(kx, ky);
       const slower = now ? Math.max(0, now - DECAY) / now : 0;
       kx *= slower;
@@ -173,8 +177,10 @@ export function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: 
     }
     return way;
   };
-  const [endX, endY] = fly(went).at(-1)!;
-  if (Math.hypot(endX - last.x, endY - MIDDLE - last.y) > TRUSTED) return null;
+  // The frame before they can act, since on the next one they may have jumped or been hit again.
+  const way = fly(went);
+  const [endX, endY] = way[Math.min(way.length - 1, to - 1 - go)];
+  if (Math.hypot(endX - last.x, endY - MIDDLE - onFloor(last.x, last.y)) > TRUSTED) return null;
   return { plain, range: Array.from({ length: 19 }, (_, i) => fly(plain - MOST_DI + i * 2)) };
 }
 

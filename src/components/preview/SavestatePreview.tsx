@@ -43,7 +43,7 @@ import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
 import { useScrub, type ScrubProps } from "./useScrub";
-import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useDiMode, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
+import { SHOWS_DRIFT, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useDiMode, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
 const STILL_HOLD_START_MS = 100;
@@ -156,6 +156,15 @@ const DiIcon = ({ hasStick }: { hasStick: boolean }) => (
   </svg>
 );
 
+/** The cone under someone falling, and the box in it. */
+const DriftIcon = () => (
+  <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke={THEM} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M11 2.5 3 19.5H19Z" fill={THEM} fillOpacity={0.25} stroke="none" />
+    <path d="M11 2.5 3 19.5M11 2.5 19 19.5" strokeWidth={1.8} />
+    <rect x={6} y={9} width={10} height={5.5} rx={1.8} fill="#0b0716" strokeWidth={1.8} />
+  </svg>
+);
+
 /** A plus over a minus, corner to corner. */
 const PlusMinusIcon = () => (
   <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
@@ -237,6 +246,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const showsDi = diMode !== "off";
   const showsDiStick = diMode === "stick";
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
+  const [showsDrift, toggleDrift] = useSavedToggle(SHOWS_DRIFT);
   const [showsPlus, togglePlus] = useSavedToggle(SHOWS_PLUS);
   const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
   const [frameDataMode, setFrameDataMode] = useFrameDataMode();
@@ -300,7 +310,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const isStopped = isHeld && !isScrubbing;
   /** Stopped on a frame it's always there. While it plays it gives away what's next, so that's up to them. */
   const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
-  const drifts = useMemo(() => (isStill || mark || !(isStopped || showsDi) ? [] : driftsAt(scene, at)), [scene, at, isStill, isStopped, showsDi, mark]);
+  const drifts = useMemo(() => (isStill || mark || !showsDrift ? [] : driftsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
   const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene, showsDiStick), aspect) : null), [camera, scene, aspect, isStill, showsDi, showsDiStick]);
   const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
   const wide = ahead.length && isStopped ? roomyCamera(playing, roomFor(ahead, showsDiStick)) : null;
@@ -372,7 +382,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(part && !trimming && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
-    ...(!isStill && states && { di: { down: turnDi } }),
+    ...(!isStill && states && { di: { down: turnDi }, drift: { down: toggleDrift } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
     ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData } }),
     ...(!isStill && states && !game && { frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
@@ -434,10 +444,22 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
               <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
             </StageButton>
             <StageButton
+              label="Show drift"
+              does={!states ? "No drift without its replay" : showsDrift ? "Hide drift" : "Show drift"}
+              hotkey="drift"
+              note={states ? "Everywhere they can still go when they're falling without a jump" : undefined}
+              track="Toggle drift"
+              isOn={showsDrift && Boolean(states)}
+              isUnavailable={!states}
+              onClick={toggleDrift}
+            >
+              <DriftIcon />
+            </StageButton>
+            <StageButton
               label="Show DI while it plays"
               does={!states ? "No DI without its replay" : { off: "Show DI while it plays", on: "Add the stick they held", stick: "Only show DI when paused" }[diMode]}
               hotkey="di"
-              note={states ? "Where a hit sends them, and could have. Then where they can still drift, when they're out of jumps" : undefined}
+              note={states ? "Where a hit sends them, and could have" : undefined}
               track="Toggle DI"
               isOn={showsDi && Boolean(states)}
               isUnavailable={!states}
@@ -467,7 +489,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
                 <Box component="span" sx={{ minWidth: `${(game ? clock(at) : String(scene.frames.length)).length}ch`, textAlign: "right" }}>
                   {game ? clock(at) : at + 1}
                 </Box>
-                <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary", "@container (max-width: 520px)": { display: "none" } }}>/ {game ? clock(scene.frames.length) : scene.frames.length}</Box>
+                <Box component="span" sx={{ fontSize: SIZE.body, fontWeight: 500, color: "text.secondary", "@container (max-width: 570px)": { display: "none" } }}>/ {game ? clock(scene.frames.length) : scene.frames.length}</Box>
               </Box>
             </>
           )}

@@ -1,6 +1,6 @@
 # Where they can drift
 
-December 28, 2026. **Status:** built: B with C in it, in the DI button.
+December 28, 2026. **Status:** built: B with C in it, with a button of its own.
 
 The more someone drifts one way, the longer it takes them to come back, and how long is different for every character. This is about what they can still do from
 how fast they're going right now.
@@ -59,7 +59,7 @@ These are falls out of hitstun, over the stage, with no jump left. Half of them 
 - Landings fade the same way.
 - **15, 30 and 45 are marked on it.** 15 is the box, and the others are lines across the cone. Boxes for all three were tried: they pile up on each other and on
   whoever is under them. The lines are for falling slowly, so a fastfall gets there sooner. In hitstun they count from the first frame they can act, and 15 is a line too.
-- **It's part of the DI button,** so there's no new one. DI says where a hit can send them, and this takes over when hitstun ends. Orange, then their own color.
+- **It has its own button** (Shift D), off until you press it. It was part of the DI button at first, and always there when paused, which was too much.
 - **Paused in hitstun,** the cone is already there under the spot where they come out of it. No box yet, since they can't do anything.
 - The ring is only there when paused, and only for them. While it plays it'd be one more thing moving.
 - Falls that are over in less than 30 frames don't have it. That's every short hop otherwise.

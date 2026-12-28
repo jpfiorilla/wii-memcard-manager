@@ -10,7 +10,7 @@ import { AERIALS, FREE_IN_AIR, couldStart, isAerial, isInAir, isSpecial, movesFo
 import { animationName, characters, type ArtStore } from './art'
 import { moveData, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
-import { jumps } from './outOfShield.json'
+import { slowed } from './engine'
 import type { FighterPose } from './readSavestate'
 import type { Scene, SceneSprite } from './scene'
 import { motionOf, poseOn, specialsOf } from './specials'
@@ -128,21 +128,17 @@ function specialFlight(scene: Scene, who: Who, move: Special, at: number, last: 
 
 const heightsOf = (scene: Scene, at: number, x: number) => platformsOn(scene.stage, scene.frames[at]).filter(([l, r]) => x >= l && x <= r).map(([, , height]) => height)
 
-/** How much slower they slide every frame on the ground. It's the same walking, standing or in a move: measured. */
-const tractionOf = (ckind: number) => (jumps as unknown as Record<string, number[]>)[ckind][6]
-
 /** On the ground they keep the speed they had, and lose some every frame, up to the edge. */
 function slideOf(scene: Scene, who: Who, at: number): (n: number) => number {
   const start = spriteOf(scene, who, at)!
   const [before, earlier] = [spriteOf(scene, who, at - 1), spriteOf(scene, who, at - 2)]
   if (!before || !earlier) return () => start.x
-  const traction = tractionOf(ckindOf(scene, who))
   const slid = [before.x]
   let speed = before.x - earlier.x
   return (n) => {
     while (slid.length <= n + 1) {
       const x = slid[slid.length - 1]
-      speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - traction)
+      speed = slowed(ckindOf(scene, who), speed)
       const isOn = groundUnder(scene.stage, x + speed, before.y, scene.frames[at])
       slid.push(isOn || !groundUnder(scene.stage, x, before.y, scene.frames[at]) ? x + speed : x)
     }

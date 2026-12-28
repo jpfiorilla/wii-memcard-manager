@@ -398,7 +398,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
           <LCancelMark key={tag.who} tag={tag} scale={scale} isPaused={isHeld && !isScrubbing} />
         ))}
         {plus && (
-          <StageText testId="plus" left={plus.left} x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.isTooLate && TOO_LATE_OPACITY} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
+          <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.isTooLate && TOO_LATE_OPACITY} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
             {plus.text}
           </StageText>
         )}

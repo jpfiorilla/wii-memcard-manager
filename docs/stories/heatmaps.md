@@ -1,6 +1,6 @@
 # Heatmaps
 
-December 28, 2026. **Status:** designed, nothing built.
+December 28, 2026. **Status:** B is built: the Map button on a game. Nothing from many games is.
 
 A map of one game: what happened, and where. Maps made from many games at once are a different thing, and are further down.
 
@@ -30,8 +30,9 @@ A game has about 23 openings out of neutral, and only about a quarter of it is n
 | A. Glow | Where each of you stood in neutral, as a glow in your colors | It's what people mean by a heatmap | There's nothing to do with it |
 | **B. Openings** (pick) | A dot for every opening, where whoever got hit was: blue ones are theirs, pink ones are yours. Ones in the same place are one dot with a number. Bigger is more damage, a white ring took a stock | Answers "where do I keep getting hit?" and takes you there | Dots next to each other get nudged apart a little |
 
-- It's a Map button under a game, beside Scenario and Clip. It takes the place of the picture, and Play goes back.
-- **Hovering a dot shows what happened:** a small one of the moment, playing, and a line for each opening there with when, what it was and how much it did. The one you're on is what plays. Clicking goes to it.
+- It's a Map button under a game, beside Scenario and Clip. It takes the place of the picture, and Space or M goes back. It stays when you pick another game.
+- **Hovering a dot plays what happened, right there on the stage,** from about a second before the hit. It waits on the hit, then shows where it sent them. A dot with more openings in it goes through all of them. Clicking plays the whole punish.
+- A card beside the dot was the other way: a small picture, and a line for each opening with how much it did. Both were tried on real games. The ghost won.
 - Nothing is drawn anywhere it didn't happen. An earlier one had yours under the floor to keep the colors apart, and it only looked like they were inside the stage.
 
 ### The planes that came back

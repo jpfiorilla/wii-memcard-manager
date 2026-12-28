@@ -2,12 +2,49 @@
 
 December 28, 2026. **Status:** designed, nothing built.
 
+A map of one game: what happened, and where. Maps made from many games at once are a different thing, and are further down.
+
+## Stories
+
+1. I just lost, and I see where they kept opening me up.
+2. I see which openings were worth a lot, and which ones took the stock.
+3. I click one and watch it.
+4. I see what I was doing well too, not only what went wrong.
+5. I open the next game of the set, and see whether it moved.
+6. I don't set anything to get it. There are no filters.
+
+## What's worth showing
+
+A game has about 23 openings out of neutral, and only about a quarter of it is neutral at all. So there's no need to blur anything: every opening fits as a dot.
+
+| | In one game | |
+| --- | --- | --- |
+| Where you both stood in neutral | It looks good. Who held center went anywhere from a third to over half of the time, and over 109 games it had nothing to do with who won | Pretty |
+| **Where every opening happened** | You see where, how many, how big, and which took a stock. Each one is a moment you can watch | **Useful** |
+
+## Looks
+
+| | What it is | Good | Bad |
+| --- | --- | --- | --- |
+| A. Glow | Where each of you stood in neutral, as a glow in your colors | It's what people mean by a heatmap | There's nothing to do with it |
+| **B. Openings** (pick) | A dot for every opening, where whoever got hit was. Blue ones, over the floor, are theirs. Pink ones, under it, are yours. Bigger is more damage, a white ring took the stock | Answers "where do I keep getting hit?" and takes you there | Dots in the same place stack, so how high one is in a stack means nothing |
+
+- It's a Map button under a game, beside Scenario and Clip. It takes the place of the picture, and Play goes back.
+- Hovering a dot says what the opening was, like "nAir, 32%, 1:48".
+- In the one drawn, you got opened up 16 times and only twice near an edge. So it wasn't about getting cornered.
+
+---
+
+# Maps from many games
+
+Not what was asked for, and kept because two of them turned out well.
+
 A heatmap always looks like it's saying something. Most don't. So each idea was drawn from 111 real games first, and kept only if it passed two tests:
 
 - **Does it hold up?** Split the games in half at random. If both halves don't draw the same map, it's noise.
 - **Does it change what I do?** A map of where you stand holds up perfectly, and all it says is that you stand on the stage.
 
-## Stories
+### Stories
 
 1. I get sent offstage and know whether I'm in trouble yet, or have time.
 2. They're offstage, and I know whether to go out or wait.
@@ -18,7 +55,7 @@ A heatmap always looks like it's saying something. Most don't. So each idea was 
 7. There aren't enough games yet, and it says so instead of drawing something.
 8. I see a spot on it and watch the games it came from.
 
-## What held up
+### What held up
 
 "Same in both halves" is 1.00 when they match exactly and 0 when they have nothing to do with each other.
 
@@ -32,9 +69,9 @@ A heatmap always looks like it's saying something. Most don't. So each idea was 
 | Where stocks are lost offstage | 0.94 for you, 0.67 to 0.84 for one opponent | Yes | **Keep** |
 | Where they go after a throw | 0.89 to 0.99 | Yes, right then | **Keep** |
 
-### The neutral heatmap
+#### Who wins neutral
 
-It was the first idea, and it's the one that didn't work. Where you are barely matters: it's close to even everywhere. What you were doing matters a lot.
+Over many games, where you are barely matters: it's close to even everywhere. What you were doing matters a lot.
 For every 10 seconds spent on it in neutral:
 
 | Right before | You hit them first | They hit you first |
@@ -48,12 +85,12 @@ For every 10 seconds spent on it in neutral:
 
 It's what went along with winning, not proof of why. People spotdodge when they're already in trouble.
 
-### After a throw
+#### After a throw
 
 97 upThrows on Fox at 30 to 75%, 24 frames after he leaves your hand, which is when you can act. He's in one of three places, one for each way he can DI, about a third of the time each (30, 35, 32). That's
 the grab feeling, on purpose: you don't have to watch everything, only three spots.
 
-## Looks
+### Looks
 
 | | What it is | Good | Bad |
 | --- | --- | --- | --- |
@@ -68,7 +105,7 @@ B and C are for different times: C while you watch, B when you sit down with a m
 - What's behind an answer is one click: the games, or the throws.
 - All stages are put together, measured from the ledge. One stage at a time is too few games for now.
 
-## Order
+### Order
 
 1. C, throws. It has the most to say and the least to build.
 2. B, with the two offstage questions.

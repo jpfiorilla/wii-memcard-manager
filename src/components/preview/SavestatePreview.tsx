@@ -24,7 +24,7 @@ import { STAGES } from "./stages";
 import { aheadAt, roomFor, roomWhilePlaying, sentAt } from "./hitstun";
 import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
-import { WhereTo, WhereToLabels } from "./HitstunMarks";
+import { WhereTo } from "./HitstunMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
@@ -434,7 +434,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
             {plus.text}
           </StageText>
         )}
-        {showsDiStick ? diSticks(scene, at, ahead, view, scale, plus).map((stick, i) => <DiStickMark key={i} mark={stick} scale={scale} />) : ahead.length > 0 && <WhereToLabels ahead={ahead} scale={scale} />}
+        {showsDiStick && diSticks(scene, at, ahead, view, scale, plus).map((stick, i) => <DiStickMark key={i} mark={stick} scale={scale} />)}
         {drawings.length > 0 && <Marks scene={scene} drawings={drawings} camera={view} />}
       </ScenePicture>
       {isLoop && !isStill && (

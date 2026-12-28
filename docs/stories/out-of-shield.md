@@ -15,7 +15,7 @@ It puts the hitboxes where they'd really be and checks them against where the ot
 - Under 3 frames to do it isn't called a missed punish.
 - Getting them up to 12 frames late still counts as a punish.
 
-Jump speeds, gravity and drift are from ssbm_utils, upB movement is from libmelee, and `scripts/build-out-of-shield.py` puts them together.
+Jump speeds, gravity, friction and drift are from ssbm_utils and [checked against the game's code](../engine-audit.md), upB movement is from libmelee, and `scripts/build-out-of-shield.py` puts them together.
 
 ## Clips of them, paused (1.23.1)
 

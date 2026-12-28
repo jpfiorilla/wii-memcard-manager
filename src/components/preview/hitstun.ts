@@ -14,7 +14,7 @@ const OFF_THE_FLOOR = 2;
 export const MIDDLE = 8;
 
 /** Gravity and fall speed by CKIND, from SmashWiki. */
-const AIR: [gravity: number, fallSpeed: number][] = [
+export const AIR: [gravity: number, fallSpeed: number][] = [
   [0.13, 2.9], // Falcon
   [0.1, 2.4], // DK
   [0.23, 2.8], // Fox
@@ -46,8 +46,9 @@ const AIR: [gravity: number, fallSpeed: number][] = [
 const DECAY = 0.051;
 /** The most DI can turn a launch, in degrees. */
 const MOST_DI = 18;
-/** Stick values go to 80, and less than this is nothing. */
+/** Stick values go to 80. Each way on its own is nothing until it's over 28%, like the game has it. */
 const STICK = { most: 80, deadzone: 23 };
+const held = (n: number) => (Math.abs(n) < STICK.deadzone ? 0 : n);
 
 export type Stun = "hitstun" | "shieldstun";
 
@@ -121,11 +122,14 @@ const SINK = 4.5;
 /** Every way DI could have sent them, from the least turned to the most, each up to the first frame they can act. */
 export type DiRange = Point[][];
 
-/** The control stick on the last frame of hitlag, the only one DI is read from. Nothing on it when it's as good as let go. */
-function heldAt(scene: Scene, { who, go }: Launch): Point | null {
-  const input = scene.frames[Math.max(0, go - 1)]?.inputs?.[who === "you" ? 0 : 1];
-  if (!input) return null;
-  return Math.hypot(input[1], input[2]) < STICK.deadzone ? [0, 0] : [input[1], input[2]];
+/** A throw has no hitlag, so they're moving on its first frame, one before the count starts. */
+const isThrow = (scene: Scene, { who, go, to }: Launch) => !scene.states![who === "you" ? 0 : 1].some((s) => s.to === to && s.from < go - 1);
+
+/** The control stick on the last frame before they move, the only one DI is read from: ftCo_Damage_OnExitHitlag in the game's code. */
+function heldAt(scene: Scene, launch: Launch): Point | null {
+  const at = launch.go - (isThrow(scene, launch) ? 2 : 1);
+  const input = scene.frames[Math.max(0, at)]?.inputs?.[launch.who === "you" ? 0 : 1];
+  return input ? [held(input[1]), held(input[2])] : null;
 }
 
 /** The range, and the way they'd have gone without DI in degrees. Null when it can't be worked out. */
@@ -137,9 +141,8 @@ export function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: 
   const stick = heldAt(scene, launch);
   if (!air || !start || !a || !b || !last || !stick || to - go < 4) return null;
   const [gravity, fallSpeed] = air;
-  // Gravity has already pulled once on the first frame they move. A throw has no hitlag, so that frame is one later there.
-  const thrown = !scene.states![who === "you" ? 0 : 1].some((s) => s.to === to && s.from < go - 1);
-  const pulled = gravity * (thrown ? 2 : 1);
+  // Gravity has already pulled once on the first frame they move, and `go` is the one after that for a throw.
+  const pulled = gravity * (isThrow(scene, launch) ? 2 : 1);
   // The first step can have ASDI in it, so the launch is what comes after.
   const vx = b.x - a.x;
   const vy = b.y - a.y + pulled + gravity * 2;

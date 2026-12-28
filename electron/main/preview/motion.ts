@@ -5,6 +5,7 @@
  */
 import { SlippiGame } from '@slippi/slippi-js/node'
 import { CKIND_BY_INTERNAL, isSameState } from './frameStates'
+import { canDrift } from './engine'
 import type { ControllerInput } from './inputs'
 import { hasMovingParts, movedIn, type Moved } from './movingStages'
 import type { FighterPose, Savestate } from './readSavestate'
@@ -20,6 +21,8 @@ export type Motion = {
   around?: Record<Side, Around> | null
   /** Missing in movement kept before it said what was L-canceled. */
   hasLCancels?: true
+  /** Missing in movement kept before it said how fast someone without a jump is falling. */
+  hasFalls?: true
 }
 
 /** Puts what the stage was doing in movement, which starts on that frame of the game. The same movement when it can't be told. */
@@ -52,13 +55,24 @@ type Post = {
   hurtboxCollisionState?: number | null
   /** 1 worked, 2 didn't, 0 the rest of the time. */
   lCancelStatus?: number | null
+  isAirborne?: boolean | null
+  jumpsRemaining?: number | null
+  selfInducedSpeeds?: { airX: number | null; y: number | null; attackX: number | null; attackY: number | null } | null
 }
 
 const round = (n: number) => Math.round(n * 100) / 100
 
+/** How fast they're going while all they can do is drift down: on their own, and from being hit. */
+function fallOf(p: Post): FighterPose['fall'] {
+  const v = p.selfInducedSpeeds
+  if (!p.isAirborne || p.jumpsRemaining !== 0 || p.actionStateId === null || !canDrift(p.actionStateId) || v?.airX == null || v.y == null || v.y > 0) return undefined
+  return [v.airX, v.y, v.attackX ?? 0, v.attackY ?? 0].map((n) => Math.round(n * 1000) / 1000) as FighterPose['fall']
+}
+
 function pose(p: Post, follower: boolean): FighterPose | null {
   const ckind = CKIND_BY_INTERNAL[p.internalCharacterId ?? -1]
   if (ckind === undefined || p.positionX === null || p.positionY === null || p.actionStateId === null) return null
+  const fall = follower ? undefined : fallOf(p)
   const isHit = p.actionStateId >= HITSTUN[0] && p.actionStateId <= HITSTUN[1]
   return {
     ckind,
@@ -73,6 +87,7 @@ function pose(p: Post, follower: boolean): FighterPose | null {
     ...(p.hitlagRemaining && { lag: p.hitlagRemaining }),
     ...(isHit && p.miscActionState && { stun: p.miscActionState }),
     ...(p.hurtboxCollisionState && { invul: true }),
+    ...(fall && { fall }),
     ...(p.lCancelStatus && { lCancel: p.lCancelStatus === 1 }),
   }
 }
@@ -99,6 +114,20 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
   return motion && withStage(motion, save.stage, save.frame, frames)
 }
 
+/** Puts how they were falling in movement from before that was kept. `start` is its first frame in the game. */
+export function withFalls(motion: Motion, start: number, frames: ReplayFrames): Motion {
+  const postOf = (frame: number, port: number) => frames[frame]?.players?.[port]?.post as Post | undefined
+  const ports = Object.keys(frames[start]?.players ?? {}).map(Number)
+  const portOf = (side: Side) => ports.find((p) => isAt(postOf(start, p), motion.frames[0][side][0]))
+  const [me, them] = [portOf('hmn'), portOf('cpu')]
+  if (me === undefined || them === undefined || me === them) return motion
+  const add = (poses: FighterPose[], post: Post | undefined) => {
+    const fall = post && fallOf(post)
+    return fall ? poses.map((p, i) => (i ? p : { ...p, fall })) : poses
+  }
+  return { ...motion, frames: motion.frames.map((f, i) => ({ ...f, hmn: add(f.hmn, postOf(start + i, me)), cpu: add(f.cpu, postOf(start + i, them)) })), hasFalls: true }
+}
+
 /** The movement of the players in those ports, from a frame on. */
 export function motionBetween(frames: ReplayFrames, me: number, them: number, start: number, length: number): Motion | null {
   const postOf = (frame: number, port: number) => frames[frame]?.players?.[port]?.post as Post | undefined
@@ -119,7 +148,7 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
     out.push(items.length ? { hmn, cpu, items } : { hmn, cpu })
   }
   if (out.length < 2) return null
-  if (postOf(start, me)?.hitlagRemaining == null) return { frames: out, around: null, hasLCancels: true }
+  if (postOf(start, me)?.hitlagRemaining == null) return { frames: out, around: null, hasLCancels: true, hasFalls: true }
 
   const alone = (frame: number, port: number) => {
     const p = postOf(frame, port)
@@ -142,7 +171,7 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
     }
     return { lead, tail }
   }
-  return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true }
+  return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true, hasFalls: true }
 }
 
 /** Part of it. The state each of them starts and ends in still knows how much of it there was outside the part. */

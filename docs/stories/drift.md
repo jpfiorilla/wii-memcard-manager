@@ -1,6 +1,9 @@
 # Where they can drift
 
-December 28, 2026. **Status:** designed, nothing built.
+December 28, 2026. **Status:** built: B with C in it, in the DI button.
+
+The more someone drifts one way, the longer it takes them to come back, and how long is different for every character. This is about what they can still do from
+how fast they're going right now.
 
 They're falling with no jump left. All they can mix up is drift, fastfall and airdodge. This shows everywhere that can take them.
 
@@ -23,8 +26,10 @@ out of hitstun in the air, against where they really went until they jumped, use
 | | |
 | --- | --- |
 | Frames checked | 39,737 |
-| Outside of it | 100. Every one looked at was their own aerial hitting something and freezing them. It has to count hitlag |
-| 15 frames ahead, no jump, without hitlag | 145 of 145 inside |
+| Outside of it | 100. The ones looked at were their own aerial hitting something and freezing them |
+| What's built, 15 frames ahead with no jump, without hitlag | 7,969 of 8,003 inside. 25 of the rest were under the stage, with its wall in the way |
+
+One thing came out of that: a fast fall during a double jump is gone when its animation ends (`ftCo_Fall`), so they can be slow again.
 
 What that means for Doc, from no speed to either side:
 
@@ -46,12 +51,16 @@ These are falls out of hitstun, over the stage, with no jump left. Half of them 
 | | What it is | Good | Bad |
 | --- | --- | --- | --- |
 | A. Cone | Everywhere, down to the floor | You see it all, and that it bends | Most of it is too far off to matter. It looks like more of a mixup than it is |
-| **B. Cone and now** (pick) | The same, faint. On it, a box: where they are in 15 frames, whatever they do. A dotted ring is how far an airdodge gets | The box is the part you can use. It says when to go: when your hitbox covers it, they can't drift out | Two things to look at |
-| C. Landings | Only where they can land, on each platform and the floor | The least there could be. Good for tech chases | Says nothing about meeting them in the air, which is the point here |
+| **B. Cone and now** (built) | The same, faint. On it, a box: where they are in 15 frames, whatever they do. A dotted ring is how far an airdodge gets | The box is the part you can use. It says when to go: when your hitbox covers it, they can't drift out | Two things to look at |
+| **C. Landings** (built, with B) | Only where they can land, on each platform and the floor | The least there could be. Good for tech chases | Says nothing about meeting them in the air, which is the point here |
 
+- **The cone fades the further ahead it is,** since it says less and less. After 75 frames there's nothing left of it. Someone falling fast gets to the floor before
+  it fades, and then it's still worth something.
+- Landings fade the same way.
 - **It's part of the DI button,** so there's no new one. DI says where a hit can send them, and this takes over when hitstun ends. Orange, then their own color.
 - **Paused in hitstun,** the cone is already there under the spot where they come out of it. No box yet, since they can't do anything.
-- The ring is only there when paused. While it plays it'd be one more thing moving.
+- The ring is only there when paused, and only for them. While it plays it'd be one more thing moving.
+- Falls that are over in less than 30 frames don't have it. That's every short hop otherwise.
 - It goes away when they jump, use a special, airdodge, get hit, land or grab the ledge.
 - It's the same for you when you're the one falling, in pink.
 - 15 frames is the reaction time the app already uses.
@@ -63,6 +72,6 @@ and that's the side Marth is on. The box is to his left from there on. He goes u
 
 ## Order
 
-1. The cone and the box, paused and playing.
-2. Airdodge ring.
-3. Claude gets it too, so it can say "he couldn't have reached you there".
+1. ~~The cone, the box, landings and the airdodge ring.~~
+2. Claude gets it too, so it can say "he couldn't have reached you there".
+3. Helpless, after an airdodge or an upB. That's even less to choose from, but how much they can drift then depends on the special.

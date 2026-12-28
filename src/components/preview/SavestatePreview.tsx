@@ -25,6 +25,8 @@ import { aheadAt, roomFor, roomWhilePlaying, sentAt } from "./hitstun";
 import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
 import { WhereTo } from "./HitstunMarks";
+import { driftsAt } from "./drift";
+import { DriftMarks } from "./DriftMarks";
 import { useEasedCamera } from "./useEasedCamera";
 import { useAspect } from "./useAspect";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
@@ -298,6 +300,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const isStopped = isHeld && !isScrubbing;
   /** Stopped on a frame it's always there. While it plays it gives away what's next, so that's up to them. */
   const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
+  const drifts = useMemo(() => (isStill || mark || !(isStopped || showsDi) ? [] : driftsAt(scene, at)), [scene, at, isStill, isStopped, showsDi, mark]);
   const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene, showsDiStick), aspect) : null), [camera, scene, aspect, isStill, showsDi, showsDiStick]);
   const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
   const wide = ahead.length && isStopped ? roomyCamera(playing, roomFor(ahead, showsDiStick)) : null;
@@ -377,7 +380,12 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
 
   return (
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
-      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}>
+      <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={
+        <>
+          {drifts.length > 0 && <DriftMarks drifts={drifts} scale={scale} isPaused={isStopped} />}
+          {ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}
+        </>
+      }>
         {lCancels.map((tag) => (
           <LCancelMark key={tag.who} tag={tag} scale={scale} isPaused={isHeld && !isScrubbing} />
         ))}
@@ -429,7 +437,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
               label="Show DI while it plays"
               does={!states ? "No DI without its replay" : { off: "Show DI while it plays", on: "Add the stick they held", stick: "Only show DI when paused" }[diMode]}
               hotkey="di"
-              note={states ? "Where a hit sends them, and could have" : undefined}
+              note={states ? "Where a hit sends them, and could have. Then where they can still drift, when they're out of jumps" : undefined}
               track="Toggle DI"
               isOn={showsDi && Boolean(states)}
               isUnavailable={!states}

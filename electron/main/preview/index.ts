@@ -18,6 +18,9 @@ import { readLedger } from '../clipper/ledger'
 import { replayNameOf } from '../clipper/scenarioPlayers'
 import { clipIdOf } from '../clips/ids'
 import { clipWith, readClipMotion } from '../clips/store'
+import { gameIdOf } from '../games/ids'
+import { sceneOfGame } from '../games/scene'
+import { gameWith } from '../games/store'
 import { ArtStore } from './art'
 import { readInputs } from './inputs'
 import { lacksStage, motionFromFrames, readReplayFrames, withStage, type Motion } from './motion'
@@ -127,6 +130,12 @@ async function sceneOfClip(id: string, still: boolean, isWhole: boolean): Promis
 async function sceneOf(gciPath: string, still: boolean, isWhole = false): Promise<PreviewResult> {
   const clip = clipIdOf(gciPath)
   if (clip) return sceneOfClip(clip, still, isWhole)
+  const gameId = gameIdOf(gciPath)
+  if (gameId) {
+    const game = await gameWith(gameId)
+    if (!game || !existsSync(game.replay)) return { ok: false, error: 'The replay is gone' }
+    return { ok: true, scene: await sceneOfGame(game, artStore()) }
+  }
   const { gciFolder } = await readUserSettings()
   const trashed = isTrashed(gciPath) ? await trashedFile(gciPath) : null
   const resolved = trashed ?? path.resolve(gciPath)

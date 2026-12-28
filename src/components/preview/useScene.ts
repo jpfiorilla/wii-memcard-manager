@@ -5,11 +5,15 @@ type Result = { scene: Scene } | { error: string };
 
 /** Enough for a card of stills plus the clips looked at lately, so going back to one is instant. */
 const MAX_CACHED = 80;
+/** A whole game is as big as fifty clips. */
+const MAX_GAMES = 2;
 const cache = new Map<string, Result>();
 
 function remember(key: string, result: Result) {
   cache.set(key, result);
   if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
+  const games = [...cache.keys()].filter((k) => k.includes(":game:"));
+  for (const old of games.slice(0, -MAX_GAMES)) cache.delete(old);
 }
 
 /** What a savestate looks like, or null while it's being read. `still` skips finding its movement, `whole` goes past where a clip is trimmed. */

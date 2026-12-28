@@ -1,15 +1,15 @@
 /**
  * How far off a missed L-cancel was. L, R or Z works from 6 frames before an aerial lands to the frame it does. Pressed in
  * hitlag, it counts from hitlag's last frame. Pressed before, hitlag doesn't wait for it. Checked against what replays say in
- * docs/stories/missed-l-cancels.md.
+ * docs/stories/missed-l-cancels.md, and against the game's code in docs/engine-audit.md.
  */
 import type { FrameState } from './frameStates'
 import type { ControllerInput } from './inputs'
 
 /** L, R and Z, as TM:CE keeps them. */
 const BUTTONS = 1 | 2 | 4
-/** A light press counts from 30% of the way down, out of 140. */
-const LIGHT = 42
+/** A light press has to be more than 30% of the way down, out of 140. */
+const LIGHT = 43
 const FIRST_GOOD = -6
 
 const missedBy = (n: number) => (n > 0 ? n : n < FIRST_GOOD ? n - FIRST_GOOD : 0)

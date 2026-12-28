@@ -21,7 +21,7 @@ jumps = {}
 for block in re.findall(r"= Attributes \{(.*?)\n    \};", rust, re.S):
     f = dict(re.findall(r"(\w+): (-?[\d.]+)", block))
     if int(f["index"]) in INTERNAL:
-        jumps[INTERNAL.index(int(f["index"]))] = [float(f[k]) for k in ("sh_jump_force", "fh_jump_force", "gravity", "max_fall_speed", "air_speed", "air_accel", "friction")]
+        jumps[INTERNAL.index(int(f["index"]))] = [float(f[k]) for k in ("sh_jump_force", "fh_jump_force", "gravity", "max_fall_speed", "air_speed", "air_accel", "friction", "max_walk_speed", "air_friction")]
 
 rows = list(csv.DictReader(open(sys.argv[2])))
 up_b = {}

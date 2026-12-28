@@ -8,7 +8,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { PlayerNames } from '../clipper/whoPlayed'
 import type { Inputs } from '../preview/inputs'
-import { cutMotion, lacksStage, readReplayFrames, withStage, type Motion } from '../preview/motion'
+import { cutMotion, lacksStage, readReplayFrames, withFalls, withStage, type Motion } from '../preview/motion'
 import { YOSHIS } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
 import { sharing } from '../shared'
@@ -162,7 +162,7 @@ export async function adoptDeleted() {
   if (found.length) await change(() => found.forEach((c) => (c.deletedAt = Date.now())))
 }
 
-/** Clips whose replay couldn't say what the stage was doing, so it's only read once. */
+/** Clips whose replay couldn't say what was missing, so it's only read once. */
 const noStage = new Set<string>()
 
 const reading = sharing<ClipMotion>()
@@ -171,12 +171,15 @@ const readWhole = (id: string) => reading(id, () => readKept(id))
 async function readKept(id: string): Promise<ClipMotion> {
   const kept = JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
   const { stage } = kept.base
-  if (noStage.has(id) || !lacksStage(kept.motion, stage)) return kept
+  if (noStage.has(id) || (kept.motion.hasFalls && !lacksStage(kept.motion, stage))) return kept
   const clip = await anyClip(id)
   if (!clip) return kept
   let motion = kept.motion
   try {
-    motion = withStage(motion, stage, clip.from, stage === YOSHIS ? null : readReplayFrames(clip.replay))
+    if (lacksStage(motion, stage) && stage === YOSHIS) motion = withStage(motion, stage, clip.from, null)
+    const frames = readReplayFrames(clip.replay)
+    if (lacksStage(motion, stage)) motion = withStage(motion, stage, clip.from, frames)
+    motion = withFalls(motion, clip.from, frames)
   } catch {
     /* replay moved or unreadable */
   }

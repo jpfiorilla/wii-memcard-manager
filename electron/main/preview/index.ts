@@ -74,7 +74,7 @@ async function lookForMotion(file: string, gciPath: string, save: Savestate): Pr
   let kept: Motion | null = null
   try {
     kept = JSON.parse(await fs.readFile(file, 'utf8')) as Motion
-    if (kept.hasLCancels) {
+    if (kept.hasLCancels && kept.hasFalls) {
       if (!lacksStage(kept, save.stage)) return kept
       const whole = withStage(kept, save.stage, save.frame, null)
       if (whole !== kept) {

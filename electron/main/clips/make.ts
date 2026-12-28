@@ -8,9 +8,10 @@ import type { Config } from '../clipper/config'
 import { localTime } from '../clipper/localTime'
 import { findMe } from '../clipper/savestates'
 import type { ArtStore } from '../preview/art'
-import { inputsFromFrames, motionBetween, withStage } from '../preview/motion'
+import { inputsFromFrames } from '../preview/motion'
 import { buildScene } from '../preview/scene'
 import { missedIn } from '../../../src/components/preview/punishes'
+import { cutOf } from './cut'
 import { FIRST, pressesIn, spanAt, spansOf, stocksOf, type Span } from './find'
 import { shortName } from './names'
 import { addClip, clipWith, isKnown, setDeleted, setLookedAt, setPunished, trimPunishes, type Clip } from './store'
@@ -35,16 +36,10 @@ async function openGame(replay: string, config: Config) {
   const settings = game.getSettings()
   const frames = game.getFrames()
   const them = settings?.players.find((p) => p.playerIndex !== me.playerIndex)
-  const you = settings?.players.find((p) => p.playerIndex === me.playerIndex)
-  if (!settings || !them || !you) return null
+  if (!settings || !them) return null
   const startedAt = me.startAt ? Date.parse(me.startAt) : (await fs.stat(replay)).mtimeMs
   const day = (me.startAt && localTime(me.startAt)?.slice(0, 10)) || undefined
-  const partOf = (from: number, length: number) => {
-    const motion = motionBetween(frames, me.playerIndex, them.playerIndex, from, length)
-    if (!motion) return null
-    const base = { stage: settings.stageId ?? 0, hmn: motion.frames[0].hmn[0].ckind, cpu: motion.frames[0].cpu[0].ckind, hmnCostume: you.characterColor ?? 0, cpuCostume: them.characterColor ?? 0 }
-    return { base, motion: withStage(motion, base.stage, from, frames) }
-  }
+  const partOf = (from: number, length: number) => cutOf(frames, settings, me.playerIndex, them.playerIndex, from, length)
   const add = async ({ id, ...span }: Wanted): Promise<Clip | null> => {
     if (await isKnown(id)) return null
     const length = span.to - span.from + 1
@@ -107,6 +102,18 @@ export async function makeClipAt(replay: string, config: Config, press: number, 
   }
   const span = spanAt(press, game.last, game.stocks)
   return game.add({ ...span, from: Math.min(span.from, from), to: Math.max(span.to, Math.min(press, game.last)), id })
+}
+
+/** Exactly that part of a game, both ends included. */
+export async function makeClipOf(replay: string, config: Config, from: number, to: number): Promise<Clip | null> {
+  const game = await openGame(replay, config)
+  if (!game) return null
+  const id = idOf(replay, `${from}-${to}`)
+  if (await isKnown(id)) {
+    await setDeleted([id], false)
+    return (await clipWith(id)) ?? null
+  }
+  return game.add({ from: Math.max(FIRST, from), to: Math.min(game.last, to), press: to, id })
 }
 
 /** The ones you missed, from the whole game. What they missed is only marked on the timeline. */

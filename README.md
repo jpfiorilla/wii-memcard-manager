@@ -57,11 +57,15 @@ Pressed the wrong one? Convert to scenario or Convert to clip in the right-click
 in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by
 your opponent.
 
+**Games:** the Games tab (Command 3) has every game in your replays folder by day and by set, one line each: your stocks in pink over theirs in blue,
+and whoever won with what they had left. Click a head on the timeline to see that stock go. Scenario and Clip do what the D-pad would have on that frame, or keep the
+part you Shift drag on the timeline. In the Chat tab Claude reads the whole game, so ask where you lost it.
+
 **Deleted on the Wii:** delete a scenario in TM:CE and, the next time TM Sync starts (or the SD
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back, and shows up in the Trash. A card that looks wiped or replaced moves nothing.
 
-**Trash:** at the bottom of both lists (Command 3), with everything you deleted here or on the Wii. Play one to see if it's the
+**Trash:** at the bottom of Scenarios and Clips (Command 4), with everything you deleted here or on the Wii. Play one to see if it's the
 right one, and restore it the way it was. After 30 days scenarios go to the Trash on your Mac, and clips are gone.
 
 **Messages:** what came of something shows up beside the name of the app, or as a Mac notification when you're not looking at it.

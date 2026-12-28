@@ -16,12 +16,15 @@ import { keepState, lastState, type LastState, type Sent } from "@/lastState";
 import type { CardRecording } from "@/vite-env";
 import { useClips } from "@/hooks/useClips";
 import { useConvert } from "@/hooks/useConvert";
+import { useGames } from "@/hooks/useGames";
 import { useToCard } from "@/hooks/useToCard";
 import type { Trash } from "@/hooks/useTrash";
 import { say, sayProblem, sayWhenDone, setGoTo, goTo, type Place } from "@/components/messages/messages";
 import { sayWithUndo, undoLast } from "@/undo";
 import { DeleteForeverDialog } from "./DeleteForeverDialog";
 import { EmptyTrash } from "./EmptyTrash";
+import { GameList, NoGames } from "./GameList";
+import { GameMenu } from "./GameMenu";
 import { NoClips } from "./NoClips";
 import { SidePanel, type SideTab, type Source } from "./SidePanel";
 import { useCardView } from "./useCardView";
@@ -53,7 +56,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const [tab, setTab] = useState<SideTab>(lastState?.tab ?? "scenarios");
   /** Which list the player is on. Chat is about whichever was open before it. */
   const [source, setSource] = useState<Source>(lastState?.source ?? "scenarios");
-  const [pickedIn, setPickedIn] = useState<Record<Source, Selection>>({ scenarios: NOTHING, clips: NOTHING, trash: NOTHING, ...lastState?.picked });
+  const [pickedIn, setPickedIn] = useState<Record<Source, Selection>>({ scenarios: NOTHING, clips: NOTHING, games: NOTHING, trash: NOTHING, ...lastState?.picked });
   const [hovered, setHovered] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [asking, setAsking] = useState<CardRecording[] | null>(null);
@@ -72,9 +75,10 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const [trimming, setTrimming] = useState<{ path: string; total: number; from: Part; frame: number } | null>(null);
   const exportVideo = useExportVideo();
   const mine = useClips();
+  const { games, isLoaded: hasReadGames, make } = useGames();
   const toCard = useToCard();
   /** Goes to them, wherever they are now. */
-  const showThem = async (to: "scenarios" | "clips", [first, ...others]: string[]) => {
+  const showThem = async (to: "scenarios" | "clips" | "games", [first, ...others]: string[]) => {
     if (!first) return;
     if (to === "scenarios") await putOnCard([first, ...others]);
     setTrimming(null);
@@ -87,10 +91,11 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   // Without any clips the scenario stays in the player, and with nothing in the Trash it's still on what you were on.
   const hasClips = !mine.isLoaded || mine.clips.length > 0;
   const under = source === "trash" ? tab : source;
-  const list: Source = source === "trash" && trash.items.length ? "trash" : under === "clips" && hasClips ? "clips" : "scenarios";
+  const list: Source = source === "trash" && trash.items.length ? "trash" : under === "clips" && hasClips ? "clips" : under === "games" && (!hasReadGames || games.length) ? "games" : "scenarios";
   const isClips = list === "clips";
+  const isGames = list === "games";
   const isTrash = list === "trash";
-  const card = isTrash ? trash.items : isClips ? mine.clips : view.card;
+  const card = isTrash ? trash.items : isClips ? mine.clips : isGames ? games : view.card;
   const setPicked = (next: Selection | ((now: Selection) => Selection)) => setPickedIn((now) => ({ ...now, [list]: typeof next === "function" ? next(now[list]) : next }));
   const paths = card.map((r) => r.path);
   const selection = onCard(pickedIn[list], paths);
@@ -130,10 +135,10 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   }, []);
   const stateNow = (): LastState => {
     // Nothing to say about a clip that isn't there yet.
-    if (isClips && !mine.isLoaded && lastState) return lastState;
+    if (((isClips && !mine.isLoaded) || (isGames && !hasReadGames)) && lastState) return lastState;
     return {
-      picked: { scenarios: pickedIn.scenarios, clips: pickedIn.clips, ...(!isTrash && { [list]: selection }) },
-      source: isClips ? "clips" : "scenarios",
+      picked: { scenarios: pickedIn.scenarios, clips: pickedIn.clips, games: pickedIn.games, ...(!isTrash && { [list]: selection }) },
+      source: isTrash ? "scenarios" : list,
       tab,
       sent,
       // While trimming they're counted in the whole clip.
@@ -150,7 +155,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     () =>
       window.chat.onShow(({ path, from, to }) => {
         setSource("scenarios");
-        setTab((now) => (now === "clips" ? "scenarios" : now));
+        setTab((now) => (now === "clips" || now === "games" ? "scenarios" : now));
         setPickedIn((now) => ({ ...now, scenarios: only(path) }));
         setHovered(null);
         setSent({ path, part: { from, to } });
@@ -163,7 +168,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     setTab(next);
     if (next !== "chat") setSource(next);
     // The chat is about what's in the list the Trash was over.
-    else if (source === "trash") setSource(under === "clips" ? "clips" : "scenarios");
+    else if (source === "trash") setSource(under === "clips" || under === "games" ? under : "scenarios");
     setHovered(null);
   };
 
@@ -186,7 +191,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const { start: startMoving, stop: stopMoving } = useHoldToRepeat(move);
   /** Deleting the one in the player moves on to the next that's left; deleting any other leaves the player alone. */
   const remove = (recordings: CardRecording[]) => {
-    if (!recordings.length) return;
+    if (!recordings.length || isGames) return;
     if (isTrash) return setDeletingForever(recordings);
     takeOut(recordings);
     const what = recordings.length > 1 ? `${recordings.length} ${list}` : recordings[0].name;
@@ -249,11 +254,18 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     goRef.current = (place) => {
       if (place.to === "trash") return source === "trash" ? undefined : openTrash();
       if (place.to !== "chat") return void showThem(place.to, place.paths);
-      const isAboutClip = mine.clips.some((c) => c.path === place.about);
-      void showThem(isAboutClip ? "clips" : "scenarios", [place.about]).then(() => setTab("chat"));
+      const has = (r: CardRecording) => r.path === place.about;
+      void showThem(mine.clips.some(has) ? "clips" : games.some(has) ? "games" : "scenarios", [place.about]).then(() => setTab("chat"));
     };
   });
   useEffect(() => setGoTo((place) => goRef.current(place)), []);
+
+  const exportOf = (recording: CardRecording) => {
+    const picked = partOf(recording);
+    if (recording.game && !picked) return say({ title: "Pick a part to export first", body: "Shift drag on the timeline" });
+    void exportVideo(recording, picked);
+  };
+  const makeFrom = (to: "scenarios" | "clips", game: CardRecording) => void make(to, game, frameRef.current, partOf(game));
 
   useHotkeys({
     ...(isClips && selected && { trim: { down: () => (trimming ? stopTrimming() : void trim(selected)) } }),
@@ -267,8 +279,9 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     ...(isTrash && { putBack: { down: () => void putBack(chosen) } }),
     scenarios: { down: () => openTab("scenarios") },
     clips: { down: () => openTab("clips") },
-    ...(chosen.length > 0 && !trimming && !isTrash && !chosen.some((r) => r.punish) && { convert: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
-    exportVideo: { down: () => selected && !trimming && void exportVideo(selected, part) },
+    games: { down: () => openTab("games") },
+    ...(chosen.length > 0 && !trimming && !isTrash && !isGames && !chosen.some((r) => r.punish) && { convert: { down: () => void convert(chosen, isClips ? "scenarios" : "clips") } }),
+    exportVideo: { down: () => selected && !trimming && exportOf(selected) },
   });
 
   return (
@@ -293,12 +306,29 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
         onDelete={() => remove(chosen)}
         onToCard={!isTrash && chosen.length && chosen.every((r) => r.punish) ? () => void toCard(chosen) : null}
         onMenu={openMenu}
+        onMake={isGames && selected ? (to) => makeFrom(to, selected) : null}
+        hasPart={part !== null}
       />
-      <SidePanel tab={tab} onTab={openTab} view={view} source={source} trashCount={trash.items.length} isTrashOpen={source === "trash"} onTrash={openTrash} clipCount={mine.clips.length} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
+      <SidePanel tab={tab} onTab={openTab} view={view} source={source} trashCount={trash.items.length} isTrashOpen={source === "trash"} onTrash={openTrash} clipCount={mine.clips.length} gameCount={games.length} cardView={cardView} onCardView={setCardView} selectedCount={chosen.length}>
         {source === "trash" && !trash.items.length ? (
           <EmptyTrash />
         ) : source !== "trash" && tab === "clips" && mine.isLoaded && !mine.clips.length ? (
           <NoClips />
+        ) : source !== "trash" && tab === "games" ? (
+          games.length ? (
+            <GameList
+              games={games}
+              selected={isGames ? selected : null}
+              onSelect={(path) => {
+                leave();
+                select(path);
+              }}
+              menuPath={menu?.recordings[0].path ?? null}
+              onMenu={openMenu}
+            />
+          ) : (
+            hasReadGames && <NoGames />
+          )
         ) : tab !== "chat" ? (
           <CardList
             key={source === "trash" ? "trash" : tab}
@@ -326,8 +356,20 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
           selected && <ChatPanel key={selected.id} recording={selected} chat={chat} pointer={{ goTo: sentTo, mark, onGoTo: (part, mark) => void sendTo(selected.path, part, mark), onLeave: leave, frameRef }} />
         )}
       </SidePanel>
+      <GameMenu
+        target={menu?.recordings[0].game ? menu : null}
+        playing={selected}
+        hasPart={part !== null}
+        onClose={() => setMenu(null)}
+        onAsk={(game) => {
+          select(game.path);
+          openTab("chat");
+        }}
+        onMake={makeFrom}
+        onExport={exportOf}
+      />
       <RecordingMenu
-        target={menu}
+        target={menu?.recordings[0].game ? null : menu}
         playlists={isClips ? null : view.playlists}
         onClose={() => setMenu(null)}
         onDelete={remove}

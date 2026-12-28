@@ -3,6 +3,10 @@
 December 27, 2026. A scenario is a few seconds, a clip is a stock, and the game they came from isn't in the app. Put whole games in, mainly so you
 can talk to Claude about one.
 
+**Built December 27, 2026:** B, with stories 1, 2, 4 to 10. Left for later: asking about a set (3), seeing what you already made from a game (11), and
+finding games (12). "From replays…" is still there, since it does a whole folder at once. Frame data is only for the move they're in: all of a game at once
+is a barcode.
+
 ## Stories
 
 **Talking about it**

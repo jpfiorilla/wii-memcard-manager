@@ -7,6 +7,19 @@ import data from './outOfShield.json'
 type Numbers = [shortHop: number, fullHop: number, gravity: number, fallSpeed: number, airSpeed: number, airAccel: number, friction: number, walkSpeed: number, airFriction: number]
 export const NUMBERS = data.jumps as unknown as Record<string, Numbers>
 
+/** Fast fall speed by CKIND, from SmashWiki. The 12 characters in the replays checked had exactly these. */
+const FAST_FALL = [3.5, 2.96, 3.4, 2.3, 2, 2.4, 3, 2, 2.3, 2.5, 2.3, 2.2, 2, 2.7, 2, 1.6, 2.3, 2.93, 1.85, 3, 3.5, 2.2, 2.3, 2.9, 2.5, 2.6]
+
+/** How someone moves in the air. `accel` is what it takes to turn their drift around. */
+export type Air = { speed: number; accel: number; friction: number; gravity: number; fall: number; fastFall: number }
+export function airOf(ckind: number): Air | null {
+  const n = NUMBERS[ckind]
+  return n ? { speed: n[4], accel: n[5], friction: n[8], gravity: n[2], fall: n[3], fastFall: FAST_FALL[ckind] } : null
+}
+
+/** Jumps, falling, tumbling and aerials: nothing in them stops you from drifting. */
+export const canDrift = (action: number) => (action >= 25 && action <= 34) || action === 38 || (action >= 65 && action <= 69)
+
 /** Friction is this much stronger on anyone going faster than they walk. */
 const OVER_WALK_SPEED = 2
 

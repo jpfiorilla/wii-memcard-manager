@@ -36,10 +36,11 @@ Like Clippy, but good. *Worked when:* he never asks me anything, never covers an
 
 ## The icon
 
-Turned down: three plain clouds (one was SoundCloud), and his name on a tag, a work shirt and a desk plate. The one from the game is Nintendo's drawing, so it isn't ours to use.
+He has to be a cloud. Turned down: three plain ones (one was SoundCloud), his name on a tag, a work shirt and a desk plate, and a buoy. The one from the game
+is Nintendo's drawing, so it isn't ours to use.
 
-**Proposed: a buoy.** It takes what he does and not how he looks: he's a thing, he bobs along on his own time, and he's what you hope is there when you're falling.
-No face, and he leans a little. The lamp can mean busy, and in the menu bar he's one color over a wave.
+**Proposed: a cloud going by.** Pink, at night over water, with a big front and three streaks behind him. Randall is always on his way somewhere, so that's what he's
+doing. No face. In the menu bar he's one color, streaks and all.
 
 ## Where the job gets said
 

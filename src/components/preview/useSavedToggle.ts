@@ -2,8 +2,6 @@
 import { useState } from "react";
 
 export const SHOWS_HITBOXES = "preview.showHitboxes";
-/** While it plays. Paused, it's always there. */
-export const SHOWS_DI = "preview.showDi";
 export const SHOWS_INPUTS = "preview.showInputs";
 /** On until it's turned off. */
 export const SHOWS_PLUS = "preview.showPlusMinus";
@@ -34,4 +32,26 @@ export function useFrameDataMode() {
     setMode(next);
   };
   return [mode, pick] as const;
+}
+
+/** While it plays. Paused, where they go is always there. `stick` also has what they held. */
+export type DiMode = "off" | "on" | "stick";
+const DI_MODE = "preview.di";
+/** What it was before there was one with the stick. */
+const DI_BEFORE = "preview.showDi";
+const NEXT_DI: Record<DiMode, DiMode> = { off: "on", on: "stick", stick: "off" };
+
+export function savedDiMode(): DiMode {
+  const kept = localStorage.getItem(DI_MODE);
+  if (kept === "off" || kept === "on" || kept === "stick") return kept;
+  return isSavedOn(DI_BEFORE) ? "on" : "off";
+}
+
+export function useDiMode() {
+  const [mode, setMode] = useState(savedDiMode);
+  const turn = () => {
+    localStorage.setItem(DI_MODE, NEXT_DI[mode]);
+    setMode(NEXT_DI[mode]);
+  };
+  return [mode, turn] as const;
 }

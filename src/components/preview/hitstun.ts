@@ -218,27 +218,28 @@ export function aheadAt(scene: Scene, at: number): Ahead[] {
 /** The same without shields, which there's no DI out of: for while it plays. */
 export const sentAt = (scene: Scene, at: number): Ahead[] => aheadAt(scene, at).filter((a) => a.launch.stun === "hitstun");
 
-const rooms = new WeakMap<Scene, Point[][]>();
+const rooms = { bare: new WeakMap<Scene, Point[][]>(), stick: new WeakMap<Scene, Point[][]>() };
 /** What should be in the picture on every frame while it plays, with where each launch started first. */
-export function roomWhilePlaying(scene: Scene): Point[][] {
-  const known = rooms.get(scene);
+export function roomWhilePlaying(scene: Scene, hasStick = false): Point[][] {
+  const kept = rooms[hasStick ? "stick" : "bare"];
+  const known = kept.get(scene);
   if (known) return known;
   const room = scene.frames.map((): Point[] => []);
   for (const launch of launchesOf(scene)) {
     if (launch.stun !== "hitstun") continue;
     const all = sentAt(scene, launch.go).filter((a) => a.launch === launch);
-    const points = all.length ? [all[0].path[0], ...roomFor(all)] : [];
+    const points = all.length ? [all[0].path[0], ...roomFor(all, hasStick)] : [];
     const from = scene.states![launch.who === "you" ? 0 : 1].find((s) => s.to === launch.to && s.kind === launch.stun)!.from;
     // Both at once keep the first one's start, which is close enough: they're next to each other.
     for (let at = from; at < launch.to && at < room.length; at++) room[at] = [...room[at], ...points];
   }
-  rooms.set(scene, room);
+  kept.set(scene, room);
   return room;
 }
 
 /** Clear of a head, for the stick over it. */
-export const OVER_HEAD = 34;
+const OVER_HEAD = 31;
 
 /** Everything that has to be in the picture for it. */
-export const roomFor = (ahead: Ahead[]): Point[] =>
-  ahead.flatMap(({ path, then, range, held }) => [...(held ? path.map(([x, y]): Point => [x, y + OVER_HEAD - MIDDLE]) : []), ...path, ...(then ? ([[then.x - 14, then.y - 9], [then.x + 14, then.y + 20]] as Point[]) : []), ...(range ?? []).flat().map(([x, y]): Point => [x, y + 6])]);
+export const roomFor = (ahead: Ahead[], hasStick = false): Point[] =>
+  ahead.flatMap(({ path, then, range, held }) => [...(hasStick && held ? path.map(([x, y]): Point => [x, y + OVER_HEAD - MIDDLE]) : []), ...path, ...(then ? ([[then.x - 14, then.y - 9], [then.x + 14, then.y + 20]] as Point[]) : []), ...(range ?? []).flat().map(([x, y]): Point => [x, y + 6])]);

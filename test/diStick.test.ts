@@ -10,7 +10,7 @@ const CAMERA = '-100 -100 200 150'
 describe('the stick they held for DI', () => {
   it('is over their head, with the most DI straight across the way they were sent', () => {
     const [mark] = diSticks(scene, 0, sent({ stick: [80, 0], plain: 60 }), CAMERA, 1, null)
-    expect(mark).toEqual({ at: [0, 40], stick: [80, 0], most: [150, -30] })
+    expect(mark).toEqual({ at: [0, 36.85], stick: [80, 0], most: [150, -30] })
   })
   it('has no marks when the way they were sent is not known, and is not there without inputs', () => {
     expect(diSticks(scene, 0, sent({ stick: [0, 0], plain: null }), CAMERA, 1, null)[0].most).toBeNull()
@@ -18,10 +18,10 @@ describe('the stick they held for DI', () => {
   })
   it('goes over plus/minus on the same head, and leaves it alone on the other', () => {
     const at = (x: number) => diSticks(scene, 0, sent({ stick: [80, 0], plain: 60 }), CAMERA, 1, { x, y: 33 })[0].at[1]
-    expect(at(0)).toBeGreaterThan(33 + 8 + 11)
-    expect(at(40)).toBe(40)
+    expect(at(0)).toBeGreaterThan(33 + 8 + 7)
+    expect(at(40)).toBeCloseTo(36.85)
   })
   it('stays in the picture', () => {
-    expect(diSticks(scene, 0, sent({ stick: [80, 0], plain: 60 }), '0 -45 60 45', 1, null)[0].at.map(Math.round)).toEqual([13, 32])
+    expect(diSticks(scene, 0, sent({ stick: [80, 0], plain: 60 }), '0 -45 60 45', 1, null)[0].at.map(Math.round)).toEqual([8, 37])
   })
 })

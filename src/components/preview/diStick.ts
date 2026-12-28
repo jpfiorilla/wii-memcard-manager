@@ -4,6 +4,8 @@ import type { Ahead } from "./hitstun";
 import type { Point } from "./marks";
 import { PLUS_SIZE } from "./plusMinus";
 
+/** Small enough not to take over. Everything under here is before that. */
+export const STICK_SIZE = 0.65;
 /** How big the gate is, and how far out the marks for the most DI go. */
 export const GATE = 7;
 export const MARKS = { from: 8.8, to: 11.6 };
@@ -17,11 +19,12 @@ export type DiStick = { at: Point; stick: Point; /** Where to hold for the most 
 /** One for everyone being sent, inside what the camera sees. */
 export function diSticks(scene: Scene, at: number, ahead: Ahead[], camera: string, scale: number, plus: { x: number; y: number } | null): DiStick[] {
   const [left, top, width] = camera.split(" ").map(Number);
-  const reach = MARKS.to + 1;
+  const size = scale * STICK_SIZE;
+  const reach = (MARKS.to + 1) * STICK_SIZE;
   return ahead.flatMap(({ launch, held }): DiStick[] => {
     const s = scene.frames[at].sprites.find((p) => p.you === (launch.who === "you") && !p.follower && !p.isGone);
     if (!held || !s) return [];
-    let y = s.y + HEAD + (GATE + 2) * scale;
+    let y = s.y + HEAD + (GATE + 2) * size;
     if (plus) {
       const near = Math.max(0, Math.min(1, (NUMBER.far - Math.abs(plus.x - s.x) / scale) / (NUMBER.far - NUMBER.near)));
       const over = plus.y + (PLUS_SIZE + reach) * scale;

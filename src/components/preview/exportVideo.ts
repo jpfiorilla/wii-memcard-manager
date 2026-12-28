@@ -7,11 +7,11 @@ import { ON_STAGE_BACKGROUND, PINK, PINK_TEXT } from "@/theme/tokens";
 import type { Scene } from "@/vite-env";
 import { cameraFor, camerasWithRoom, coveredBy } from "./camera";
 import { Controller } from "./Controller";
-import { THEM } from "./colors";
+import { HITSTUN, THEM } from "./colors";
 import { roomWhilePlaying, sentAt } from "./hitstun";
 import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
-import { WhereTo } from "./HitstunMarks";
+import { DI_SIZE, WhereTo, labelSpots } from "./HitstunMarks";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
 import { LCANCEL_SIZE, lCancelTags } from "./lCancel";
@@ -20,7 +20,7 @@ import { USUAL_WIDTH } from "./StageMarks";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
 import { STAGES } from "./stages";
-import type { FrameDataMode } from "./useSavedToggle";
+import type { DiMode, FrameDataMode } from "./useSavedToggle";
 
 /** 73:60, the shape Melee is. */
 const WIDTH = 584;
@@ -112,10 +112,10 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   drawTags(ctx, camera, scale, tags);
 }
 
-type Extras = { hitboxes: boolean; di?: boolean; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
+type Extras = { hitboxes: boolean; di?: DiMode; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, di = false, inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, di = "off", inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -128,8 +128,8 @@ export async function exportVideo(scene: Scene, { hitboxes, di = false, inputs, 
   // Framed like the player, which goes by the whole clip either way.
   const covered = coveredBy(inputs && Boolean(scene.frames[0].inputs), shown);
   const usual = cameraFor(scene.frames, WIDTH / HEIGHT, covered);
-  const showsDi = di && Boolean(states);
-  const cameras = showsDi ? camerasWithRoom(usual, roomWhilePlaying(scene), WIDTH / HEIGHT) : usual;
+  const showsDi = di !== "off" && Boolean(states);
+  const cameras = showsDi ? camerasWithRoom(usual, roomWhilePlaying(scene, di === "stick"), WIDTH / HEIGHT) : usual;
 
   const { from, to } = part ?? { from: 0, to: scene.frames.length };
 
@@ -148,7 +148,7 @@ export async function exportVideo(scene: Scene, { hitboxes, di = false, inputs, 
       const held = (inputs && frame.inputs) || [];
       const ahead = showsDi ? sentAt(scene, at) : [];
       const scale = Math.max(1, Number(cameras[at].split(" ")[2]) / USUAL_WIDTH);
-      const sticks = diSticks(scene, at, ahead, cameras[at], scale, plus ? plusTag(scene, at, cameras[at], scale) : null);
+      const sticks = di !== "stick" ? [] : diSticks(scene, at, ahead, cameras[at], scale, plus ? plusTag(scene, at, cameras[at], scale) : null);
       flushSync(() =>
         root.render(
           createElement(
@@ -163,6 +163,7 @@ export async function exportVideo(scene: Scene, { hitboxes, di = false, inputs, 
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
+      if (di === "on") drawTags(ctx, cameras[at], scale, labelSpots(ahead, scale).map(([x, y]) => ({ text: "DI", color: HITSTUN, x, y, size: DI_SIZE, opacity: 1 })));
       if (plus) drawPlus(ctx, scene, at, cameras[at], scale, covered);
       const sides = held.flatMap((input, i) => (input ? [i ? WIDTH - PERCENT.margin - CONTROLLER.width : PERCENT.margin] : []));
       for (const [i, controller] of controllers.entries()) {

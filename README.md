@@ -61,6 +61,10 @@ your opponent.
 and whoever won with what they had left. Click a head on the timeline to see that stock go. Scenario and Clip do what the D-pad would have on that frame, or keep the
 part you Shift drag on the timeline. In the Chat tab Claude reads the whole game, so ask where you lost it.
 
+**Lessons:** Add a lesson at the bottom of Games takes a transcript (pasted from YouTube, or a .txt, .srt or .vtt), and the replays or scenarios it was about.
+Claude finds what to work on and where it happened in your games, and what your coach said shows up there while you watch. It can make a scenario of each place.
+Going to a lesson? Right-click scenarios and take them to it, then add the transcript after. Right-click a takeaway to fix it, or to read what was said.
+
 **Deleted on the Wii:** delete a scenario in TM:CE and, the next time TM Sync starts (or the SD
 card goes into the Mac), it moves out of your scenarios folder into `Deleted on Wii/` so it
 doesn't come back, and shows up in the Trash. A card that looks wiped or replaced moves nothing.

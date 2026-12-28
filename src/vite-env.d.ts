@@ -348,6 +348,42 @@ export type ClipsApi = {
   onChanged: (callback: () => void) => () => void
 }
 
+export type LessonPlace = { in: string; frame: number; said: string }
+export type LessonTakeaway = { id: string; text: string; isMain: boolean; places: LessonPlace[]; lines: [from: number, to: number][] }
+/** Main process: electron/main/lessons. */
+export type Lesson = {
+  id: string
+  title: string
+  at: number
+  takeaways: LessonTakeaway[]
+  hasTranscript: boolean
+  isRead: boolean
+  isReading: boolean
+  /** Whether Claude is connected in a way that can go through it. */
+  canRead: boolean
+  problem?: string
+  who: { you: string; coach: string } | null
+  games: CardRecording[]
+  scenarios: CardRecording[]
+  /** Scenarios made from it that are still there. */
+  made: string[]
+}
+export type LessonSource = { text?: string; files?: string[]; games?: string[]; scenarios?: string[]; title?: string }
+export type LessonsApi = {
+  list: () => Promise<Lesson[]>
+  transcript: (id: string) => Promise<{ lines: { at: number | null; name?: string; text: string }[]; turns: { line: number; who: 'you' | 'coach' }[] } | null>
+  add: (source: LessonSource) => Promise<{ ok: true; id: string } | { ok: false; error: string }>
+  addTo: (id: string, source: LessonSource) => Promise<void>
+  read: (id: string, you?: string) => Promise<void>
+  stop: (id: string) => Promise<void>
+  rename: (id: string, title: string) => Promise<void>
+  setTakeaways: (id: string, takeaways: LessonTakeaway[]) => Promise<void>
+  setDeleted: (id: string, isDeleted: boolean) => Promise<void>
+  makeScenarios: (id: string) => Promise<{ ok: true; paths: string[]; playlist: string | null } | { ok: false; error: string }>
+  pathOf: (file: File) => string
+  onChanged: (callback: () => void) => () => void
+}
+
 /** Your whole games (main process: electron/main/games). One has `game:` and its id where a scenario has its file. */
 export type GamesApi = {
   list: () => Promise<CardRecording[]>
@@ -385,6 +421,7 @@ declare global {
     savestates: SavestatesApi
     clips: ClipsApi
     games: GamesApi
+    lessons: LessonsApi
     trash: TrashApi
     messages: MessagesApi
     preview: PreviewApi

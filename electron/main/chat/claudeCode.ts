@@ -83,9 +83,9 @@ type Line =
 
 export type Runner = { bin: string; /** Before its own, for tests. */ flags?: string[]; env: NodeJS.ProcessEnv; cwd: string; server: { command: string; args: string[]; env: Record<string, string> } }
 
-/** One run of it: everything it may use is given here, and nothing else of his is loaded. */
-function runOnce(r: Runner, token: string, system: string, tools: string[], prompt: string, signal?: AbortSignal): Promise<string> {
-  const mcp = { mcpServers: { [SERVER]: { type: 'stdio', command: r.server.command, args: r.server.args, env: { ...r.server.env, WMM_CHAT: token } } } }
+/** One run of it: everything it may use is given here, and nothing else of his is loaded. Without a token it has nothing to look things up with. */
+function runOnce(r: Runner, token: string | null, system: string, tools: string[], prompt: string, signal?: AbortSignal): Promise<string> {
+  const mcp = { mcpServers: token === null ? {} : { [SERVER]: { type: 'stdio', command: r.server.command, args: r.server.args, env: { ...r.server.env, WMM_CHAT: token } } } }
   const args = [
     '-p',
     '--output-format', 'stream-json',
@@ -94,7 +94,7 @@ function runOnce(r: Runner, token: string, system: string, tools: string[], prom
     '--mcp-config', JSON.stringify(mcp),
     '--strict-mcp-config',
     '--tools', '',
-    '--allowedTools', tools.map((t) => `mcp__${SERVER}__${t}`).join(','),
+    ...(tools.length ? ['--allowedTools', tools.map((t) => `mcp__${SERVER}__${t}`).join(',')] : []),
     '--permission-mode', 'dontAsk',
     '--setting-sources', '',
     '--disable-slash-commands',
@@ -146,11 +146,25 @@ function conversation(earlier: Turn[]): string {
   return `The conversation so far:\n\n${said.join('\n\n')}\n\nTheir next question:\n\n`
 }
 
-export async function askClaudeCode(q: Omit<Question, 'client'>, runner: Omit<Runner, 'bin' | 'env'> & Partial<Pick<Runner, 'bin' | 'env'>>): Promise<Answer> {
+async function withClaude(runner: Omit<Runner, 'bin' | 'env'> & Partial<Pick<Runner, 'bin' | 'env'>>): Promise<Runner> {
   const bin = runner.bin ?? (await findClaude())
   if (!bin) throw new Error("Claude Code isn't installed any more.")
-  const r: Runner = { ...runner, bin, env: runner.env ?? environment(bin) }
-  await fs.promises.mkdir(r.cwd, { recursive: true })
+  await fs.promises.mkdir(runner.cwd, { recursive: true })
+  return { ...runner, bin, env: runner.env ?? environment(bin) }
+}
+
+/** One long thing to read, and one answer. */
+export async function readWithClaudeCode(system: string, prompt: string, runner: Parameters<typeof withClaude>[0], signal?: AbortSignal): Promise<string> {
+  try {
+    return await runOnce(await withClaude(runner), null, system, [], prompt, signal)
+  } catch (e) {
+    if (e instanceof SignedOut) isReady = false
+    throw e
+  }
+}
+
+export async function askClaudeCode(q: Omit<Question, 'client'>, runner: Parameters<typeof withClaude>[0]): Promise<Answer> {
+  const r = await withClaude(runner)
   const trail = newTrail()
   const { context, prompt } = clipContext(q, trail)
   // A game is too long for a command line, so it goes in with the question.

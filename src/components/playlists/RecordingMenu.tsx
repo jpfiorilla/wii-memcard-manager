@@ -10,6 +10,7 @@ import MovieOutlinedIcon from "@mui/icons-material/MovieOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import UndoIcon from "@mui/icons-material/Undo";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import { Whistle } from "@/components/lessons/Whistle";
 import { Keycaps } from "@/components/controls/Tip";
 import { partLabel, type Part } from "@/components/preview/part";
 import { convertLabel, type ConvertTo } from "@/hooks/useConvert";
@@ -40,6 +41,8 @@ type RecordingMenuProps = {
   /** To the opposite tab. */
   onConvert: (recordings: CardRecording[], to: ConvertTo) => void;
   onExport: (recording: CardRecording) => void;
+  /** Brings scenarios to a lesson that hasn't happened yet. */
+  onLesson: (recordings: CardRecording[]) => void;
   /** What part of a scenario would be exported, or null for all of it. */
   partOf: (recording: CardRecording) => Part | null;
 };
@@ -72,7 +75,7 @@ function ConvertItem({ recordings, to, onConvert }: { recordings: CardRecording[
 }
 
 /** Everything you can do to the selected scenarios or clips. */
-export function RecordingMenu({ target, playlists, onClose, onDelete, onPutBack, onSetInPlaylist, onNewPlaylist, onWho, onTrim, onToCard, onConvert, onExport, partOf }: RecordingMenuProps) {
+export function RecordingMenu({ target, playlists, onClose, onDelete, onPutBack, onSetInPlaylist, onNewPlaylist, onWho, onTrim, onToCard, onConvert, onExport, onLesson, partOf }: RecordingMenuProps) {
   if (!target) return null;
   const { recordings } = target;
   const isTrash = Boolean(recordings[0].trashed);
@@ -172,6 +175,14 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onPutBack,
         </MenuItem>
       )}
       {!isTrash && !recordings.some((r) => r.punish) && <ConvertItem recordings={recordings} to={to} onConvert={pick(() => onConvert(recordings, to))} />}
+      {!isTrash && playlists && (
+        <Tooltip describeChild placement="right" title="Keeps them together for your coach. Add the transcript after, and what they said goes with each one.">
+          <MenuItem data-track="Right-click menu > Take to a lesson" onClick={pick(() => onLesson(recordings))}>
+            <Whistle size={20} />
+            Take {many ? `${many} ` : ""}to a lesson
+          </MenuItem>
+        </Tooltip>
+      )}
       <MenuItem data-track="Right-click menu > Delete" data-track-detail={many ? `${many} scenarios` : recordings[0].name} onClick={pick(() => onDelete(recordings))}>
         <DeleteOutlineIcon sx={{ fontSize: 20 }} />
         Delete {many} {isTrash && "forever"}

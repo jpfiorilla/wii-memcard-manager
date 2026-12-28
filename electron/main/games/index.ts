@@ -29,7 +29,7 @@ function changed() {
 /** Shorter than this with nobody dying, it was a handwarmer or a mistake on the stage select. */
 const SHORTEST = 30 * 60
 
-async function readGame(replay: string, slp: Buffer, config: Config): Promise<Game | null> {
+export async function readGame(replay: string, slp: Buffer, config: Config): Promise<Game | null> {
   const me = await findMeFast(replay, config, () => {
     const { down } = pressesIn(slp)
     return (port) => down.filter((p) => p.player === port).length

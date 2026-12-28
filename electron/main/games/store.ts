@@ -37,7 +37,11 @@ const load = (): Promise<Kept> =>
 export const save = async () => writeWhole(file(), JSON.stringify(await load())).catch((e) => console.warn('[games] could not save the list', e))
 
 export const readGames = async () => Object.values((await load()).replays).flatMap(({ game }) => game ?? []).sort((a, b) => b.at - a.at)
-export const gameWith = async (id: string) => Object.values((await load()).replays).find(({ game }) => game?.id === id)?.game ?? null
+/** Games from somewhere else, like the ones a lesson came with. */
+let more: () => Promise<Game[]> = async () => []
+export const alsoLookIn = (games: typeof more) => void (more = games)
+
+export const gameWith = async (id: string) => Object.values((await load()).replays).find(({ game }) => game?.id === id)?.game ?? (await more()).find((g) => g.id === id) ?? null
 export const wasRead = async (replay: string, size: number) => (await load()).replays[replay]?.size === size
 export const keep = async (replay: string, looked: Looked) => void ((await load()).replays[replay] = looked)
 

@@ -1,6 +1,7 @@
 # Lessons
 
-December 28, 2026. **Status:** designed, nothing built.
+December 28, 2026. **Status:** B is built, except finding the game by itself, Claude knowing your lessons, and anything across lessons. How well Claude reads a real one
+hasn't been tried yet: everything around it was tested with an answer written by hand.
 
 A lesson is an hour of someone telling you what to fix, about games the app already has. A week later it's a video nobody opens again. Put the
 transcript in, and get back what to work on, where it happened, and something to play.
@@ -15,26 +16,28 @@ transcript in, and get back what to work on, where it happened, and something to
 4. The coach sent the files, so they aren't in my Slippi folder. The lesson keeps its own copies.
 5. It knows which one is me. If it isn't sure, it asks once, for the whole lesson.
 
+6. I take a playlist of scenarios to the coach. They're together under a lesson before it happens, and the transcript goes on it after.
+
 **After the lesson**
 
-6. I see the two or three things to work on, not everything that was said.
-7. Something the coach said five times is one thing, with five places.
-8. The thing that clicked for me is there, even if the coach only said it once.
-9. What I got wrong and was corrected on never comes back as advice.
-10. I can always read what was really said.
+7. I see the two or three things to work on, not everything that was said.
+8. Something the coach said five times is one thing, with five places.
+9. The thing that clicked for me is there, even if the coach only said it once.
+10. What I got wrong and was corrected on never comes back as advice.
+11. I can always read what was really said.
 
 **With the game**
 
-11. I click a place and I'm watching it, with what the coach said about it.
-12. I watch the whole game and the comments come up where they belong.
-13. The lesson was about scenarios, and each one has its own comments.
+12. I click a place and I'm watching it, with what the coach said about it.
+13. I watch the whole game and the comments come up where they belong.
+14. The lesson was about scenarios, and each one has its own comments.
 
 **Using it**
 
-14. I play those spots on the Wii tonight. "Clip this and try it" is one press.
-15. I ask Claude about a new game, and it knows what my coach told me.
-16. I hear the same thing in three lessons, and it says so.
-17. Before the next lesson, I see what the last one was about.
+15. I play those spots on the Wii tonight. "Clip this and try it" is one press.
+16. I ask Claude about a new game, and it knows what my coach told me.
+17. I hear the same thing in three lessons, and it says so.
+18. Before the next lesson, I see what the last one was about.
 
 ## What real lessons look like
 
@@ -71,7 +74,8 @@ From two transcripts, both YouTube captions.
 
 What each file adds:
 
-- **.slp:** every comment gets a place, and any place can become a scenario or a clip.
+- **.slp:** every comment gets a place, and any place can become a scenario or a clip. Tried on the game from the short one: all 10 places became scenarios, in
+  seconds. They haven't been played on a Wii. It can't be done when there's no replay, or for a comment that can't be placed.
 - **.gci:** the scenario is the place. If it came from a replay that's also there, they're joined.
 - **Both, or several games:** comments go to whichever one they're about. A comment about play in general belongs to the lesson only.
 - **Neither:** it looks through your games for a match, and asks before using one. With no match, no places.
@@ -87,12 +91,12 @@ What each file adds:
 - A yellow dot on the timeline for each place, only while the lesson is open.
 - **Lessons are in Games,** above the games they're about, with a whistle. Five tabs don't fit, and a lesson is about a game nearly every time. One with
   no game is a line of its own under its date.
-- "8 scenarios" makes them all, a few seconds before each place, and puts them in a playlist named after the lesson.
+- "Make 8 scenarios" makes them all, a few seconds before each place, and puts them in a playlist named after the lesson.
 
 ## How it works
 
-- Claude reads the transcript once, when you add it, and the result is kept. That needs Claude connected, and it sends the transcript, so the
-  button says so. Without Claude, it's a transcript you can read.
+- Claude reads the transcript once, when you add it, and the result is kept. That sends the transcript and what happened in the games, and needs Claude to
+  answer in the Chat tab. Without it, it's a transcript you can read.
 - It gets the list of what happened in the game, like the chat does now, and has to pick moments from that list. It can't make one up.
 - **A comment it can't place says so.** No place is better than the wrong one.
 - Every takeaway keeps the lines it came from, so "why does it say this?" is one click.

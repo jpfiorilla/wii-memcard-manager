@@ -134,11 +134,12 @@ type PlayerProps = {
   recording: CardRecording | null;
   link: PlayerLink;
   onMenu: (recording: CardRecording, e: React.MouseEvent) => void;
-  onRename: (name: string) => void;
+  /** Null when it's only looked at, like a scenario in a lesson. */
+  onRename: ((name: string) => void) | null;
   /** How many Delete is about. */
   deletes: number;
   isClip: boolean;
-  onDelete: () => void;
+  onDelete: (() => void) | null;
   /** Null for scenarios. */
   onTrim: (() => void) | null;
   /** While it's being trimmed. */
@@ -171,7 +172,7 @@ export function Player({ recording, link, onMenu, onRename, deletes, isClip, onD
 
       <Box sx={{ flex: "none", height: CONTROL, display: "flex", alignItems: "center", gap: "8px", containerType: "inline-size" }}>
         {trimming ? <TrimBar {...trimming} /> : onMake && recording ? <GameBar recording={recording} hasPart={hasPart} onMake={onMake} /> : <>
-        {recording ? <NameField key={recording.path} name={recording.name} onRename={onPutBack ? undefined : onRename} /> : <Box sx={{ flex: 1 }} />}
+        {recording ? <NameField key={recording.path} name={recording.name} onRename={onPutBack ? undefined : (onRename ?? undefined)} /> : <Box sx={{ flex: 1 }} />}
         {onPutBack && (
           <Tip lines={[{ label: "Goes back where it was", hotkeys: ["putBack"] }]}>
             <ButtonBase data-track="Restore" onClick={onPutBack} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
@@ -198,7 +199,7 @@ export function Player({ recording, link, onMenu, onRename, deletes, isClip, onD
             </ButtonBase>
           </Tip>
         )}
-        <Tip lines={[{ label: onPutBack ? "Delete forever" : "Move to Trash", hotkeys: ["delete"] }]}>
+        {onDelete && <Tip lines={[{ label: onPutBack ? "Delete forever" : "Move to Trash", hotkeys: ["delete"] }]}>
           <span>
             <ButtonBase data-track="Delete recording" aria-label={onPutBack ? "Delete forever" : undefined} data-track-detail={recording?.name} disabled={!recording} onClick={onDelete} sx={{ ...button, px: "14px", gap: "8px", whiteSpace: "nowrap" }}>
               <DeleteOutlineIcon sx={{ fontSize: 20 }} />
@@ -207,7 +208,7 @@ export function Player({ recording, link, onMenu, onRename, deletes, isClip, onD
               </Box>
             </ButtonBase>
           </span>
-        </Tip>
+        </Tip>}
         </>}
       </Box>
     </Box>

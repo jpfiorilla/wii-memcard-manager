@@ -13,6 +13,7 @@ import { clipperConfig, clipperMenuItems, onClipperChanged, registerClipperIpc, 
 import { registerPreviewIpc } from './preview'
 import { registerClipsIpc } from './clips'
 import { registerGamesIpc } from './games'
+import { registerLessonsIpc } from './lessons'
 import { registerConvertIpc } from './convert'
 import { registerExportIpc } from './preview/exportIpc'
 import { registerTrashIpc, startTrash } from './trash'
@@ -170,6 +171,7 @@ registerGamesIpc(clipperConfig)
 registerConvertIpc(clipperConfig)
 registerAssistantIpc()
 registerChatIpc()
+registerLessonsIpc(clipperConfig)
 registerUpdatesIpc()
 registerExportIpc()
 registerTrashIpc()

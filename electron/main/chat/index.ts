@@ -14,8 +14,8 @@ import { asRecording as gameAsRecording, gameIdOf } from '../games/ids'
 import { gameWith } from '../games/store'
 import { readClip } from '../preview'
 import { track } from '../usage'
-import { askClaude, explain, type Question } from './ask'
-import { askClaudeCode, planStatus, type PlanStatus } from './claudeCode'
+import { askClaude, explain, readWithKey, type Question } from './ask'
+import { askClaudeCode, planStatus, readWithClaudeCode, type PlanStatus } from './claudeCode'
 import { chatAsText } from './copied'
 import { describeClip, startersFor } from './events'
 import { gameStarters } from './game'
@@ -81,6 +81,22 @@ const reach: Reach = {
 async function stateOf(gciPath: string): Promise<ChatState> {
   const [recording, scene, game, hasKey, settings] = await Promise.all([recordingAt(gciPath), readClip(gciPath), gameAt(gciPath), store.hasKey(), store.readSettings()])
   return { turns: asTrimmed(await store.readTurns(recording.id), await startOf(gciPath)), starters: scene ? (game ? gameStarters(game) : startersFor(scene)) : [], hasClip: scene !== null, hasKey, plan: settings.answers === 'plan' ? await planStatus() : null, level: settings.level, settings }
+}
+
+/** Whether Claude can be asked right here, and not only in its own app. */
+export async function canRead(): Promise<boolean> {
+  const { answers } = await store.readSettings()
+  return answers === 'plan' ? (await planStatus()) === 'ready' : answers === 'key' && store.hasKey()
+}
+
+/** Has Claude go through something long, the way questions are answered. */
+export async function readLong(system: string, prompt: string, signal?: AbortSignal): Promise<string> {
+  const { answers } = await store.readSettings()
+  try {
+    return await (answers === 'plan' ? readWithClaudeCode(system, prompt, runner(), signal) : readWithKey(connect(await store.readKey()), system, prompt, signal))
+  } catch (e) {
+    throw new Error(explain(e))
+  }
 }
 
 let asking: AbortController | null = null

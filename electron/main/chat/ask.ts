@@ -111,6 +111,16 @@ export async function askClaude(q: Question): Promise<Answer> {
   throw new Error("Claude didn't get to an answer. Try asking something smaller.")
 }
 
+/** An hour of talking has a long answer. */
+const MOST_READ_TOKENS = 32_000
+
+/** One long thing to read, and one answer. */
+export async function readWithKey(client: Anthropic, system: string, prompt: string, signal?: AbortSignal): Promise<string> {
+  const reply = await client.messages.stream({ model: MODEL, max_tokens: MOST_READ_TOKENS, system, messages: [{ role: 'user', content: prompt }] }, { signal }).finalMessage()
+  if (reply.stop_reason === 'refusal') throw new Error("Claude wouldn't answer that one.")
+  return textOf(reply)
+}
+
 /** What went wrong, in words he can do something about. */
 export function explain(e: unknown): string {
   if (e instanceof Anthropic.APIUserAbortError) return ''

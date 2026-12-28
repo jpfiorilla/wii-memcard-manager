@@ -1,5 +1,6 @@
 /** Turns savestate/replay poses into what the window draws: SVG outlines plus where each one goes. */
 import { animationName, characters, type ArtStore } from './art'
+import { airOf, type Air } from './engine'
 import { isDoubleJump, isSameState, statesOf, withConnections, type FrameState } from './frameStates'
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
@@ -28,6 +29,10 @@ export type SceneSprite = {
   /** Shield bubble: centre x, centre y, radius. */
   shield?: [number, number, number]
   hitboxes?: Hitbox[]
+  /** How fast they're going while all they have left is drift: on their own, and from being hit. */
+  fall?: [vx: number, vy: number, kx: number, ky: number]
+  /** A fast fall during a double jump is gone when its animation ends: ftCo_Fall. */
+  losesFastFall?: true
 }
 /** The ring a double jump leaves where it started. `age` is 0 on its first frame. */
 export type JumpRing = { x: number; y: number; age: number }
@@ -46,6 +51,8 @@ export type Scene = {
   states?: [hmn: FrameState[], cpu: FrameState[]]
   /** What there was out of shield, for everyone who was plus after a hit on it. */
   punishes?: Punish[]
+  /** How each of them moves in the air. */
+  air?: [hmn: Air | null, cpu: Air | null]
   /** To compare distances with. */
   ruler?: Ruler
 }
@@ -146,6 +153,8 @@ export async function buildScene(
       }
       if (p.follower) sprite.follower = true
       if (p.invul) sprite.invul = true
+      if (p.fall) sprite.fall = p.fall
+      if (p.fall && isDoubleJump(p)) sprite.losesFastFall = true
       if (p.action <= LAST_DEAD) sprite.isGone = true
       if (SHIELD_ANIMATIONS.has(anim)) {
         const size = c.shieldSize * (((p.shield ?? FULL_SHIELD) / FULL_SHIELD) * 0.85 + 0.15)
@@ -179,7 +188,7 @@ export async function buildScene(
     return frame
   })
   const ruler = out.length > 1 ? await rulerFor(base.hmn, art) : null
-  const scene: Scene = { ...base, outlines, frames: out, ...(ruler && { ruler }) }
+  const scene: Scene = { ...base, outlines, frames: out, air: [airOf(base.hmn), airOf(base.cpu)], ...(ruler && { ruler }) }
   if (!around) return scene
   const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
     const poses = frames.map((f) => f[side][0])

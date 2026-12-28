@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { airOf } from '../electron/main/preview/engine'
+import { motionBetween, withFalls, type ReplayFrames } from '../electron/main/preview/motion'
+import { REACTION, driftsAt, reachOf } from '../src/components/preview/drift'
+import type { FrameState, Scene, SceneSprite } from '../src/vite-env'
+
+const [DOC, PUFF, FALCON, MARTH] = [22, 15, 0, 9]
+const DREAM_LAND = 28
+const FALL = 1.7
+type Fall = NonNullable<SceneSprite['fall']>
+const wide = (ckind: number, frames: number, fall: Fall = [0, -1, 0, 0]) => {
+  const r = reachOf({ x: 0, y: 200 }, fall, airOf(ckind)!, frames)[frames]
+  return r.right - r.left
+}
+
+describe('where they can drift (ftCommon_CalcSelfAccel_Drift)', () => {
+  it('goes by how fast each of them turns around', () => {
+    expect(wide(DOC, REACTION)).toBeCloseTo(10.56)
+    // Puff is at her top speed in five frames.
+    expect(wide(PUFF, REACTION)).toBeGreaterThan(wide(DOC, REACTION) * 3)
+    expect(wide(FALCON, REACTION)).toBeGreaterThan(wide(DOC, REACTION))
+  })
+  it('takes longer to come back the faster they were going', () => {
+    const back = (vx: number) => reachOf({ x: 0, y: 200 }, [vx, -FALL, 0, 0], airOf(DOC)!).findIndex((r, i) => i > 0 && r.right >= 0)
+    expect(back(0)).toBe(1)
+    expect(back(-0.4)).toBeGreaterThan(10)
+    expect(back(-0.9)).toBeGreaterThan(back(-0.4) + 10)
+  })
+  it('never speeds anyone up who is already over their top speed', () => {
+    const [, next] = reachOf({ x: 0, y: 200 }, [1.2, -1, 0, 0], airOf(DOC)!)
+    expect(next.right).toBeCloseTo(1.2 - 0.016)
+  })
+  it('is anywhere between falling slowly and fast falling, until they fast fall', () => {
+    const at = (vy: number) => reachOf({ x: 0, y: 200 }, [0, vy, 0, 0], airOf(DOC)!)[10]
+    expect(at(-FALL)).toMatchObject({ high: expect.closeTo(200 - 17), low: expect.closeTo(200 - 23) })
+    expect(at(-2.3).high).toBeCloseTo(at(-2.3).low)
+    // Except during a double jump, which drops it at the end.
+    expect(reachOf({ x: 0, y: 200, losesFastFall: true }, [0, -2.3, 0, 0], airOf(DOC)!)[10]).toMatchObject({ high: expect.closeTo(200 - 17), low: expect.closeTo(200 - 23) })
+  })
+  it('keeps what is left of being sent', () => {
+    const r = reachOf({ x: 0, y: 200 }, [0, -FALL, 1, 0], airOf(DOC)!)
+    expect(r[1].right).toBeCloseTo(0.949 + 0.044)
+    // It has worn off by then.
+    expect(r[30].left - r[29].left).toBeCloseTo(-0.9)
+  })
+})
+
+/** Doc over Dream Land, in hitstun until `free`, and falling from there. */
+function falling({ from = 180, free = 0, x = 0, fall = [0, -FALL, 0, 0] as Fall, you = false } = {}): Scene {
+  const frames = Array.from({ length: 200 }, (_, i) => {
+    const y = i < free ? from : from - (i - free) * FALL
+    return { percents: [0, 0], sprites: [{ x: 60, y: 0, o: -1, t: '', you: !you }, { x: x + Math.min(i, free) * 2, y, o: -1, t: '', you, ...(i >= free && y > 0 && { fall }) }] }
+  })
+  const stun: FrameState[] = free ? [{ name: 'Hitstun', kind: 'hitstun', from: 0, to: free, length: free, counts: Array.from({ length: free }, (_, i) => i + 1) }] : []
+  return { stage: DREAM_LAND, frames, air: [airOf(MARTH), airOf(DOC)], states: [[], stun] } as unknown as Scene
+}
+
+describe('on the stage', () => {
+  it('says where they can land, only as wide as the platform', () => {
+    const [{ landings }] = driftsAt(falling({ from: 115 }), 0)
+    const top = landings.find((l) => l.y > 50)!
+    expect([top.left, top.right]).toEqual([-19.018, 19.017].map((v) => expect.closeTo(v)))
+    expect(landings.some((l) => l.y === 0)).toBe(true)
+  })
+  it('leaves out platforms they are already under', () => {
+    const scene = falling({ from: 115 })
+    expect(driftsAt(scene, 42)[0].landings.every((l) => l.y < 50)).toBe(true)
+  })
+  it("isn't there for a hop, or with a jump left", () => {
+    expect(driftsAt(falling({ from: 30, x: 0 }), 0)).toEqual([])
+    const jump = falling()
+    for (const f of jump.frames) for (const s of f.sprites) delete s.fall
+    expect(driftsAt(jump, 10)).toEqual([])
+  })
+  it('is there in hitstun already, from where they come out of it', () => {
+    const scene = falling({ free: 40 })
+    const [drift] = driftsAt(scene, 10)
+    expect(drift).toMatchObject({ who: 'them', isAhead: true, dodge: null })
+    expect(drift.reach[0].left).toBe(80)
+    expect(driftsAt(scene, 41)[0]).toMatchObject({ isAhead: false })
+  })
+  it('knows how far an airdodge gets them', () => expect(driftsAt(falling(), 0)[0].dodge!.r).toBeCloseTo(22.16, 1))
+})
+
+describe('knowing they have no jump', () => {
+  const post = (more: object) => ({ post: { internalCharacterId: 18, positionX: 1, positionY: 50, facingDirection: 1, actionStateId: 38, actionStateCounter: 0, percent: 0, shieldSize: 60, hitlagRemaining: 0, isAirborne: true, jumpsRemaining: 0, selfInducedSpeeds: { airX: 0.5, y: -1, attackX: 0, attackY: 0.25 }, ...more } })
+  const replay = (more: object) => Object.fromEntries([0, 1, 2].map((f) => [f, { players: { 0: post({ positionX: 9 }), 1: post(more) } }])) as unknown as ReplayFrames
+  const fallIn = (more: object) => motionBetween(replay(more), 0, 1, 0, 3)!.frames[1].cpu[0].fall
+  it('keeps how fast they fall, and nothing for anyone who has more than drift', () => {
+    expect(fallIn({})).toEqual([0.5, -1, 0, 0.25])
+    expect(fallIn({ jumpsRemaining: 1 })).toBeUndefined()
+    expect(fallIn({ actionStateId: 88 })).toBeUndefined()
+    expect(fallIn({ selfInducedSpeeds: { airX: 0, y: 1, attackX: 0, attackY: 0 } })).toBeUndefined()
+  })
+  it('puts it in movement that was kept before', () => {
+    const frames = replay({})
+    const before = motionBetween(frames, 0, 1, 0, 3)!
+    for (const f of before.frames) for (const p of [...f.hmn, ...f.cpu]) delete p.fall
+    delete before.hasFalls
+    expect(withFalls(before, 0, frames)).toEqual(motionBetween(frames, 0, 1, 0, 3))
+  })
+})

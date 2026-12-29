@@ -61,6 +61,8 @@ These are falls out of hitstun, over the stage, with no jump left. Half of them 
   whoever is under them. The lines are for falling slowly, so a fastfall gets there sooner. In hitstun they count from the first frame they can act, and 15 is a line too.
   They had their numbers on them at first. That was more to read than it was worth, so the tooltip says it instead.
 - **It has its own button** (S, beside D like the buttons are), off until you press it. It was part of the DI button at first, and always there when paused, which was too much.
+- **It fades in over 200 ms and out over 150.** Tried on the Doc game: at 300, the cone of a fall that just got hit was still there while the next one came in. A new fall
+  is a new cone, so they cross instead of one jumping over.
 - **Paused in hitstun,** the cone is already there under the spot where they come out of it. No box yet, since they can't do anything.
 - The ring is only there when paused, and only for them. While it plays it'd be one more thing moving.
 - Peach only has it once her float is gone too. She gets it back on the ground and nowhere else, and loses it the moment she floats (`has_float` in `ftPeach`).

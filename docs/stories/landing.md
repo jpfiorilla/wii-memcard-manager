@@ -1,6 +1,6 @@
 # Is it a tech?
 
-December 29, 2026. **Status:** designed, not built.
+December 29, 2026. **Status:** built, as E.
 
 Paused in [hitstun](hitstun.md), an outline shows where they are when they can act again. When it's down by the floor, nothing says whether they hit it first. That's the
 whole difference between a tech chase and someone who can still jump.
@@ -41,6 +41,7 @@ E is one rule. The outline is how they end up:
 
 - Lying down in orange: they hit the floor first, so it's a tech.
 - In the air in their own color, like now: they can act first.
-- Out of hitstun 5 frames or less before the floor is still lying down, with the few dots on the way.
+- Out of hitstun 5 frames or less before the floor, and they did nothing with it: still lying down, with the few dots on the way. If they jumped, that's what it shows. Checked
+  in replays: that late, about as many jump as don't, so it goes by what happened and never guesses.
 - Light hits that land on their feet stay like now.
 - It's for paused, and for playing with DI on, like the rest of it. No text.

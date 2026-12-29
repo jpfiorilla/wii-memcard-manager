@@ -23,7 +23,7 @@ import { catchUp, clipsFrom, punishesFrom } from '../clips'
 import { catchUpOnGames, gameEnded } from '../games'
 import { asRecording } from '../clips/ids'
 
-export type ClipperStatus = 'off' | MirrorStatus | 'not set up'
+type ClipperStatus = 'off' | MirrorStatus | 'not set up'
 
 const CATCH_UP_AFTER_MS = 5000
 
@@ -34,7 +34,7 @@ let stopFns: Array<() => void> = []
 let configWatcher: fs.FSWatcher | null = null
 let pendingRestart: NodeJS.Timeout | null = null
 
-export const clipperConfigPath = () => path.join(app.getPath('userData'), 'clipper.json')
+const clipperConfigPath = () => path.join(app.getPath('userData'), 'clipper.json')
 
 export function onClipperChanged(fn: () => void) {
   events.on('changed', fn)
@@ -133,7 +133,7 @@ async function savestatesFor(replay: string): Promise<Saved[]> {
 }
 
 /** What the window shows: the savestates switch and the mirror's status. */
-export function clipperState() {
+function clipperState() {
   return {
     savestates: Boolean(config?.savestates.enabled),
     seconds: Math.round((config?.savestates.frames ?? DEFAULT_CONFIG.savestates.frames) / 6) / 10,
@@ -226,7 +226,7 @@ export function startClipper() {
   })
 }
 
-export function setClipperEnabled(enabled: boolean) {
+function setClipperEnabled(enabled: boolean) {
   // Writing the file triggers the watcher, which restarts the clipper with the new value.
   setConfigValue(clipperConfigPath(), 'enabled', enabled)
 }

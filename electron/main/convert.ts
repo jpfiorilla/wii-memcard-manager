@@ -29,7 +29,7 @@ import { readSavestate } from './preview/readSavestate'
 import { track } from './usage'
 import { readUserSettings } from './userSettings'
 
-export type Converted = { done: { path: string; name: string }[]; error?: string }
+type Converted = { done: { path: string; name: string }[]; error?: string }
 
 const recordingAt = async (gciPath: string) => (await readLibrary())?.recordings.find((r) => r.path === gciPath)
 

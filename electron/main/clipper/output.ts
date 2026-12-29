@@ -30,7 +30,7 @@ const writeJson = (file: string, data: unknown) => {
 };
 
 /** Folder per day of play, taken from the replay's own timestamp in its file name when present. */
-export function dayFolder(outputDir: string, replayPath: string): string {
+function dayFolder(outputDir: string, replayPath: string): string {
   const m = path.basename(replayPath).match(/(\d{4})(\d{2})(\d{2})T/);
   const day = m ? `${m[1]}-${m[2]}-${m[3]}` : new Date(fs.statSync(replayPath).mtimeMs).toISOString().slice(0, 10);
   return path.join(outputDir, day);

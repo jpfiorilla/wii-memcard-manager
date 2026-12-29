@@ -1,5 +1,4 @@
 /** A scenario's inputs as a rhythm: what was pressed when, and what's been changed to practice it. Pure, so it's unit-tested. */
-import type { Part } from "./part";
 import type { ControllerInput } from "@/vite-env";
 
 export type Row = "stick" | "press";

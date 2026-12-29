@@ -4,7 +4,7 @@ import type { CardRecording } from "@/vite-env";
 /** Longer than this between two games, and it's another set. */
 const BREAK_MS = 15 * 60_000;
 
-export type GameSet = { games: CardRecording[]; /** Yours, then theirs. */ score: [number, number] };
+type GameSet = { games: CardRecording[]; /** Yours, then theirs. */ score: [number, number] };
 
 /** What's known best about them, or only who they played. */
 const whoIs = ({ against, opponent }: CardRecording) => against?.code ?? against?.tag ?? against?.nametag ?? `${opponent}`;

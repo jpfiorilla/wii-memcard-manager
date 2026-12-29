@@ -30,9 +30,9 @@ type Indexed = {
   costumes?: { hmn: number; cpu: number }
 }
 
-export type GameSave = { path: string; mtimeMs: number; saveName: string }
+type GameSave = { path: string; mtimeMs: number; saveName: string }
 
-export type Library = {
+type Library = {
   recordings: Recording[]
   /** Newest copy of each game save (not a recording); always goes on the card. */
   gameSaves: GameSave[]

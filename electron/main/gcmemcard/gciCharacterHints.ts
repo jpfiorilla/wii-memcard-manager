@@ -1,7 +1,7 @@
 import { dentryGameCodeString, filenameString } from './dentry'
 import { meleeCharacterIdFromSlug, type MeleeExternalCharacterId } from './meleeCharacterIds'
 
-export type GciDentryDescription = {
+type GciDentryDescription = {
   gameCode: string
   companyCode: string
   filenameInDentry: string

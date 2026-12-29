@@ -7,7 +7,7 @@ import { isDoubleJump, isSameState, statesOf, withConnections, type FrameState }
 import { hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import { withLMisses } from './lCancels'
-import type { Motion, MotionFrame } from './motion'
+import type { Motion, MotionFrame, Projectile } from './motion'
 import type { FighterPose } from './readSavestate'
 import { platformsOf, type Standing } from '../../../src/components/preview/stadium'
 import { STAGES, type Platform } from '../../../src/components/preview/stages'
@@ -40,7 +40,7 @@ export type SceneSprite = {
 }
 /** The ring a double jump leaves where it started. `age` is 0 on its first frame. */
 export type JumpRing = { x: number; y: number; age: number }
-export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; rings?: JumpRing[]; platforms?: Platform[]; randall?: Platform; stadium?: Standing[]; items?: { x: number; y: number }[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
+export type SceneFrame = { sprites: SceneSprite[]; percents: [number, number]; rings?: JumpRing[]; platforms?: Platform[]; randall?: Platform; stadium?: Standing[]; items?: Projectile[]; inputs?: [hmn: ControllerInput | null, cpu: ControllerInput | null] }
 export type Scene = {
   stage: number
   hmn: number

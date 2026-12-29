@@ -27,6 +27,7 @@ import { WhereTo } from "./HitstunMarks";
 import { driftsAt } from "./drift";
 import { floatsAt } from "./float";
 import { risesAt } from "./rises";
+import { stuckAt, threatsAt } from "./weave";
 import { FadingDrifts } from "./FadingDrifts";
 import { useEasedCamera } from "./useEasedCamera";
 import { useAspect } from "./useAspect";
@@ -184,6 +185,8 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
   const drifts = useMemo(() => (isStill || mark || !showsDrift ? [] : driftsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
   const floats = useMemo(() => (isStill || mark || !showsDrift ? [] : floatsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
+  const threats = useMemo(() => (isStill || mark || !showsDrift ? [] : threatsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
+  const stuck = useMemo(() => (isStill || mark || !showsDrift ? [] : stuckAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
   const rises = useMemo(() => (isStill || mark || !showsJumps ? [] : risesAt(scene, at)), [scene, at, isStill, showsJumps, mark]);
   const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene, showsDiStick), aspect) : null), [camera, scene, aspect, isStill, showsDi, showsDiStick]);
   const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
@@ -261,7 +264,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={
         <>
-          {!isStill && <FadingDrifts drifts={drifts} floats={floats} rises={rises} scale={scale} isPaused={isStopped} />}
+          {!isStill && <FadingDrifts drifts={drifts} floats={floats} threats={threats} stuck={stuck} rises={rises} scale={scale} isPaused={isStopped} />}
           {ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}
         </>
       }>

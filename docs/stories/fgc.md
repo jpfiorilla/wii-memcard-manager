@@ -83,7 +83,8 @@ The example is `luigi YS 0.41`. Luigi nAirs your shield and you can act on 246, 
 
 **Punishable or not**
 
-- **A. It fades** when nothing you have comes out in time and reaches. It goes from bright to faded on the first frame it's too late.
+- **A. It fades** when nothing you have comes out in time and reaches. It goes from bright to faded on the first frame it's too late. *Since 1.36.1 every number is solid
+  only while it's whole, then drops to 70% and runs down to 35%. Too late is 35% right away.*
 - **B. It names it,** like `+11 upSmash`. Only when paused.
 - **C. Filled in** when there's something, plain when there isn't.
 

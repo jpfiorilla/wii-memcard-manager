@@ -4,7 +4,8 @@ import type { Jumps } from '../../../src/components/preview/rises'
 import { airOf, type Air } from './engine'
 import { jumpsOf } from './jumps'
 import { isDoubleJump, isSameState, statesOf, withConnections, type FrameState } from './frameStates'
-import { hitboxesOf, type Hitbox } from './hitboxes'
+import type { Swings } from '../../../src/components/preview/float'
+import { PEACH, floatSwings, hitboxesOf, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import { withLMisses } from './lCancels'
 import type { Motion, MotionFrame, Projectile } from './motion'
@@ -33,6 +34,10 @@ export type SceneSprite = {
   hitboxes?: Hitbox[]
   /** How fast they're going while all they have left is drift: on their own, and from being hit. */
   fall?: [vx: number, vy: number, kx: number, ky: number]
+  /** In fall, and Peach still has float. */
+  hasFloat?: true
+  /** Peach is floating: how fast she's going, from drifting and from being hit, and which way she faces. */
+  float?: [vx: number, kx: number, ky: number, facing: number]
   /** In the air with jumps left: how many, and how fast they're still going from being hit. */
   jumps?: [left: number, kx?: number, ky?: number]
   /** A fast fall during a double jump is gone when its animation ends: ftCo_Fall. */
@@ -57,6 +62,8 @@ export type Scene = {
   punishes?: Punish[]
   /** How each of them jumps. */
   jumps?: [hmn: Jumps | null, cpu: Jumps | null]
+  /** What Peach can hit with out of float. */
+  swings?: [hmn: Swings | null, cpu: Swings | null]
   /** How each of them moves in the air. */
   air?: [hmn: Air | null, cpu: Air | null]
   /** To compare distances with. */
@@ -160,6 +167,8 @@ export async function buildScene(
       if (p.follower) sprite.follower = true
       if (p.invul) sprite.invul = true
       if (p.fall) sprite.fall = p.fall
+      if (p.hasFloat) sprite.hasFloat = true
+      if (p.float) sprite.float = p.float
       if (p.jumps) sprite.jumps = p.jumps
       if (p.fall && isDoubleJump(p)) sprite.losesFastFall = true
       if (p.action <= LAST_DEAD) sprite.isGone = true
@@ -195,7 +204,7 @@ export async function buildScene(
     return frame
   })
   const ruler = out.length > 1 ? await rulerFor(base.hmn, art) : null
-  const scene: Scene = { ...base, outlines, frames: out, air: [airOf(base.hmn), airOf(base.cpu)], jumps: [jumpsOf(base.hmn), jumpsOf(base.cpu)], ...(ruler && { ruler }) }
+  const scene: Scene = { ...base, outlines, frames: out, air: [airOf(base.hmn), airOf(base.cpu)], jumps: [jumpsOf(base.hmn), jumpsOf(base.cpu)], ...((base.hmn === PEACH || base.cpu === PEACH) && { swings: [floatSwings(base.hmn), floatSwings(base.cpu)] as Scene['swings'] }), ...(ruler && { ruler }) }
   if (!around) return scene
   const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
     const poses = frames.map((f) => f[side][0])

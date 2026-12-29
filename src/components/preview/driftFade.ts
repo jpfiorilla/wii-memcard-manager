@@ -11,10 +11,11 @@ const AHEAD = 0.65;
 /** How much of it is there, from 0 to 1. The box comes in on its own when hitstun ends. */
 export type Faded<T> = { it: T; opacity: number; box: number };
 /** Something of someone's that starts on a frame, to tell it from the next one. */
-export type Fades = { who: Who; since: number; isAhead?: boolean };
+export type Fades = { who: Who; since: number; isAhead?: boolean; /** Whether the box is there. It is unless they're still in hitstun. */ hasBox?: boolean };
 
 const towards = (from: number, to: number, by: number) => (from < to ? Math.min(to, from + by) : Math.max(to, from - by));
 
+const boxOf = (it: Fades) => (it.isAhead || it.hasBox === false ? 0 : 1);
 export const isSame = (a: Fades, b: Fades) => a.who === b.who && a.since === b.since;
 
 /** What to draw that much later. One that's over stays where it was until it's gone, and the next one comes in beside it. */
@@ -23,7 +24,7 @@ export function fade<T extends Fades>(before: Faded<T>[], now: T[], ms: number):
   const by = ms / FADE_IN_MS;
   const going = now.map((it): Faded<T> => {
     const was = before.find((f) => isSame(f.it, it));
-    const box = it.isAhead ? 0 : 1;
+    const box = boxOf(it);
     return { it, opacity: towards(was?.opacity ?? 0, it.isAhead ? AHEAD : 1, by), box: was ? towards(was.box, box, by) : box };
   });
   return [...over.filter((f) => f.opacity > 0), ...going];
@@ -31,4 +32,4 @@ export function fade<T extends Fades>(before: Faded<T>[], now: T[], ms: number):
 
 /** Nothing about it would change by waiting. */
 export const isFaded = (shown: Faded<Fades>[], now: Fades[]) =>
-  shown.length === now.length && shown.every(({ it, opacity, box }) => opacity === (it.isAhead ? AHEAD : 1) && box === (it.isAhead ? 0 : 1));
+  shown.length === now.length && shown.every(({ it, opacity, box }) => opacity === (it.isAhead ? AHEAD : 1) && box === boxOf(it));

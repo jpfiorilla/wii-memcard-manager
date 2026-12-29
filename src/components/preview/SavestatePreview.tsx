@@ -341,10 +341,10 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     else seek(at + by);
   };
   /** Stopped, so it says what there was. */
-  /** Letting go of the start plays it from there. The end plays the last second up to it. */
+  /** Letting go of the start plays it from there. The end plays the last second up to it. Paused, it stays on the one you let go of. */
   const onEnd = (frame: number | null, is: "start" | "end" = "start") => {
     if (frame !== null) return setEnd({ frame, is });
-    if (end && part) jump(end.is === "start" ? part.from : Math.max(part.from, part.to - FPS));
+    if (end && part) jump(end.is === "start" ? part.from : isHeld ? part.to - 1 : Math.max(part.from, part.to - FPS));
     setEnd(null);
   };
   /** The frame on screen becomes the first or the last one that's kept. */

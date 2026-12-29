@@ -19,7 +19,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, ipcMain, type MenuItemConstructorOptions } from 'electron'
 
-export type UsageKind = 'click' | 'view' | 'menu' | 'ipc' | 'flow'
+type UsageKind = 'click' | 'view' | 'menu' | 'ipc' | 'flow'
 
 type Entry = { kind: UsageKind; id: string; count: number; seen: number; first: string | null; last: string | null }
 type Summary = { version: 1; since: string; appVersions: string[]; items: Record<string, Entry> }
@@ -36,7 +36,7 @@ const KIND_TITLES: Record<UsageKind, string> = {
 let summary: Summary | null = null
 let saveTimer: NodeJS.Timeout | null = null
 
-export const usageDir = () => path.join(app.getPath('userData'), 'usage')
+const usageDir = () => path.join(app.getPath('userData'), 'usage')
 export const usageReportPath = () => path.join(usageDir(), 'report.txt')
 const summaryPath = () => path.join(usageDir(), 'summary.json')
 
@@ -175,7 +175,7 @@ const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '-')
 const daysAgo = (iso: string | null) =>
   iso ? Math.floor((Date.now() - Date.parse(iso)) / 86_400_000) : Infinity
 
-export function buildReport(s: Summary): string {
+function buildReport(s: Summary): string {
   const all = Object.values(s.items)
   const out: string[] = []
   out.push(`Wii Memcard Manager usage report`)

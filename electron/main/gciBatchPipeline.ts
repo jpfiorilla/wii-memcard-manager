@@ -28,7 +28,7 @@ import type { MemcardUserSettings } from './userSettings'
 import { organizeGciFolder } from './gciOrganizer'
 import { applyCardHeader, loadCardHeader, patchCardFile } from './cardHeaders'
 
-export type BatchBuildOk = {
+type BatchBuildOk = {
   ok: true
   outputs: { path: string; gameCode: string }[]
   errors: string[]

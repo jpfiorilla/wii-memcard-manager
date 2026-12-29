@@ -15,7 +15,7 @@ export const socketPath = () =>
 const ids = z.array(z.string()).min(1).max(200)
 const playlist = z.string().describe('A playlist id from list_playlists')
 
-export const INSTRUCTIONS = `Wii Memcard Manager keeps Melee practice scenarios (Training Mode Community Edition savestates, .gci files) and puts one playlist of them on a Wii memory card.
+const INSTRUCTIONS = `Wii Memcard Manager keeps Melee practice scenarios (Training Mode Community Edition savestates, .gci files) and puts one playlist of them on a Wii memory card.
 Call them "scenarios". Start with list_scenarios. Every scenario starts a few seconds before the moment it was saved for. list_scenarios only has its starting positions and percents; look_at_scenario says what happens in it, move by move, and look_at_frames goes closer. Show them the moment you mean with show_in_player. Don't claim to know more than the data and the user say, and don't give Melee frame data from memory.
 When the user talks about their own play, a matchup or a habit, call read_notes: it has what they worked out with Claude inside the app. When they tell you something about their play that would help later, add_note it in their words. The user decides in the app's settings whether you can use notes and whether you can change anything; if a tool says it's off, tell them where to turn it on.
 Names appear in TM:CE's list on the Wii: at most 31 characters, only letters, digits, spaces and - , . ! % ^ ( ). Write dates as YYYY-MM-DD.

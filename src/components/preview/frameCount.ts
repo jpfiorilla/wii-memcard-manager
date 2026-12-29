@@ -6,7 +6,7 @@ export const stateAt = (states: FrameState[], frame: number) => states.find((s) 
 /** The last frame they're stuck in it. Hitstun ends like IASA does: on its last number they can already act. */
 export const lastStuck = (s: FrameState) => (s.iasa ? s.iasa - 1 : s.kind === "hitstun" && s.length ? s.length - 1 : (s.length ?? 0));
 
-export type FrameCount = { text: string; goal?: string; isFree: boolean };
+type FrameCount = { text: string; goal?: string; isFree: boolean };
 
 /** "12 / 32", then "+1" from the first frame they can act on. */
 export function countOf(s: FrameState, frame: number): FrameCount {
@@ -20,7 +20,7 @@ export function countOf(s: FrameState, frame: number): FrameCount {
 export const ledgeInvulLeft = (s: FrameState, frame: number) => (s.ledge ? Math.max(0, s.ledge[1] - frame) : 0);
 
 /** Where the grab is over and the ledge's own invul starts. Letting go takes two frames more. */
-export const ledgeGrabTo = (s: FrameState) => s.ledge![0] + s.iasa! - 2;
+const ledgeGrabTo = (s: FrameState) => s.ledge![0] + s.iasa! - 2;
 
 /** What's left of it, piece by piece: "7 grab + 30", then "30 invul". On a getup it's what the ledge had left, and what the getup adds: "29 + 1". */
 export function ledgeInvulText(s: FrameState, frame: number): string | null {

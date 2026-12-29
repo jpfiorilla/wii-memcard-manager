@@ -79,7 +79,7 @@ export const wasPunished = async (replay: string, size: number) => (await load()
 export const setPunished = (replay: string, size: number) => change((now) => void ((now.punished ??= {})[replay] = size))
 
 /** There's one or two a game, so only the newest are kept. */
-export const MOST_PUNISHES = 50
+const MOST_PUNISHES = 50
 export const hasEnoughPunishes = async () => (await load()).clips.filter((c) => c.punish).length >= MOST_PUNISHES
 
 /** Drops the ones past that. */

@@ -11,3 +11,12 @@
 body {
   margin: 0;
 }
+
+/* Only the picture, while it's being copied. */
+[data-copying] .controls {
+  opacity: 0 !important;
+  transition: none !important;
+}
+[data-copying] .MuiTooltip-popper {
+  visibility: hidden;
+}

@@ -479,7 +479,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
               label="Show drift"
               does={!states ? "No drift without its replay" : showsDrift ? "Hide drift" : "Show drift"}
               hotkey="drift"
-              note={states ? "Everywhere they can still go when they're falling without a jump" : undefined}
+              note={states ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45" : undefined}
               track="Toggle drift"
               isOn={showsDrift && Boolean(states)}
               isUnavailable={!states}

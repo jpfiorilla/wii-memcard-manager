@@ -8,7 +8,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { PlayerNames } from '../clipper/whoPlayed'
 import type { Inputs } from '../preview/inputs'
-import { cutMotion, lacksStage, readReplayFrames, withFalls, withStage, type Motion } from '../preview/motion'
+import { FALLS, cutMotion, lacksStage, readReplayFrames, withFalls, withStage, type Motion } from '../preview/motion'
 import { YOSHIS } from '../preview/movingStages'
 import type { Scene } from '../preview/scene'
 import { sharing } from '../shared'
@@ -171,7 +171,7 @@ const readWhole = (id: string) => reading(id, () => readKept(id))
 async function readKept(id: string): Promise<ClipMotion> {
   const kept = JSON.parse(await fs.readFile(motionFile(id), 'utf8')) as ClipMotion
   const { stage } = kept.base
-  if (noStage.has(id) || (kept.motion.hasFalls && !lacksStage(kept.motion, stage))) return kept
+  if (noStage.has(id) || (kept.motion.hasFalls === FALLS && !lacksStage(kept.motion, stage))) return kept
   const clip = await anyClip(id)
   if (!clip) return kept
   let motion = kept.motion

@@ -40,7 +40,7 @@ export const HOTKEYS = {
   skipFarForward: { keys: ["l"], cap: "L" },
   hitboxes: { keys: ["h"], cap: "H" },
   di: { keys: ["d"], cap: "D" },
-  drift: { keys: ["d"], cap: "Shift D", withShift: true },
+  drift: { keys: ["s"], cap: "S" },
   convert: { keys: ["c"], cap: "Shift C", withShift: true },
   inputs: { keys: ["c"], cap: "C" },
   rhythm: { keys: ["r"], cap: "R" },

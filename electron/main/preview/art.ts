@@ -32,7 +32,7 @@ export function animationName(ckind: number, action: number): string {
   return c?.animations[name] ?? c?.specials[action] ?? name ?? ''
 }
 
-export type FetchBytes = (url: string) => Promise<Uint8Array>
+type FetchBytes = (url: string) => Promise<Uint8Array>
 
 const fetchBytes: FetchBytes = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })

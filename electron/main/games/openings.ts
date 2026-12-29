@@ -19,7 +19,7 @@ const JUST_NOW = 25
 const OFF = { across: 2, down: -6 }
 /** Closer to the floor than this is on it, or right over it. */
 const NEAR_FLOOR = 12
-export const PATCH = 2
+const PATCH = 2
 
 /** Dead, being hit, on the floor, teching, grabbed, or on the ledge. */
 const isStuck = (action: number) =>

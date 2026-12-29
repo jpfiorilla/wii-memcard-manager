@@ -4,8 +4,8 @@
  */
 
 /** `player` is the port, from 0. `frame` counts like Slippi, from -123. */
-export type Press = { player: number; frame: number }
-export type Presses = { right: Press[]; down: Press[]; last: number }
+type Press = { player: number; frame: number }
+type Presses = { right: Press[]; down: Press[]; last: number }
 export type Span = { from: number; to: number; press: number }
 
 /** Generous on purpose: too much is better than cutting off what it was for. */

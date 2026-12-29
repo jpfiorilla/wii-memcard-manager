@@ -1,6 +1,6 @@
 import { BLOCK_SIZE, DENTRY_SIZE } from './constants'
 
-export type ParsedGci = {
+type ParsedGci = {
   dentry: Buffer
   blocks: Buffer[]
 }

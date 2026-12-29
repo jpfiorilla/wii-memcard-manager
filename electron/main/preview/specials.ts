@@ -3,7 +3,7 @@ import data from './specials.json'
 import outOfShield from './outOfShield.json'
 
 type Part = [action: number, framesBefore: number, firstAnimFrame: number]
-export type Special = {
+type Special = {
   /** "neutralB", or "sideB 2 up" for a swing after the first. */
   name: string
   /** What people call it: "Shieldbreaker". */

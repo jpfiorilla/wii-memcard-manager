@@ -289,4 +289,19 @@ it('scenarios can be taken to a lesson, and the transcript added after', async (
   await app.page.getByRole('tab', { name: /^Games/ }).click()
   await app.page.locator('[data-track="Open a lesson"]').click()
   expect(await app.page.locator('[data-track="Lesson: play one"]').count()).toBe(2)
+
+it('Command C copies the frame, unless there is text selected', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  await app.rows.first().click()
+  await app.page.getByTestId('savestate-preview-large').waitFor()
+  await app.page.keyboard.press(`${mod}+c`)
+  await app.page.getByText('Frame copied').waitFor()
+  expect(await app.page.evaluate(async () => (await navigator.clipboard.read()).flatMap((i) => i.types))).toContain('image/png')
+  // The buttons come back.
+  expect(await app.page.evaluate(() => 'copying' in document.documentElement.dataset)).toBe(false)
+  await app.page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('h1, header')!))
+  const selected = await app.page.evaluate(() => getSelection()!.toString())
+  expect(selected).not.toBe('')
+  await app.page.keyboard.press(`${mod}+c`)
+  await vi.waitFor(async () => expect((await app.page.evaluate(() => navigator.clipboard.readText())).trim()).toBe(selected.trim()))
 })

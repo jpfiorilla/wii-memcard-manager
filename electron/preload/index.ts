@@ -81,6 +81,7 @@ contextBridge.exposeInMainWorld('chat', {
 contextBridge.exposeInMainWorld('preview', {
   get: (gciPath: string, still?: boolean, whole?: boolean) => ipcRenderer.invoke('preview:get', gciPath, still, whole),
   whatIf: (gciPath: string, who: string, move: string, at: number) => ipcRenderer.invoke('preview:whatIf', gciPath, who, move, at),
+  copyFrame: (at: { x: number; y: number; width: number; height: number }) => ipcRenderer.invoke('preview:copyFrame', at),
   beginExport: () => ipcRenderer.invoke('preview:beginExport'),
   endExport: (name: string, video?: Uint8Array) => ipcRenderer.invoke('preview:endExport', name, video),
   showExport: () => ipcRenderer.invoke('preview:showExport'),

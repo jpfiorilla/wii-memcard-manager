@@ -105,6 +105,8 @@ export type PreviewApi = {
   get: (gciPath: string, still?: boolean, whole?: boolean) => Promise<{ ok: true; scene: Scene } | { ok: false; error: string }>
   /** What a move would have looked like, pressed on a frame, from 0. Null when it can't be tried. */
   whatIf: (gciPath: string, who: "you" | "them", move: string, at: number) => Promise<import("./components/preview/tries").Ghost | null>
+  /** Puts that part of the window on the clipboard as a picture. */
+  copyFrame: (at: { x: number; y: number; width: number; height: number }) => Promise<Outcome>
   /** Shows the spinner until endExport. */
   beginExport: () => Promise<void>
   /** Puts the video in Downloads, or nothing when making it didn't work. */

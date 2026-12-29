@@ -27,6 +27,7 @@ import { WhereTo } from "./HitstunMarks";
 import { driftsAt } from "./drift";
 import { floatsAt } from "./float";
 import { risesAt } from "./rises";
+import { stuckAt, threatsAt } from "./weave";
 import { FadingDrifts } from "./FadingDrifts";
 import { useEasedCamera } from "./useEasedCamera";
 import { useAspect } from "./useAspect";
@@ -43,6 +44,7 @@ import { missedIn } from "./punishes";
 import { StageText } from "./StageText";
 import { partBetween, type Part } from "./part";
 import type { PlayerState } from "@/lastState";
+import { useCopyFrame } from "./useCopyFrame";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { useInputSounds } from "./useInputSounds";
 import { FPS, useLoop } from "./useLoop";
@@ -140,6 +142,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
   const [isScrubbing, setIsScrubbing] = useState(false);
+  const { isCopying, copy } = useCopyFrame(ref);
   const overlays = useOverlays();
   const { showsHitboxes, showsDi, showsDiStick, showsInputs, showsDrift, showsJumps, showsPlus, showsFrameData, frameDataMode } = overlays;
   const { isAwake, awakeProps } = useAwake();
@@ -148,7 +151,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
   const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
   const hasRhythm = !isStill && !game && isRhythmOn && hasInputs && !trimming;
   const [part, setPartOnly] = useState<Part | null>(() => trimming ?? (resume ? resume.part : hasRhythm ? savedPart(id) : null));
-  const isWaiting = isHeld || isScrubbing;
+  const isWaiting = isHeld || isScrubbing || isCopying;
   const [played, jump, loopClock] = useLoop(scene.frames.length, isWaiting, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
   /** While you drag an end, the frame it's on, so you can see what you're cutting. */
   const [end, setEnd] = useState<{ frame: number; is: "start" | "end" } | null>(null);
@@ -213,6 +216,8 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
   const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
   const drifts = useMemo(() => (isStill || mark || !showsDrift ? [] : driftsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
   const floats = useMemo(() => (isStill || mark || !showsDrift ? [] : floatsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
+  const threats = useMemo(() => (isStill || mark || !showsDrift ? [] : threatsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
+  const stuck = useMemo(() => (isStill || mark || !showsDrift ? [] : stuckAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
   const rises = useMemo(() => (isStill || mark || !showsJumps ? [] : risesAt(scene, at)), [scene, at, isStill, showsJumps, mark]);
   const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene, showsDiStick), aspect) : null), [camera, scene, aspect, isStill, showsDi, showsDiStick]);
   const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
@@ -281,7 +286,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
       skipFarForward: { down: () => startSkipping(FAR_SKIP_SECONDS), up: stopSkipping },
     }),
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
-    ...(!isStill && { hitboxes: { down: overlays.toggleHitboxes } }),
+    ...(!isStill && { hitboxes: { down: overlays.toggleHitboxes }, copyFrame: { down: () => void copy() } }),
     ...(!isStill && states && { di: { down: overlays.turnDi }, drift: { down: overlays.turnDrift } }),
     ...(!isStill && hasInputs && { inputs: { down: overlays.toggleInputs } }),
     ...(!isStill && hasInputs && !game && { rhythm: { down: toggleRhythm } }),
@@ -294,7 +299,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={
         <>
-          {!isStill && <FadingDrifts drifts={drifts} floats={floats} rises={rises} scale={scale} isPaused={isStopped} />}
+          {!isStill && <FadingDrifts drifts={drifts} floats={floats} threats={threats} stuck={stuck} rises={rises} scale={scale} isPaused={isStopped} />}
           {ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}
         </>
       }>
@@ -432,6 +437,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
                           { label: "End here", hotkeys: ["endHere" as const] },
                         ]
                       : [part ? { label: `Loop the whole ${game ? "game" : "clip"}`, hotkeys: ["wholeClip" as const] } : { label: "Loop a part", hotkeys: ["selectPart" as const] }]),
+                    { label: "Copy this frame", hotkeys: ["copyFrame"] },
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>

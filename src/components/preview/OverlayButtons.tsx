@@ -81,7 +81,7 @@ export function OverlayButtons({ overlays, hasStates, hasInputs, isGame }: Overl
         label="Show drift"
         does={!hasStates ? "No drift without its replay" : { off: "Show drift", on: "Add jumps", jumps: "Hide drift" }[overlays.driftMode]}
         hotkey="drift"
-        note={hasStates ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45. When Peach floats, the outline is where she can hit in 15 frames, and the thick line is where she can be. Jumps are in gray, up to the top of the next one" : undefined}
+        note={hasStates ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45. Yellow is where Peach in float, or Puff with bAir, can hit in 15 frames. After Puff misses, the box is everywhere she can be until she can act. Jumps are in gray, up to the top of the next one" : undefined}
         track="Toggle drift"
         isOn={overlays.showsDrift && hasStates}
         isUnavailable={!hasStates}

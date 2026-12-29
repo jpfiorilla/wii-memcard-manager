@@ -68,6 +68,7 @@ While she still has it and is falling:
 - The range goes away when she does an aerial. From then on it's only that aerial, and she can't pick another one.
 - The range is only there while she's floating. She could float at nearly any time, and it would never go away otherwise.
 - Its outline goes straight across the dents between hitboxes. With every dent in it, it's a cloud.
+- **It's the yellow of a hitbox,** and the line is her own color. Yellow is where she can hit, and her color is where she can be. Puff has the same two.
 - It fades in and out like the cone does.
 - For you as Peach it's the same, in pink.
 - Platforms don't cut it off, since hitboxes go through them.

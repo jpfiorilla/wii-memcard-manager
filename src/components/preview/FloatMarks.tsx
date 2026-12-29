@@ -6,6 +6,7 @@ import { HORIZON, REACTION, type Reach } from "./drift";
 import type { Faded } from "./driftFade";
 import type { Float } from "./float";
 import { MIDDLE } from "./hitstun";
+import { RangeOutline } from "./WeaveMarks";
 
 /** Where she can drift to at that height. The thick part is where she is in 15 frames, whatever she does. */
 export function FloatLine({ reach, color, scale }: { reach: Reach[]; color: string; scale: number }) {
@@ -36,7 +37,7 @@ export function FloatMarks({ floats, scale }: { floats: Faded<Float>[]; scale: n
     const color = who === "you" ? PINK_TEXT : THEM;
     return (
       <g key={`${who}${since}`} data-testid="float" data-who={who} opacity={opacity}>
-        {box > 0 && <path data-testid="float-range" opacity={box} d={`M${range.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z`} fill={color} fillOpacity={0.17} stroke={color} strokeWidth={0.9 * scale} strokeLinejoin="round" />}
+        {box > 0 && <RangeOutline testId="float-range" range={range} scale={scale} opacity={box} />}
         <FloatLine reach={reach} color={color} scale={scale} />
       </g>
     );

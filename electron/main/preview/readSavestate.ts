@@ -52,6 +52,8 @@ export type FighterPose = {
   hasFloat?: true
   /** Peach is floating: how fast she's going, from drifting and from being hit, and which way she faces. */
   float?: [vx: number, kx: number, ky: number, facing: number]
+  /** Puff in the air, and not in hitstun: how fast she's going, on her own and from being hit, and which way she faces. */
+  weave?: [vx: number, vy: number, kx: number, ky: number, facing: number]
   /** In the air with jumps left: how many, and how fast they're still going from being hit. */
   jumps?: [left: number, kx?: number, ky?: number]
   /** On the frame an aerial lands: whether it was L-canceled. */

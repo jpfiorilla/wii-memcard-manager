@@ -32,7 +32,7 @@ export function drifted(v: number, way: 1 | -1, { speed, accel, friction }: Air)
 
 /** Everywhere they can be on each frame from now on, now being the first. */
 export function reachOf({ x, y, losesFastFall }: Pick<SceneSprite, "x" | "y" | "losesFastFall">, [vx, vy, kx, ky]: NonNullable<SceneSprite["fall"]>, air: Air, frames = HORIZON): Reach[] {
-  let [toLeft, toRight, slow] = [vx, vx, vy];
+  let [toLeft, toRight, slow, fast] = [vx, vx, vy, vy];
   const isFast = -vy > air.fall + 0.01 && !losesFastFall;
   let now: Reach = { left: x, right: x, low: y, high: y };
   const reach = [now];
@@ -44,7 +44,9 @@ export function reachOf({ x, y, losesFastFall }: Pick<SceneSprite, "x" | "y" | "
     toRight = drifted(toRight, 1, air);
     // There's no slowing down again.
     slow = isFast ? -air.fastFall : Math.max(-air.fall, slow - air.gravity);
-    now = { left: now.left + toLeft + kx, right: now.right + toRight + kx, low: now.low - air.fastFall + ky, high: now.high + slow + ky };
+    // Nobody can fast fall on the way up.
+    fast = fast > 0 ? fast - air.gravity : -air.fastFall;
+    now = { left: now.left + toLeft + kx, right: now.right + toRight + kx, low: now.low + fast + ky, high: now.high + slow + ky };
     reach.push(now);
   }
   return reach;

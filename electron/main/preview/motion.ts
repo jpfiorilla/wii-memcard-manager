@@ -35,7 +35,7 @@ export function withStage(motion: Motion, stage: number, start: number, frames: 
 export const lacksStage = (motion: Motion, stage: number) => hasMovingParts(stage) && !motion.frames[0].moved
 
 /** Goes up when who's falling, who can jump or what an item is gets worked out differently, so what was kept gets read again. */
-export const FALLS = 5
+export const FALLS = 6
 
 /** Longer than any move. */
 const MOST_AROUND = 240
@@ -65,7 +65,7 @@ type Post = {
 
 const round = (n: number) => Math.round(n * 100) / 100
 
-const PEACH = 9
+const [PEACH, PUFF] = [9, 15]
 const FLOAT = 341
 /** nAir to dAir in float. The two before them are letting go of it without one: 5 frames that go by their animation, not by gravity. */
 const [FLOAT_AERIAL, LAST_FLOAT_AERIAL] = [344, 348]
@@ -83,7 +83,7 @@ function hasFloat(frames: ReplayFrames, port: number, frame: number): boolean {
 }
 
 const thousandths = (...ns: (number | null | undefined)[]) => ns.map((n) => Math.round((n ?? 0) * 1000) / 1000)
-type InAir = Pick<FighterPose, 'fall' | 'hasFloat' | 'float'>
+type InAir = Pick<FighterPose, 'fall' | 'hasFloat' | 'float' | 'weave'>
 
 /** How fast they're going while all they can do is drift, down or in float: on their own, and from being hit. */
 function inAirOf(p: Post, floats: () => boolean): InAir {
@@ -92,11 +92,14 @@ function inAirOf(p: Post, floats: () => boolean): InAir {
   if (!p.isAirborne || action === null || v?.airX == null || v.y == null) return {}
   const isPeach = p.internalCharacterId === PEACH
   const isFloatAerial = isPeach && action >= FLOAT_AERIAL && action <= LAST_FLOAT_AERIAL
+  const facing = (p.facingDirection ?? 1) < 0 ? -1 : 1
   // An aerial out of float is still in float until she lets go.
   if (isPeach && (action === FLOAT || (isFloatAerial && v.y === 0)))
-    return { float: thousandths(v.airX, v.attackX, v.attackY, (p.facingDirection ?? 1) < 0 ? -1 : 1) as FighterPose['float'] }
-  if (p.jumpsRemaining !== 0 || v.y > 0 || !(canDrift(action) || isFloatAerial)) return {}
-  return { fall: thousandths(v.airX, v.y, v.attackX, v.attackY) as FighterPose['fall'], ...(floats() && { hasFloat: true as const }) }
+    return { float: thousandths(v.airX, v.attackX, v.attackY, facing) as FighterPose['float'] }
+  const isHit = action >= HITSTUN[0] && action <= HITSTUN[1]
+  const weave = p.internalCharacterId === PUFF && !isHit && { weave: thousandths(v.airX, v.y, v.attackX, v.attackY, facing) as FighterPose['weave'] }
+  if (p.jumpsRemaining !== 0 || v.y > 0 || !(canDrift(action) || isFloatAerial)) return { ...weave }
+  return { ...weave, fall: thousandths(v.airX, v.y, v.attackX, v.attackY) as FighterPose['fall'], ...(floats() && { hasFloat: true as const }) }
 }
 
 function jumpsOf(p: Post): FighterPose['jumps'] {
@@ -159,7 +162,7 @@ export function withFalls(motion: Motion, start: number, frames: ReplayFrames): 
   const portOf = (side: Side) => ports.find((p) => isAt(postOf(start, p), motion.frames[0][side][0]))
   const [me, them] = [portOf('hmn'), portOf('cpu')]
   if (me === undefined || them === undefined || me === them) return motion
-  const add = ([{ fall: _, jumps: __, hasFloat: ___, float: ____, ...first }, ...others]: FighterPose[], port: number, frame: number): FighterPose[] => {
+  const add = ([{ fall: _, jumps: __, hasFloat: ___, float: ____, weave: _____, ...first }, ...others]: FighterPose[], port: number, frame: number): FighterPose[] => {
     const post = postOf(frame, port)
     const inAir = post && inAirOf(post, () => hasFloat(frames, port, frame))
     const jumps = post && jumpsOf(post)

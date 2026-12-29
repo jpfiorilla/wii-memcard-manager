@@ -133,7 +133,7 @@ function heldAt(scene: Scene, launch: Launch): Point | null {
 }
 
 /** The range, and the way they'd have gone without DI in degrees. Null when it can't be worked out. */
-export function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: number } | null {
+function diRange(scene: Scene, launch: Launch): { range: DiRange; plain: number } | null {
   const { stun, who, go, to } = launch;
   if (stun === "shieldstun") return null;
   const air = AIR[who === "you" ? scene.hmn : scene.cpu];

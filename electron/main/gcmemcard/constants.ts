@@ -22,11 +22,11 @@ export const BAT_SIZE = 0xffb
 /** Max save slots (directory entries) on the card — 127. */
 export const DIRLEN = 0x7f
 
-export const MemCard59Mb = 0x04
-export const MemCard123Mb = 0x08
+const MemCard59Mb = 0x04
+const MemCard123Mb = 0x08
 export const MemCard251Mb = 0x10
-export const Memcard507Mb = 0x20
-export const MemCard1019Mb = 0x40
+const Memcard507Mb = 0x20
+const MemCard1019Mb = 0x40
 export const MemCard2043Mb = 0x80
 
 export const VALID_SIZE_MB = new Set([

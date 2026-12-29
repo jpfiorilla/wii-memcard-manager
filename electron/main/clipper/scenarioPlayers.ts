@@ -7,9 +7,9 @@ import { tagsInName } from './playerTags'
 import { withKnownTag, type PlayerNames, type WhoPlayed } from './whoPlayed'
 
 /** By the save's own id (`Recording.id`), so it survives renaming and filing. `replay` is missing for ones only named by hand. */
-export type ScenarioPlayers = Record<string, WhoPlayed & { replay?: string }>
+type ScenarioPlayers = Record<string, WhoPlayed & { replay?: string }>
 /** Tags given to connect codes by hand. */
-export type CodeTags = Record<string, string>
+type CodeTags = Record<string, string>
 
 const playersFile = () => path.join(app.getPath('userData'), 'scenario-players.json')
 const codesFile = () => path.join(app.getPath('userData'), 'player-tags.json')
@@ -88,7 +88,7 @@ async function tagsInContext(dir: string): Promise<string[]> {
 }
 
 /** Everyone in the sets under a folder, going by the sets' context.json, folder names and file names. One mention per set. */
-export async function tagsInSets(folder: string): Promise<string[]> {
+async function tagsInSets(folder: string): Promise<string[]> {
   const tags: string[] = []
   const visit = async (dir: string, depth: number): Promise<string[]> => {
     const entries = await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => [])

@@ -12,7 +12,7 @@ import type { Scene } from '../preview/scene'
 import { stageNames } from '../assistant/stages'
 
 /** `last` is the last frame of it. */
-export type ClipEvent = { frame: number; last: number; who: 'You' | 'Them'; what: string }
+type ClipEvent = { frame: number; last: number; who: 'You' | 'Them'; what: string }
 type Side = 0 | 1
 const WHO = ['You', 'Them'] as const
 

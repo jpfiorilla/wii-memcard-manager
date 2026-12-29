@@ -59,7 +59,7 @@ const MILL_SPEED = -0.5
 const precise = (n: number) => Math.round(n * 10_000) / 10_000
 
 /** Everything that's up on Pokemon Stadium, frame by frame from the start of the game. Exported for its tests. */
-export function stadiumAt(frames: ReplayFrames, until: number): Standing[][] {
+function stadiumAt(frames: ReplayFrames, until: number): Standing[][] {
   let now: Form = 'normal'
   let next: Form = 'normal'
   let phase = 0

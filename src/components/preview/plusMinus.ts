@@ -64,7 +64,7 @@ function exchangesOf(scene: Scene): Exchange[] {
   return exchanges;
 }
 
-export type PlusOnShield = { from: number; who: "you" | "them"; /** The first frame they can act on, and the first one the other can. */ free: number; until: number; /** Where something happened that wouldn't have if they'd done something else. */ knownTo: number };
+type PlusOnShield = { from: number; who: "you" | "them"; /** The first frame they can act on, and the first one the other can. */ free: number; until: number; /** Where something happened that wouldn't have if they'd done something else. */ knownTo: number };
 
 /** Every hit on a shield that left whoever shielded it plus. */
 export function shieldsOf(scene: Scene): PlusOnShield[] {
@@ -98,7 +98,7 @@ export function plusMinusAt(scene: Scene, at: number): [number, number] | null {
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-export type PlusTag = { text: string; who: "you" | "them"; x: number; y: number; /** What would have hit from there. */ move?: string; opacity: number };
+type PlusTag = { text: string; who: "you" | "them"; x: number; y: number; /** What would have hit from there. */ move?: string; opacity: number };
 /** Solid until it starts to run out. Then it drops right away, and keeps going down to the last frame. */
 const RUNNING_OUT = 0.7;
 /** What's left of it on that frame, and on a shield once nothing is fast enough or reaches. */

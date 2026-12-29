@@ -189,6 +189,14 @@ function GhostFigure({ outline, t, color }: { outline: string | undefined; t: st
   );
 }
 
+/** Something that lives on the stage and floats by. The color of the platforms, so it doesn't look like anyone's. */
+const Flyer = ({ x, y, color }: { x: number; y: number; color: string | undefined }) => (
+  <g data-testid="flyer" transform={`translate(${x} ${y})`} stroke={color} strokeWidth={0.8} strokeLinecap="round" opacity={0.55}>
+    <ellipse rx={2.9} ry={3.4} fill={color} fillOpacity={0.3} />
+    <path d="M0 3.4V5.4M-3 5.4H3" />
+  </g>
+);
+
 /** One frame of a scenario: the stage, both characters and their projectiles. Exported videos are made of these too. */
 export function ScenePicture({ scene, at, camera, showsHitboxes = false, ghost = null, width = "100%", height = "100%", behind, children }: ScenePictureProps) {
   const frame = scene.frames[at];
@@ -213,6 +221,7 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, ghost =
           const width = 14 + 10 * (1 - (1 - done) ** 2);
           return <ellipse key={i} data-testid="jump-ring" cx={x} cy={y} rx={width} ry={width * RING_TILT} fill="none" stroke="#fff" strokeWidth={2 * (1 - done) + 0.3} opacity={0.85 * (1 - done)} />;
         })}
+        {frame.items?.map((it, i) => it.isStage && <Flyer key={i} x={it.x} y={it.y} color={stage?.colors.platforms} />)}
         {behind}
         {frame.sprites.map((s, i) => {
           if (s.isGone) return null;
@@ -245,7 +254,7 @@ export function ScenePicture({ scene, at, camera, showsHitboxes = false, ghost =
           })}
         {tried && <GhostFigure outline={ghost!.outlines[tried.o]} t={tried.t} color={ghost!.who === "you" ? YOU : THEM} />}
         {tried?.hitboxes.map(([x, y, r], k) => <circle key={k} data-testid="ghost-hitbox" cx={x} cy={y} r={r} fill={HITBOX} fillOpacity={0.4} stroke={HITBOX} strokeWidth={0.5} />)}
-        {frame.items?.map((it, i) => <circle key={i} cx={it.x} cy={it.y} r={1.6} fill="#ffe28a" />)}
+        {frame.items?.map((it, i) => !it.isStage && <circle key={i} cx={it.x} cy={it.y} r={1.6} fill="#ffe28a" />)}
         {children}
       </g>
     </svg>

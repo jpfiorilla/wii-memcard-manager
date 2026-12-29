@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pressesIn, spanAt, spansOf, stocksOf, type Stock } from '../electron/main/clips/find'
+import { endOf, isAboutTheLastGame, pressesIn, spanAt, spansOf, stocksOf, type Stock } from '../electron/main/clips/find'
 import { shortName } from '../electron/main/clips/names'
 import { inputsFromFrames, type ReplayFrames } from '../electron/main/preview/motion'
 
@@ -82,6 +82,23 @@ describe('the stock a press is about', () => {
     const doing = [[-39, 14], [100, 0], [160, 11], [200, 12], [260, 13], [300, 29], [301, 14], [900, 24]].map(([frame, action]) => ({ frame, action }))
     expect(stocksOf('them', doing)).toEqual([them(-39, 100), them(300, 900)])
   })
+})
+
+describe('pressing during the countdown of the next game', () => {
+  const presses = (frame: number, player = 0) => ({ right: [{ player, frame }], down: [], last: 9000 })
+  const stocks: Stock[] = [{ who: 'you', from: 2000, to: 9000 }, { who: 'them', from: 100, to: 4000 }, { who: 'them', from: 4100, to: 9000 }]
+  it('is about the last one, and not about this one', () => {
+    expect(isAboutTheLastGame(presses(-60), 0)).toBe(true)
+    expect(isAboutTheLastGame(presses(-60, 1), 0)).toBe(false)
+    expect(isAboutTheLastGame(presses(0), 0)).toBe(false)
+    expect(spansOf(presses(-60), 0, stocks)).toEqual([])
+    expect(spansOf(presses(0), 0)).toHaveLength(1)
+  })
+  it('keeps the stock it ended on, whoever lost it', () => {
+    expect(endOf(9000, stocks, (who) => who === 'them')).toEqual({ from: 4100, to: 9000, press: 9000 })
+    expect(endOf(9000, stocks, (who) => who === 'you')).toEqual({ from: 2000, to: 9000, press: 9000 })
+  })
+  it('or the last 20 seconds when someone quit', () => expect(endOf(9000, stocks, () => false)).toEqual({ from: 7800, to: 9000, press: 9000 }))
 })
 
 it('names characters like scenarios do', () => expect([0, 2, 3, 14, 15, 21, 22].map(shortName)).toEqual(['falcon', 'fox', 'gnw', 'ics', 'puff', 'ylink', 'doc']))

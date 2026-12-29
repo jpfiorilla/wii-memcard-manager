@@ -3,6 +3,7 @@ import { Box, ButtonBase, CircularProgress, Tooltip, Typography } from "@mui/mat
 import { CharacterIcon, characterLabel } from "@/components/memcard/CharacterIcon";
 import { clock } from "@/components/preview/clock";
 import { THEM } from "@/components/preview/colors";
+import { useListMotion } from "@/hooks/useListMotion";
 import { useNow } from "@/hooks/useNow";
 import type { CardRecording, GameOf, Lesson } from "@/vite-env";
 import { Whistle } from "@/components/lessons/Whistle";
@@ -63,6 +64,8 @@ export function GameList({ games, lessons, onLesson, onAddLesson, selected, onSe
       return { ...day, count: played.length, lessons: items.flatMap((x) => x.lesson ?? []), sets: bySet(played) };
     });
   }, [games, lessons, now]);
+  const box = useRef<HTMLDivElement>(null);
+  useListMotion(box, days.flatMap(({ title, lessons: taken, sets }) => [title, ...taken.map((l) => l.id), ...sets.flatMap(({ games: played }) => [`${title} ${played[played.length - 1].path}`, ...played.map((r) => r.path)])]), "");
   return (
     <Box
       onDragOver={(e) => e.preventDefault()}
@@ -72,17 +75,18 @@ export function GameList({ games, lessons, onLesson, onAddLesson, selected, onSe
       }}
       sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
     >
-    <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", mx: "-5px", px: "5px", scrollPaddingTop: `${HEADING}px`, scrollPaddingBottom: "4px" }}>
+    <Box ref={box} sx={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", mx: "-5px", px: "5px", scrollPaddingTop: `${HEADING}px`, scrollPaddingBottom: "4px" }}>
       {!days.length && <Box sx={{ height: "100%", display: "flex" }}><NoGames /></Box>}
       {days.map(({ title, day, count, lessons: taken, sets }) => (
         <Fragment key={title}>
-          <Box component="h2" sx={{ ...headingSx, mx: "-5px", px: "5px", gap: "6px" }}>
+          <Box component="h2" data-item={title} sx={{ ...headingSx, mx: "-5px", px: "5px", gap: "6px" }}>
             <CalendarPage day={day} />
             {title} {count > 0 && <Count of={count} />}
           </Box>
           {taken.map((l) => (
             <ButtonBase
               key={l.id}
+              data-item={l.id}
               data-track="Open a lesson"
               onClick={() => onLesson(l.id)}
               sx={{ width: "100%", height: 36, mb: "8px", px: "8px", gap: "10px", justifyContent: "flex-start", borderRadius: RADIUS.small, fontSize: SIZE.body, fontWeight: 600, color: TEXT, "&:hover": { bgcolor: HOVER }, "&.Mui-focusVisible": { outline: `2px solid ${FOCUS_BLUE}`, outlineOffset: "-2px" } }}
@@ -95,8 +99,8 @@ export function GameList({ games, lessons, onLesson, onAddLesson, selected, onSe
             </ButtonBase>
           ))}
           {sets.map(({ games: played, score }) => (
-            <Box key={played[0].path} component="section" sx={{ mb: "8px" }}>
-              <Box component="h3" sx={{ m: 0, height: 28, display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.body, fontWeight: 500, color: TEXT }}>
+            <Box key={played[played.length - 1].path} component="section" sx={{ mb: "8px" }}>
+              <Box component="h3" data-item={`${title} ${played[played.length - 1].path}`} sx={{ m: 0, height: 28, display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.body, fontWeight: 500, color: TEXT }}>
                 {played[0].opponent !== null && <CharacterIcon ckind={played[0].opponent} costume={played[0].opponentCostume} size={17} />}
                 <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {nameOf(played[0]) ?? characterLabel(played[0].opponent ?? 0)}
@@ -111,6 +115,7 @@ export function GameList({ games, lessons, onLesson, onAddLesson, selected, onSe
                 return (
                   <ButtonBase
                     key={r.path}
+                    data-item={r.path}
                     ref={isSelected ? selectedRef : undefined}
                     aria-current={isSelected}
                     aria-label={`${r.name}, ${clock(game.length)}`}

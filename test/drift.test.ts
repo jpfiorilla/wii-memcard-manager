@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { airOf } from '../electron/main/preview/engine'
 import { motionBetween, withFalls, type ReplayFrames } from '../electron/main/preview/motion'
 import { REACTION, driftsAt, reachOf, type Drift } from '../src/components/preview/drift'
-import { FADE_IN_MS, FADE_OUT_MS, fadeDrifts, isFaded, type FadingDrift } from '../src/components/preview/driftFade'
+import { FADE_IN_MS, FADE_OUT_MS, fade, isFaded, type Faded } from '../src/components/preview/driftFade'
+import { fromAir, fromGround, risesAt } from '../src/components/preview/rises'
+import { jumpsOf } from '../electron/main/preview/jumps'
 import type { FrameState, Scene, SceneSprite } from '../src/vite-env'
 
 const [DOC, PUFF, FALCON, MARTH] = [22, 15, 0, 9]
@@ -84,12 +86,43 @@ describe('on the stage', () => {
   it('knows how far an airdodge gets them', () => expect(driftsAt(falling(), 0)[0].dodge!.r).toBeCloseTo(22.16, 1))
 })
 
+describe('where a jump can take them', () => {
+  const [marth, ganon] = [jumpsOf(MARTH)!, jumpsOf(25)!]
+  const MARTH_AIR = airOf(MARTH)!
+  const at = { x: 0, y: 0 }
+  it('goes up as far as they do', () => {
+    // Marth's full hop, from SmashWiki.
+    expect(fromGround(at, 0, marth.ground.squat, marth, MARTH_AIR).left.at(-1)![1]).toBeCloseTo(35.09, 1)
+    expect(fromAir(at, [1], marth, MARTH_AIR)!.left[1][1]).toBeCloseTo(2.027)
+  })
+  it('leans the way they were running, and a double jump never does', () => {
+    const run = fromGround(at, 1.8, marth.ground.squat, marth, MARTH_AIR)
+    expect(run.right.at(-1)![0]).toBeGreaterThan(-run.left.at(-1)![0])
+    const dj = fromAir(at, [1], marth, MARTH_AIR)!
+    expect(dj.right.at(-1)![0]).toBeCloseTo(-dj.left.at(-1)![0])
+  })
+  it('knows which jump is next, and who never got measured', () => {
+    const puff = jumpsOf(PUFF)!
+    const height = (left: number) => fromAir(at, [left], puff, airOf(PUFF)!)!.left.at(-1)![1]
+    expect(height(5)).toBeGreaterThan(height(1))
+    expect(jumpsOf(11)!.air).toBeUndefined()
+    expect(ganon.air!.sideways).toBeCloseTo(0.98)
+  })
+  it('is there when they can jump right then', () => {
+    const state = (name: string, kind: FrameState['kind'], from: number, to: number, more = {}): FrameState => ({ name, kind, from, to, counts: Array.from({ length: to - from }, (_, i) => i + 1), ...more })
+    const you = [state('Stand', 'open', 0, 10), state('Jumpsquat', 'move', 10, 14), state('Jump', 'open', 14, 20), state('nAir', 'move', 20, 40, { iasa: 15 }), state('Hitstun', 'hitstun', 40, 60)]
+    const frames = Array.from({ length: 60 }, (_, i) => ({ percents: [0, 0], sprites: [{ x: 0, y: i < 14 ? 0 : 20, o: -1, t: '', you: true, ...(i >= 14 && { jumps: [1] }) }] }))
+    const scene = { stage: DREAM_LAND, frames, states: [you, []], air: [airOf(MARTH), null], jumps: [marth, null] } as unknown as Scene
+    expect([0, 12, 15, 25, 35, 45].map((f) => risesAt(scene, f).map((r) => r.since))).toEqual([[0], [0], [14], [], [34], []])
+  })
+})
+
 describe('fading', () => {
   const FRAME = 1000 / 60
   const [ahead, now] = [driftsAt(falling({ free: 40 }), 10), driftsAt(falling({ free: 40 }), 60)]
-  const after = (from: FadingDrift[], drifts: Drift[], ms: number) => {
+  const after = (from: Faded<Drift>[], drifts: Drift[], ms: number) => {
     let shown = from
-    for (let t = 0; t < ms - 0.01; t += FRAME) shown = fadeDrifts(shown, drifts, FRAME)
+    for (let t = 0; t < ms - 0.01; t += FRAME) shown = fade(shown, drifts, FRAME)
     return shown
   }
   const all = after([], now, FADE_IN_MS)
@@ -102,14 +135,14 @@ describe('fading', () => {
   it('is the same one from hitstun on, and only the box is new', () => {
     const shown = after([], ahead, FADE_IN_MS)
     expect(isFaded(shown, ahead)).toBe(true)
-    const [one, ...others] = fadeDrifts(shown, now, FRAME)
+    const [one, ...others] = fade(shown, now, FRAME)
     expect(others).toEqual([])
     expect(one.opacity).toBeGreaterThan(0.65)
     expect(one.box).toBeLessThan(0.1)
   })
   it('crosses over to the next fall', () => {
     const next = [{ ...now[0], since: 150 }]
-    expect(fadeDrifts(all, next, FRAME).map((f) => f.drift.since)).toEqual([40, 150])
+    expect(fade(all, next, FRAME).map((f) => f.it.since)).toEqual([40, 150])
     expect(isFaded(after(all, next, FADE_IN_MS + FRAME), next)).toBe(true)
   })
 })

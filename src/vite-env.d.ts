@@ -208,7 +208,7 @@ export type ControllerInput = [buttons: number, x: number, y: number, cx: number
 export type SceneFrame = {
   sprites: SceneSprite[]
   percents: [number, number]
-  items?: { x: number; y: number }[]
+  items?: { x: number; y: number; /** Part of the stage, like the Shy Guys on Yoshi's. */ isStage?: true }[]
   rings?: { x: number; y: number; age: number }[]
   /** [left, right, height]. Where platforms that move are, when the replay says. */
   platforms?: [number, number, number][]

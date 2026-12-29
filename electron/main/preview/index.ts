@@ -23,7 +23,7 @@ import { sceneOfGame } from '../games/scene'
 import { gameWith } from '../games/store'
 import { ArtStore } from './art'
 import { readInputs } from './inputs'
-import { lacksStage, motionFromFrames, readReplayFrames, withStage, type Motion } from './motion'
+import { FALLS, lacksStage, motionFromFrames, readReplayFrames, withStage, type Motion } from './motion'
 import { hasMovingParts } from './movingStages'
 import { readSavestate, type Savestate } from './readSavestate'
 import { likelyReplays } from './likelyReplays'
@@ -74,7 +74,7 @@ async function lookForMotion(file: string, gciPath: string, save: Savestate): Pr
   let kept: Motion | null = null
   try {
     kept = JSON.parse(await fs.readFile(file, 'utf8')) as Motion
-    if (kept.hasLCancels && kept.hasFalls) {
+    if (kept.hasLCancels && kept.hasFalls === FALLS) {
       if (!lacksStage(kept, save.stage)) return kept
       const whole = withStage(kept, save.stage, save.frame, null)
       if (whole !== kept) {

@@ -31,14 +31,16 @@ From 155 games, of everyone who got hit into tumble or close to it:
 
 | | What it is | Good | Bad |
 | --- | --- | --- | --- |
-| A. Bar | Where they land, in orange when it's a tech | Shows where. Nothing to read | A bar on the floor could mean anything the first time |
-| B. Word | "Tech" where they land | Can't be missed or misread | One more word on the stage |
-| **C. Both** (pick) | The bar with the word under it | What and where | |
+| A. Bar | Where they land, in orange when it's a tech | Shows where | A bar on the floor could mean anything the first time |
+| B. Word | "Tech" where they land | Can't be misread | Text on the stage, which is out |
+| C. Both | The bar with the word under it | | The same |
 | D. Tech spots | The bar for each roll too | It's the next question | Four things at once. It should have its own turn |
+| **E. Lying down** (pick) | The outline that's already there is them lying on the floor, in orange | Nothing to read, and nothing added | |
 
-When they can act first, it goes on from the outline in their own color: dots for how they'd fall, and a bar in their color where they'd land. No word. So orange is that they're
-stuck, and their color is that they can do something, like everywhere else in the app.
+E is one rule. The outline is how they end up:
 
-- Out of hitstun 5 frames or less before the floor still says tech, with the few dots there to see.
-- Landing on their feet has neither.
-- It's for paused, and for playing with DI on, like the rest of it.
+- Lying down in orange: they hit the floor first, so it's a tech.
+- In the air in their own color, like now: they can act first.
+- Out of hitstun 5 frames or less before the floor is still lying down, with the few dots on the way.
+- Light hits that land on their feet stay like now.
+- It's for paused, and for playing with DI on, like the rest of it. No text.

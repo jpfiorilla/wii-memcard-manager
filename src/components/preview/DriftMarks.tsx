@@ -42,11 +42,6 @@ export function DriftMarks({ drifts, scale, isPaused }: { drifts: Drift[]; scale
     const hasBox = !isAhead && soon.low > floor;
     // The box is the first one. In hitstun there isn't one, so it's a line like the others.
     const steps = STEPS.filter((frame) => heights[frame] > floor + CLEAR && (frame > REACTION || isAhead));
-    const count = (frame: number, x: number, y: number) => (
-      <text transform={`translate(${x + 2.5 * scale} ${y - 1.7 * scale}) scale(${scale} ${-scale})`} fontSize={5} fontWeight={600} fontFamily='"DM Sans", system-ui, sans-serif' fill={color} opacity={0.8}>
-        {frame}
-      </text>
-    );
     return (
       <g key={who} data-testid="drift" data-who={who} opacity={isAhead ? 0.65 : 1}>
         <linearGradient id={fade} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={top} y2={bottom}>
@@ -63,15 +58,11 @@ export function DriftMarks({ drifts, scale, isPaused }: { drifts: Drift[]; scale
           <path key={`${y} ${left}`} data-testid="landing" d={`M${left} ${y}H${right}`} stroke={color} strokeWidth={2.2 * scale} strokeLinecap="round" opacity={0.35 + 0.6 * leftAt(soonest)} />
         ))}
         {steps.map((frame) => (
-          <g key={frame} data-testid="step">
-            <path d={`M${reach[frame].left} ${heights[frame]}H${reach[frame].right}`} stroke={color} strokeWidth={0.8 * scale} opacity={0.25 + 0.75 * leftAt(frame)} />
-            {count(frame, reach[frame].right, heights[frame])}
-          </g>
+          <path key={frame} data-testid="step" d={`M${reach[frame].left} ${heights[frame]}H${reach[frame].right}`} stroke={color} strokeWidth={0.8 * scale} opacity={0.25 + 0.75 * leftAt(frame)} />
         ))}
         {hasBox && (
           <rect data-testid="soon" x={soon.left - BODY.half} width={soon.right - soon.left + BODY.half * 2} y={low} height={high - low + BODY.tall} rx={6} fill={color} fillOpacity={0.3} stroke={color} strokeWidth={0.9 * scale} />
         )}
-        {hasBox && count(REACTION, soon.right + BODY.half, (low + high + BODY.tall) / 2)}
         {isPaused && dodge && <circle data-testid="dodge" cx={dodge.x} cy={dodge.y + MIDDLE} r={dodge.r} fill="none" stroke="#fff" strokeWidth={0.9 * scale} strokeLinecap="round" strokeDasharray={`0 ${2.4 * scale}`} />}
       </g>
     );

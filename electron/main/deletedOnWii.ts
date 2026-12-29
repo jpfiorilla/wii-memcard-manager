@@ -16,6 +16,7 @@ import { say } from './messages'
 import { trashChanged } from './trash/changed'
 import { track } from './usage'
 import { writeWhole } from './wholeFile'
+import { uniqueDest } from './uniqueDest'
 
 const MAX_SNAPSHOTS = 12
 type Snapshot = { at: string; saves: CardSave[] }
@@ -47,19 +48,6 @@ async function rememberSaves(etag: string, saves: CardSave[]) {
     await writeWhole(snapshotsFile(), JSON.stringify(Object.fromEntries(newest)))
   } catch (e) {
     console.warn('[wii-deletions] could not save delivered-cards.json', e)
-  }
-}
-
-async function uniqueDest(dir: string, base: string): Promise<string> {
-  const ext = path.extname(base)
-  const stem = base.slice(0, base.length - ext.length)
-  for (let i = 1; ; i++) {
-    const candidate = path.join(dir, i === 1 ? base : `${stem} (${i})${ext}`)
-    try {
-      await fs.access(candidate)
-    } catch {
-      return candidate
-    }
   }
 }
 

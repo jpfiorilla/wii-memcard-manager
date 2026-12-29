@@ -350,6 +350,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
           <CardList
             key={source === "trash" ? "trash" : tab}
             card={card}
+            list={isClips || isTrash ? "" : view.activeName}
             isByDate={isClips || isTrash}
             onSelectAll={(all) => {
               // The one in the player stays there if it's one of them.

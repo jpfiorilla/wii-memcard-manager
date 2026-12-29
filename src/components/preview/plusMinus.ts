@@ -98,8 +98,12 @@ export function plusMinusAt(scene: Scene, at: number): [number, number] | null {
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
-export type PlusTag = { text: string; who: "you" | "them"; x: number; y: number; /** What would have hit from there. */ move?: string; /** On a shield, and nothing is fast enough or reaches. */ isTooLate?: true };
-export const TOO_LATE_OPACITY = 0.4;
+export type PlusTag = { text: string; who: "you" | "them"; x: number; y: number; /** What would have hit from there. */ move?: string; opacity: number };
+/** Solid until it starts to run out. Then it drops right away, and keeps going down to the last frame. */
+const RUNNING_OUT = 0.7;
+/** What's left of it on that frame, and on a shield once nothing is fast enough or reaches. */
+const LAST = 0.35;
+const opacityOf = (left: number, full: number, isTooLate: boolean) => (left >= full ? 1 : isTooLate ? LAST : LAST + ((RUNNING_OUT - LAST) * (left - 1)) / Math.max(1, full - 2));
 export const MOVE_SIZE = 6;
 /** About how wide a letter is, for its size. */
 const LETTER = 0.58;
@@ -127,8 +131,8 @@ function isUnder(scene: Scene, at: number, you: boolean): boolean {
 
 /**
  * The number over whoever can act first, in game units, inside what the camera sees. Only one, since the other is the same
- * with a minus: on both it read as if they were stuck equally long. After a hit on shield it fades once there's nothing to
- * punish it with, and when paused it names what there is. `scale` keeps its size on screen.
+ * with a minus: on both it read as if they were stuck equally long. It fades as it runs out. After a hit on shield it's all the
+ * way down once there's nothing to punish it with, and when paused it names what there is. `scale` keeps its size on screen.
  */
 export function plusTag(scene: Scene, at: number, camera: string, scale: number, isPaused = false): PlusTag | null {
   const plus = plusMinusAt(scene, at);
@@ -138,7 +142,7 @@ export function plusTag(scene: Scene, at: number, camera: string, scale: number,
   const s = spriteOf(scene, you, at);
   if (!s) return null;
   const text = signed(Math.abs(plus[0]));
-  const from = exchangesOf(scene).findLast((e) => e.from <= at)?.from;
+  const { from, free } = exchangesOf(scene).findLast((e) => e.from <= at)!;
   const punish = scene.punishes?.find((p) => p.from === from);
   const move = punish && punishAt(punish, at)?.move;
   const [left, top, width] = camera.split(" ").map(Number);
@@ -148,7 +152,7 @@ export function plusTag(scene: Scene, at: number, camera: string, scale: number,
   return {
     text,
     ...(isPaused && move && { move }),
-    ...(punish && !move && { isTooLate: true as const }),
+    opacity: opacityOf(Math.abs(plus[0]), Math.abs(free![0] - free![1]), Boolean(punish) && !move),
     who: you ? "you" : "them",
     x: Math.max(left + side, Math.min(left + width - side, s.x)),
     y: isUnder(scene, at, you) ? s.y - BELOW * scale : Math.min(s.y + ABOVE, -top - edge),

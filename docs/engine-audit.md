@@ -43,6 +43,8 @@ Holding L or R when hitlag ends also scales the knockback in the code, but by 1.
 |---|---|---|
 | Each frame of drift adds the character's own air acceleration, up to their air speed. Over it, only friction | 7,969 of 8,003, 15 frames ahead | `ftCommon_CalcSelfAccel_Drift` |
 | Fast falling is one speed, and there's no slowing down again, except that a double jump drops it when its animation ends | The same ones | `ftCommon_FallFast`, `ftCo_Fall` |
+| A jump keeps some of the speed they had and adds the stick, up to a most | 95.6% of 108,860 frames of jumps inside it | `ftCo_800CB110` |
+| A double jump sets both speeds from nothing, and gravity and drift are already in its first frame | Height on all but 123 of 100,575 frames, sideways on 99.8% | `ftCo_JumpAerial_Enter_Basic` |
 | An airdodge starts at 3.1 and keeps 90% of it each frame | 275 of 289 with a direction | `ftCo_EscapeAir_Phys` |
 
 Fast fall speeds are from SmashWiki. All 12 characters in the replays had exactly those.

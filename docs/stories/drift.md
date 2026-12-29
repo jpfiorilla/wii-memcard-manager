@@ -59,9 +59,11 @@ These are falls out of hitstun, over the stage, with no jump left. Half of them 
 - Landings fade the same way.
 - **15, 30 and 45 are marked on it.** 15 is the box, and the others are lines across the cone. Boxes for all three were tried: they pile up on each other and on
   whoever is under them. The lines are for falling slowly, so a fastfall gets there sooner. In hitstun they count from the first frame they can act, and 15 is a line too.
-- **It has its own button** (Shift D), off until you press it. It was part of the DI button at first, and always there when paused, which was too much.
+  They had their numbers on them at first. That was more to read than it was worth, so the tooltip says it instead.
+- **It has its own button** (S, beside D like the buttons are), off until you press it. It was part of the DI button at first, and always there when paused, which was too much.
 - **Paused in hitstun,** the cone is already there under the spot where they come out of it. No box yet, since they can't do anything.
 - The ring is only there when paused, and only for them. While it plays it'd be one more thing moving.
+- Peach only has it once her float is gone too. She gets it back on the ground and nowhere else, and loses it the moment she floats (`has_float` in `ftPeach`).
 - Falls that are over in less than 30 frames don't have it. That's every short hop otherwise.
 - It goes away when they jump, use a special, airdodge, get hit, land or grab the ledge.
 - It's the same for you when you're the one falling, in pink.

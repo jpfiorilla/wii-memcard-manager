@@ -289,6 +289,7 @@ it('scenarios can be taken to a lesson, and the transcript added after', async (
   await app.page.getByRole('tab', { name: /^Games/ }).click()
   await app.page.locator('[data-track="Open a lesson"]').click()
   expect(await app.page.locator('[data-track="Lesson: play one"]').count()).toBe(2)
+})
 
 it('Command C copies the frame, unless there is text selected', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'

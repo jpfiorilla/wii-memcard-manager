@@ -5,7 +5,6 @@ export const SHOWS_HITBOXES = "preview.showHitboxes";
 export const SHOWS_INPUTS = "preview.showInputs";
 /** On until it's turned off. */
 export const SHOWS_PLUS = "preview.showPlusMinus";
-export const SHOWS_DRIFT = "preview.showDrift";
 export const SHOWS_FRAME_DATA = "preview.showFrameData";
 
 export const isSavedOn = (key: string) => (localStorage.getItem(key) ?? String(key === SHOWS_PLUS)) === "true";
@@ -47,11 +46,28 @@ export function savedDiMode(): DiMode {
   return isSavedOn(DI_BEFORE) ? "on" : "off";
 }
 
-export function useDiMode() {
-  const [mode, setMode] = useState(savedDiMode);
+/** `jumps` also has where a jump could take them. */
+export type DriftMode = "off" | "on" | "jumps";
+const DRIFT_MODE = "preview.drift";
+/** What it was before there was one with jumps. */
+const DRIFT_BEFORE = "preview.showDrift";
+const NEXT_DRIFT: Record<DriftMode, DriftMode> = { off: "on", on: "jumps", jumps: "off" };
+
+export function savedDriftMode(): DriftMode {
+  const kept = localStorage.getItem(DRIFT_MODE);
+  if (kept === "off" || kept === "on" || kept === "jumps") return kept;
+  return isSavedOn(DRIFT_BEFORE) ? "on" : "off";
+}
+
+/** One button that goes around. */
+function useMode<T extends string>(key: string, saved: () => T, next: Record<T, T>) {
+  const [mode, setMode] = useState(saved);
   const turn = () => {
-    localStorage.setItem(DI_MODE, NEXT_DI[mode]);
-    setMode(NEXT_DI[mode]);
+    localStorage.setItem(key, next[mode]);
+    setMode(next[mode]);
   };
   return [mode, turn] as const;
 }
+
+export const useDiMode = () => useMode(DI_MODE, savedDiMode, NEXT_DI);
+export const useDriftMode = () => useMode(DRIFT_MODE, savedDriftMode, NEXT_DRIFT);

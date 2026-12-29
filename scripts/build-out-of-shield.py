@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds electron/main/preview/outOfShield.json: how everyone jumps, and how their upB moves off the ground.
+"""Builds electron/main/preview/outOfShield.json: how everyone jumps and double jumps, and how their upB moves off the ground.
 
   curl -sSL https://static.crates.io/crates/ssbm_utils/ssbm_utils-0.4.0.crate | tar xz
   pip download melee==0.49.0 --no-deps && unzip melee*.whl
@@ -18,8 +18,13 @@ FRAMES = 14
 
 rust = Path(sys.argv[1]).read_text()
 jumps = {}
+air_jumps = {}
 for block in re.findall(r"= Attributes \{(.*?)\n    \};", rust, re.S):
     f = dict(re.findall(r"(\w+): (-?[\d.]+)", block))
+    # Everyone but Puff and Kirby has one, and four of them go up by their animation (electron/main/preview/jumps.ts).
+    dj = re.findall(r"(dj_x_speed|dj_force_multiplier): DJType::Normal\(([\d.]+)\)", block)
+    if len(dj) == 2 and int(f["index"]) in INTERNAL:
+        air_jumps[INTERNAL.index(int(f["index"]))] = [float(v) for _, v in dj]
     if int(f["index"]) in INTERNAL:
         jumps[INTERNAL.index(int(f["index"]))] = [float(f[k]) for k in ("sh_jump_force", "fh_jump_force", "gravity", "max_fall_speed", "air_speed", "air_accel", "friction", "max_walk_speed", "air_friction")]
 
@@ -34,5 +39,5 @@ for ckind, action in UP_B.items():
         path.append([round(x, 2), round(y, 2)])
     up_b[ckind] = [action, path]
 out = Path(__file__).parent.parent / "electron/main/preview/outOfShield.json"
-out.write_text(json.dumps({"jumps": dict(sorted(jumps.items())), "upB": up_b}, separators=(",", ":")) + "\n")
+out.write_text(json.dumps({"jumps": dict(sorted(jumps.items())), "airJumps": dict(sorted(air_jumps.items())), "upB": up_b}, separators=(",", ":")) + "\n")
 print(len(jumps), "jumps,", len(up_b), "upBs")

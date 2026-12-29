@@ -52,6 +52,8 @@ export function reachOf({ x, y, losesFastFall }: Pick<SceneSprite, "x" | "y" | "
 export type Landing = { left: number; right: number; y: number; /** Frames until they could be there, at the soonest. */ soonest: number };
 export type Drift = {
   who: Who;
+  /** The frame this fall starts on, to tell it from the next one. */
+  since: number;
   reach: Reach[];
   landings: Landing[];
   /** Where an airdodge right now could get them by the time you react. Not for you: you know if you're going to. */
@@ -120,12 +122,17 @@ export function driftsAt(scene: Scene, at: number): Drift[] {
     const s = spriteOf(scene, who, from);
     const air = scene.air?.[who === "you" ? 0 : 1];
     if (!falls[who][from] || !s?.fall || !air) return [];
+    const ground = groundUnder(scene.stage, 0, 0);
+    // Their feet can be in the floor for a frame before they land.
+    if (ground && s.y <= 0 && s.x >= ground[0] && s.x <= ground[1]) return [];
+    let since = from;
+    while (falls[who][since - 1]) since--;
     const reach = reachOf(s, s.fall, air);
     const [, , kx, ky] = s.fall;
     const { speed, keeps } = AIRDODGE;
     const r = (speed * keeps * (1 - keeps ** REACTION)) / (1 - keeps);
     // Being sent carries on through it. It only stops what they were doing themselves.
     const sent = reachOf({ x: s.x, y: s.y }, [0, 0, kx, ky], { speed: 0, accel: 0, friction: 0, gravity: 0, fall: 0, fastFall: 0 }, REACTION)[REACTION];
-    return [{ who, reach, landings: landingsOf(scene, from, reach), dodge: launch || who === "you" ? null : { x: sent.left, y: sent.high, r }, isAhead: Boolean(launch) }];
+    return [{ who, since, reach, landings: landingsOf(scene, from, reach), dodge: launch || who === "you" ? null : { x: sent.left, y: sent.high, r }, isAhead: Boolean(launch) }];
   });
 }

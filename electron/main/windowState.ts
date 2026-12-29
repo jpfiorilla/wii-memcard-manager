@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 
 type Box = { x: number; y: number; width: number; height: number }
-export type WindowState = Box & { isMaximized: boolean; isFullScreen: boolean }
+type WindowState = Box & { isMaximized: boolean; isFullScreen: boolean }
 
 const isNumber = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
 /** Enough of the top of the window has to be on a screen to take hold of it. */

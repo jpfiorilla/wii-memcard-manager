@@ -27,7 +27,7 @@ export function headingFor(ms: number, now: number): Heading {
   return { title: say(day, { month: "long", ...(day.getFullYear() !== today.getFullYear() && { year: "numeric" }) }) };
 }
 
-export type DateGroup<T> = Heading & { items: T[] };
+type DateGroup<T> = Heading & { items: T[] };
 
 /** In the order they come, newest first. */
 export function byDate<T>(items: T[], now: number, when: (item: T) => number): DateGroup<T>[] {

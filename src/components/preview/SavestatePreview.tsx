@@ -26,6 +26,7 @@ import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
 import { WhereTo } from "./HitstunMarks";
 import { driftsAt } from "./drift";
+import { floatsAt } from "./float";
 import { risesAt } from "./rises";
 import { FadingDrifts } from "./FadingDrifts";
 import { useEasedCamera } from "./useEasedCamera";
@@ -343,6 +344,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
   /** Stopped on a frame it's always there. While it plays it gives away what's next, so that's up to them. */
   const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
   const drifts = useMemo(() => (isStill || mark || !showsDrift ? [] : driftsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
+  const floats = useMemo(() => (isStill || mark || !showsDrift ? [] : floatsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
   const rises = useMemo(() => (isStill || mark || !showsJumps ? [] : risesAt(scene, at)), [scene, at, isStill, showsJumps, mark]);
   const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene, showsDiStick), aspect) : null), [camera, scene, aspect, isStill, showsDi, showsDiStick]);
   const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
@@ -429,7 +431,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={
         <>
-          {!isStill && <FadingDrifts drifts={drifts} rises={rises} scale={scale} isPaused={isStopped} />}
+          {!isStill && <FadingDrifts drifts={drifts} floats={floats} rises={rises} scale={scale} isPaused={isStopped} />}
           {ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}
         </>
       }>
@@ -484,7 +486,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
               label="Show drift"
               does={!states ? "No drift without its replay" : { off: "Show drift", on: "Add jumps", jumps: "Hide drift" }[driftMode]}
               hotkey="drift"
-              note={states ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45. Jumps are in gray, up to the top of the next one" : undefined}
+              note={states ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45. When Peach floats, the outline is where she can hit in 15 frames, and the thick line is where she can be. Jumps are in gray, up to the top of the next one" : undefined}
               track="Toggle drift"
               isOn={showsDrift && Boolean(states)}
               isUnavailable={!states}

@@ -3,16 +3,17 @@ import { PINK_TEXT } from "@/theme/tokens";
 import { THEM } from "./colors";
 import { HORIZON, REACTION, type Drift } from "./drift";
 import type { Faded } from "./driftFade";
+import { FloatLine } from "./FloatMarks";
 import { MIDDLE } from "./hitstun";
 
 /** About half as wide as someone, and as tall. */
-const BODY = { half: 6.5, tall: 16 };
+export const BODY = { half: 6.5, tall: 16 };
 /** The frames that are marked on it, from when they can act. The lines are for falling slowly: a fastfall gets there sooner. */
 const STEPS = [REACTION, 30, 45];
 /** Any closer to the floor than this and a line runs into where they land. */
 const CLEAR = 6;
 /** It says less the further ahead it is, so it fades: how much is left of it on these frames. */
-const FADES: [frame: number, left: number][] = [[0, 1], [15, 0.85], [30, 0.5], [45, 0.25], [60, 0.09], [HORIZON, 0]];
+export const FADES: [frame: number, left: number][] = [[0, 1], [15, 0.85], [30, 0.5], [45, 0.25], [60, 0.09], [HORIZON, 0]];
 const leftAt = (frame: number) => {
   const i = FADES.findIndex(([f]) => f >= frame);
   if (i < 0) return 0;
@@ -26,7 +27,7 @@ const path = (points: [number, number][]) => points.map(([x, y]) => `${x.toFixed
 /** Where someone without a jump can still go: all of it, where they are by the time you react, and where they can land. */
 export function DriftMarks({ drifts, scale, isPaused }: { drifts: Faded<Drift>[]; scale: number; isPaused: boolean }) {
   const id = useId();
-  return drifts.map(({ it: { who, since, reach, landings, dodge, isAhead }, opacity, box }) => {
+  return drifts.map(({ it: { who, since, reach, landings, dodge, line, isAhead }, opacity, box }) => {
     const color = who === "you" ? PINK_TEXT : THEM;
     const [now, soon] = [reach[0], reach[REACTION]];
     const floor = landings.some((l) => l.y === 0) ? 0 : -Infinity;
@@ -55,6 +56,7 @@ export function DriftMarks({ drifts, scale, isPaused }: { drifts: Faded<Drift>[]
         {sides.map((side, i) => (
           <path key={i} d={`M${path(side)}`} fill="none" stroke={`url(#${fade})`} strokeWidth={0.8 * scale} strokeLinejoin="round" />
         ))}
+        {line && <FloatLine reach={line} color={color} scale={scale} />}
         {landings.map(({ left, right, y, soonest }) => (
           <path key={`${y} ${left}`} data-testid="landing" d={`M${left} ${y}H${right}`} stroke={color} strokeWidth={2.2 * scale} strokeLinecap="round" opacity={0.35 + 0.6 * leftAt(soonest)} />
         ))}

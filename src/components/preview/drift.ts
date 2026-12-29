@@ -3,6 +3,7 @@
  * longer it takes to come back, and how long is different for everyone. Pure. Stories: docs/stories/drift.md.
  */
 import type { Scene, SceneSprite } from "@/vite-env";
+import { alongFloat } from "./float";
 import { launchesOf } from "./hitstun";
 import type { Who } from "./marks";
 import { platformsOn, groundUnder } from "./stages";
@@ -58,6 +59,8 @@ export type Drift = {
   landings: Landing[];
   /** Where an airdodge right now could get them by the time you react. Not for you: you know if you're going to. */
   dodge: { x: number; y: number; r: number } | null;
+  /** Peach still has float, so she could stay this high. */
+  line?: Reach[];
   /** Still in hitstun, so it's from where they come out of it. */
   isAhead: boolean;
 };
@@ -133,6 +136,6 @@ export function driftsAt(scene: Scene, at: number): Drift[] {
     const r = (speed * keeps * (1 - keeps ** REACTION)) / (1 - keeps);
     // Being sent carries on through it. It only stops what they were doing themselves.
     const sent = reachOf({ x: s.x, y: s.y }, [0, 0, kx, ky], { speed: 0, accel: 0, friction: 0, gravity: 0, fall: 0, fastFall: 0 }, REACTION)[REACTION];
-    return [{ who, since, reach, landings: landingsOf(scene, from, reach), dodge: launch || who === "you" ? null : { x: sent.left, y: sent.high, r }, isAhead: Boolean(launch) }];
+    return [{ who, since, reach, landings: landingsOf(scene, from, reach), dodge: launch || who === "you" ? null : { x: sent.left, y: sent.high, r }, ...(s.hasFloat && { line: alongFloat(s, [s.fall[0], kx, ky], air) }), isAhead: Boolean(launch) }];
   });
 }

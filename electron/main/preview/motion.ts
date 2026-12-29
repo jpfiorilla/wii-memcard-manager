@@ -35,7 +35,7 @@ export function withStage(motion: Motion, stage: number, start: number, frames: 
 export const lacksStage = (motion: Motion, stage: number) => hasMovingParts(stage) && !motion.frames[0].moved
 
 /** Goes up when who's falling, who can jump or what an item is gets worked out differently, so what was kept gets read again. */
-export const FALLS = 4
+export const FALLS = 5
 
 /** Longer than any move. */
 const MOST_AROUND = 240
@@ -67,6 +67,8 @@ const round = (n: number) => Math.round(n * 100) / 100
 
 const PEACH = 9
 const FLOAT = 341
+/** nAir to dAir in float. The two before them are letting go of it without one: 5 frames that go by their animation, not by gravity. */
+const [FLOAT_AERIAL, LAST_FLOAT_AERIAL] = [344, 348]
 /** Being out, and coming back. */
 const LAST_DEAD = 13
 
@@ -80,11 +82,21 @@ function hasFloat(frames: ReplayFrames, port: number, frame: number): boolean {
   }
 }
 
-/** How fast they're going while all they can do is drift down: on their own, and from being hit. */
-function fallOf(p: Post, floats: () => boolean): FighterPose['fall'] {
+const thousandths = (...ns: (number | null | undefined)[]) => ns.map((n) => Math.round((n ?? 0) * 1000) / 1000)
+type InAir = Pick<FighterPose, 'fall' | 'hasFloat' | 'float'>
+
+/** How fast they're going while all they can do is drift, down or in float: on their own, and from being hit. */
+function inAirOf(p: Post, floats: () => boolean): InAir {
   const v = p.selfInducedSpeeds
-  if (!p.isAirborne || p.jumpsRemaining !== 0 || p.actionStateId === null || !canDrift(p.actionStateId) || v?.airX == null || v.y == null || v.y > 0 || floats()) return undefined
-  return [v.airX, v.y, v.attackX ?? 0, v.attackY ?? 0].map((n) => Math.round(n * 1000) / 1000) as FighterPose['fall']
+  const action = p.actionStateId
+  if (!p.isAirborne || action === null || v?.airX == null || v.y == null) return {}
+  const isPeach = p.internalCharacterId === PEACH
+  const isFloatAerial = isPeach && action >= FLOAT_AERIAL && action <= LAST_FLOAT_AERIAL
+  // An aerial out of float is still in float until she lets go.
+  if (isPeach && (action === FLOAT || (isFloatAerial && v.y === 0)))
+    return { float: thousandths(v.airX, v.attackX, v.attackY, (p.facingDirection ?? 1) < 0 ? -1 : 1) as FighterPose['float'] }
+  if (p.jumpsRemaining !== 0 || v.y > 0 || !(canDrift(action) || isFloatAerial)) return {}
+  return { fall: thousandths(v.airX, v.y, v.attackX, v.attackY) as FighterPose['fall'], ...(floats() && { hasFloat: true as const }) }
 }
 
 function jumpsOf(p: Post): FighterPose['jumps'] {
@@ -96,7 +108,7 @@ function jumpsOf(p: Post): FighterPose['jumps'] {
 function pose(p: Post, follower: boolean, floats = () => false): FighterPose | null {
   const ckind = CKIND_BY_INTERNAL[p.internalCharacterId ?? -1]
   if (ckind === undefined || p.positionX === null || p.positionY === null || p.actionStateId === null) return null
-  const fall = follower ? undefined : fallOf(p, floats)
+  const inAir = follower ? {} : inAirOf(p, floats)
   const jumps = follower ? undefined : jumpsOf(p)
   const isHit = p.actionStateId >= HITSTUN[0] && p.actionStateId <= HITSTUN[1]
   return {
@@ -112,7 +124,7 @@ function pose(p: Post, follower: boolean, floats = () => false): FighterPose | n
     ...(p.hitlagRemaining && { lag: p.hitlagRemaining }),
     ...(isHit && p.miscActionState && { stun: p.miscActionState }),
     ...(p.hurtboxCollisionState && { invul: true }),
-    ...(fall && { fall }),
+    ...inAir,
     ...(jumps && { jumps }),
     ...(p.lCancelStatus && { lCancel: p.lCancelStatus === 1 }),
   }
@@ -147,11 +159,11 @@ export function withFalls(motion: Motion, start: number, frames: ReplayFrames): 
   const portOf = (side: Side) => ports.find((p) => isAt(postOf(start, p), motion.frames[0][side][0]))
   const [me, them] = [portOf('hmn'), portOf('cpu')]
   if (me === undefined || them === undefined || me === them) return motion
-  const add = ([{ fall: _, jumps: __, ...first }, ...others]: FighterPose[], port: number, frame: number): FighterPose[] => {
+  const add = ([{ fall: _, jumps: __, hasFloat: ___, float: ____, ...first }, ...others]: FighterPose[], port: number, frame: number): FighterPose[] => {
     const post = postOf(frame, port)
-    const fall = post && fallOf(post, () => hasFloat(frames, port, frame))
+    const inAir = post && inAirOf(post, () => hasFloat(frames, port, frame))
     const jumps = post && jumpsOf(post)
-    return [{ ...first, ...(fall && { fall }), ...(jumps && { jumps }) }, ...others]
+    return [{ ...first, ...inAir, ...(jumps && { jumps }) }, ...others]
   }
   return { ...motion, frames: motion.frames.map((f, i) => ({ ...f, ...(f.items && { items: itemsOn(frames, start + i) }), hmn: add(f.hmn, me, start + i), cpu: add(f.cpu, them, start + i) })), hasFalls: FALLS }
 }

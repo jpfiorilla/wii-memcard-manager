@@ -235,6 +235,8 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   };
   const trim = async (recording: CardRecording) => {
     const isInPlayer = recording.path === selected?.path;
+    // It stops on what you were looking at, not on where it got to while the rest of it was read.
+    const frame = isInPlayer ? frameRef.current : 0;
     if (!isInPlayer) select(recording.path);
     leave();
     if (tab === "chat") setTab("clips");
@@ -244,7 +246,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     const now = recording.trim ?? { from: 0, to: total };
     // What's picked on the timeline is a good guess at what to keep.
     const picked = isInPlayer && part ? { from: now.from + part.from, to: now.from + part.to } : now;
-    setTrimming({ path: recording.path, total, from: picked, frame: now.from + (isInPlayer ? frameRef.current : 0) });
+    setTrimming({ path: recording.path, total, from: picked, frame: now.from + frame });
   };
   const stopTrimming = () => setTrimming(null);
   const saveTrim = async () => {
@@ -304,7 +306,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo: sentTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume: trimming ? { frame: trimming.frame, isHeld: false, part: null } : resume, onPart: setPart, trimming: trimming?.from, map: showsMap ? { onGoTo: goToOpening, onClose: turnMap } : null }}
+        link={{ goTo: sentTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume: trimming ? { frame: trimming.frame, isHeld: true, part: null } : resume, onPart: setPart, trimming: trimming?.from, map: showsMap ? { onGoTo: goToOpening, onClose: turnMap } : null }}
         onTrim={isClips && selected && chosen.length === 1 ? () => void trim(selected) : null}
         trimming={
           trimming && {

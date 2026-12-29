@@ -34,8 +34,8 @@ export function withStage(motion: Motion, stage: number, start: number, frames: 
 /** Movement kept before stages moved doesn't have it. */
 export const lacksStage = (motion: Motion, stage: number) => hasMovingParts(stage) && !motion.frames[0].moved
 
-/** Goes up when who's falling or what an item is gets worked out differently, so what was kept gets read again. */
-export const FALLS = 3
+/** Goes up when who's falling, who can jump or what an item is gets worked out differently, so what was kept gets read again. */
+export const FALLS = 4
 
 /** Longer than any move. */
 const MOST_AROUND = 240
@@ -87,10 +87,17 @@ function fallOf(p: Post, floats: () => boolean): FighterPose['fall'] {
   return [v.airX, v.y, v.attackX ?? 0, v.attackY ?? 0].map((n) => Math.round(n * 1000) / 1000) as FighterPose['fall']
 }
 
+function jumpsOf(p: Post): FighterPose['jumps'] {
+  if (!p.isAirborne || !p.jumpsRemaining) return undefined
+  const sent = [p.selfInducedSpeeds?.attackX ?? 0, p.selfInducedSpeeds?.attackY ?? 0].map((n) => Math.round(n * 1000) / 1000)
+  return sent.some(Boolean) ? [p.jumpsRemaining, sent[0], sent[1]] : [p.jumpsRemaining]
+}
+
 function pose(p: Post, follower: boolean, floats = () => false): FighterPose | null {
   const ckind = CKIND_BY_INTERNAL[p.internalCharacterId ?? -1]
   if (ckind === undefined || p.positionX === null || p.positionY === null || p.actionStateId === null) return null
   const fall = follower ? undefined : fallOf(p, floats)
+  const jumps = follower ? undefined : jumpsOf(p)
   const isHit = p.actionStateId >= HITSTUN[0] && p.actionStateId <= HITSTUN[1]
   return {
     ckind,
@@ -106,6 +113,7 @@ function pose(p: Post, follower: boolean, floats = () => false): FighterPose | n
     ...(isHit && p.miscActionState && { stun: p.miscActionState }),
     ...(p.hurtboxCollisionState && { invul: true }),
     ...(fall && { fall }),
+    ...(jumps && { jumps }),
     ...(p.lCancelStatus && { lCancel: p.lCancelStatus === 1 }),
   }
 }
@@ -139,10 +147,11 @@ export function withFalls(motion: Motion, start: number, frames: ReplayFrames): 
   const portOf = (side: Side) => ports.find((p) => isAt(postOf(start, p), motion.frames[0][side][0]))
   const [me, them] = [portOf('hmn'), portOf('cpu')]
   if (me === undefined || them === undefined || me === them) return motion
-  const add = ([{ fall: _, ...first }, ...others]: FighterPose[], port: number, frame: number): FighterPose[] => {
+  const add = ([{ fall: _, jumps: __, ...first }, ...others]: FighterPose[], port: number, frame: number): FighterPose[] => {
     const post = postOf(frame, port)
     const fall = post && fallOf(post, () => hasFloat(frames, port, frame))
-    return [fall ? { ...first, fall } : first, ...others]
+    const jumps = post && jumpsOf(post)
+    return [{ ...first, ...(fall && { fall }), ...(jumps && { jumps }) }, ...others]
   }
   return { ...motion, frames: motion.frames.map((f, i) => ({ ...f, ...(f.items && { items: itemsOn(frames, start + i) }), hmn: add(f.hmn, me, start + i), cpu: add(f.cpu, them, start + i) })), hasFalls: FALLS }
 }

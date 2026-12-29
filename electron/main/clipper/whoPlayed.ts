@@ -6,6 +6,7 @@
  */
 import type { Tags } from './playerTags'
 
+/** What's known about someone, from most to least identifying. */
 export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
 export type WhoPlayed = { you: PlayerNames; opponent: PlayerNames }
 

@@ -24,7 +24,7 @@ const SHORTEST = 30;
 const AIRDODGE = { speed: 3.1, keeps: 0.9 };
 
 /** One more frame of holding that way. Over their top speed it only wears off. */
-function drifted(v: number, way: 1 | -1, { speed, accel, friction }: Air): number {
+export function drifted(v: number, way: 1 | -1, { speed, accel, friction }: Air): number {
   const along = v * way;
   return way * (along > speed ? Math.max(speed, along - friction) : Math.min(speed, along + accel));
 }
@@ -62,7 +62,7 @@ export type Drift = {
   isAhead: boolean;
 };
 
-const spriteOf = (scene: Scene, who: Who, at: number) => scene.frames[at]?.sprites.find((s) => s.you === (who === "you") && !s.follower && !s.isGone);
+export const spriteOf = (scene: Scene, who: Who, at: number) => scene.frames[at]?.sprites.find((s) => s.you === (who === "you") && !s.follower && !s.isGone);
 
 function landingsOf(scene: Scene, at: number, reach: Reach[]): Landing[] {
   const ground = groundUnder(scene.stage, 0, 0);

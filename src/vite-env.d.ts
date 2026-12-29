@@ -200,6 +200,8 @@ export type SceneSprite = {
   hitboxes?: [x: number, y: number, radius: number][]
   /** How fast they're going while all they have left is drift: on their own, and from being hit. */
   fall?: [vx: number, vy: number, kx: number, ky: number]
+  /** In the air with jumps left: how many, and how fast they're still going from being hit. */
+  jumps?: [left: number, kx?: number, ky?: number]
   /** A fast fall during a double jump is gone when its animation ends: ftCo_Fall. */
   losesFastFall?: true
 }
@@ -246,6 +248,8 @@ export type Scene = {
   states?: [you: FrameState[], them: FrameState[]]
   ruler?: { name: string; outline: string; t: string; height: number }
   punishes?: import("./components/preview/punishes").Punish[]
+  /** How each of them jumps. */
+  jumps?: [you: import("./components/preview/rises").Jumps | null, them: import("./components/preview/rises").Jumps | null]
   /** How each of them moves in the air. */
   air?: [you: import("./components/preview/drift").Air | null, them: import("./components/preview/drift").Air | null]
 }

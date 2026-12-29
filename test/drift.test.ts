@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { airOf } from '../electron/main/preview/engine'
 import { motionBetween, withFalls, type ReplayFrames } from '../electron/main/preview/motion'
 import { REACTION, driftsAt, reachOf, type Drift } from '../src/components/preview/drift'
-import { FADE_IN_MS, FADE_OUT_MS, fadeDrifts, isFaded, type FadingDrift } from '../src/components/preview/driftFade'
+import { FADE_IN_MS, FADE_OUT_MS, fade, isFaded, type Faded } from '../src/components/preview/driftFade'
 import type { FrameState, Scene, SceneSprite } from '../src/vite-env'
 
 const [DOC, PUFF, FALCON, MARTH] = [22, 15, 0, 9]
@@ -87,9 +87,9 @@ describe('on the stage', () => {
 describe('fading', () => {
   const FRAME = 1000 / 60
   const [ahead, now] = [driftsAt(falling({ free: 40 }), 10), driftsAt(falling({ free: 40 }), 60)]
-  const after = (from: FadingDrift[], drifts: Drift[], ms: number) => {
+  const after = (from: Faded<Drift>[], drifts: Drift[], ms: number) => {
     let shown = from
-    for (let t = 0; t < ms - 0.01; t += FRAME) shown = fadeDrifts(shown, drifts, FRAME)
+    for (let t = 0; t < ms - 0.01; t += FRAME) shown = fade(shown, drifts, FRAME)
     return shown
   }
   const all = after([], now, FADE_IN_MS)
@@ -102,14 +102,14 @@ describe('fading', () => {
   it('is the same one from hitstun on, and only the box is new', () => {
     const shown = after([], ahead, FADE_IN_MS)
     expect(isFaded(shown, ahead)).toBe(true)
-    const [one, ...others] = fadeDrifts(shown, now, FRAME)
+    const [one, ...others] = fade(shown, now, FRAME)
     expect(others).toEqual([])
     expect(one.opacity).toBeGreaterThan(0.65)
     expect(one.box).toBeLessThan(0.1)
   })
   it('crosses over to the next fall', () => {
     const next = [{ ...now[0], since: 150 }]
-    expect(fadeDrifts(all, next, FRAME).map((f) => f.drift.since)).toEqual([40, 150])
+    expect(fade(all, next, FRAME).map((f) => f.it.since)).toEqual([40, 150])
     expect(isFaded(after(all, next, FADE_IN_MS + FRAME), next)).toBe(true)
   })
 })

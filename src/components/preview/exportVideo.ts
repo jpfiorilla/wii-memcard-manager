@@ -9,9 +9,11 @@ import { cameraFor, camerasWithRoom, coveredBy } from "./camera";
 import { Controller } from "./Controller";
 import { THEM } from "./colors";
 import { roomWhilePlaying, sentAt } from "./hitstun";
-import { driftsAt } from "./drift";
+import { driftsAt, type Drift } from "./drift";
 import { DriftMarks } from "./DriftMarks";
-import { fadeDrifts, type FadingDrift } from "./driftFade";
+import { fade, type Faded } from "./driftFade";
+import { RiseMarks } from "./RiseMarks";
+import { risesAt, type Rise } from "./rises";
 import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
 import { WhereTo } from "./HitstunMarks";
@@ -23,7 +25,7 @@ import { USUAL_WIDTH } from "./StageMarks";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
 import { STAGES } from "./stages";
-import type { DiMode, FrameDataMode } from "./useSavedToggle";
+import type { DiMode, DriftMode, FrameDataMode } from "./useSavedToggle";
 
 /** 73:60, the shape Melee is. */
 const WIDTH = 584;
@@ -115,10 +117,10 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   drawTags(ctx, camera, scale, tags);
 }
 
-type Extras = { hitboxes: boolean; di?: DiMode; drift?: boolean; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
+type Extras = { hitboxes: boolean; di?: DiMode; drift?: DriftMode; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = false, inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = "off", inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -146,12 +148,14 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
   const root = createRoot(holder);
   try {
     await output.start();
-    let drifts: FadingDrift[] = [];
+    let drifts: Faded<Drift>[] = [];
+    let rises: Faded<Rise>[] = [];
     for (let at = from; at < to; at++) {
       const frame = scene.frames[at];
       const held = (inputs && frame.inputs) || [];
       const ahead = showsDi ? sentAt(scene, at) : [];
-      if (drift) drifts = fadeDrifts(drifts, driftsAt(scene, at), 1000 / FPS);
+      if (drift !== "off") drifts = fade(drifts, driftsAt(scene, at), 1000 / FPS);
+      if (drift === "jumps") rises = fade(rises, risesAt(scene, at), 1000 / FPS);
       const scale = Math.max(1, Number(cameras[at].split(" ")[2]) / USUAL_WIDTH);
       const sticks = di !== "stick" ? [] : diSticks(scene, at, ahead, cameras[at], scale, plus ? plusTag(scene, at, cameras[at], scale) : null);
       flushSync(() =>
@@ -159,7 +163,7 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
           createElement(
             Fragment,
             null,
-            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT, behind: createElement(Fragment, null, drifts.length > 0 && createElement(DriftMarks, { drifts, scale, isPaused: false }), ahead.length > 0 && createElement(WhereTo, { scene, ahead, scale })) }, ...sticks.map((mark, key) => createElement(DiStickMark, { key, mark, scale }))),
+            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT, behind: createElement(Fragment, null, rises.length > 0 && createElement(RiseMarks, { rises, scale }), drifts.length > 0 && createElement(DriftMarks, { drifts, scale, isPaused: false }), ahead.length > 0 && createElement(WhereTo, { scene, ahead, scale })) }, ...sticks.map((mark, key) => createElement(DiStickMark, { key, mark, scale }))),
             ...held.map((input, i) => input && createElement(Controller, { key: i, input, label: i ? "them" : "you" })),
           ),
         ),

@@ -26,6 +26,7 @@ import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
 import { WhereTo } from "./HitstunMarks";
 import { driftsAt } from "./drift";
+import { risesAt } from "./rises";
 import { FadingDrifts } from "./FadingDrifts";
 import { useEasedCamera } from "./useEasedCamera";
 import { useAspect } from "./useAspect";
@@ -43,7 +44,7 @@ import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
 import { useScrub, type ScrubProps } from "./useScrub";
-import { SHOWS_DRIFT, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useDiMode, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
+import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useDiMode, useDriftMode, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
 
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
 const STILL_HOLD_START_MS = 100;
@@ -156,12 +157,13 @@ const DiIcon = ({ hasStick }: { hasStick: boolean }) => (
   </svg>
 );
 
-/** The cone under someone falling, and the box in it. */
-const DriftIcon = () => (
+/** The cone under someone falling, and the box in it. With jumps, the one over them too. */
+const DriftIcon = ({ hasJumps }: { hasJumps: boolean }) => (
   <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke={THEM} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M11 2.5 3 19.5H19Z" fill={THEM} fillOpacity={0.25} stroke="none" />
     <path d="M11 2.5 3 19.5M11 2.5 19 19.5" strokeWidth={1.8} />
     <rect x={6} y={9} width={10} height={5.5} rx={1.8} fill="#0b0716" strokeWidth={1.8} />
+    {hasJumps && <path d="M3.5 1.5 7.5 6M18.5 1.5 14.5 6" stroke="#c6c9d6" strokeWidth={1.8} />}
   </svg>
 );
 
@@ -246,7 +248,9 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const showsDi = diMode !== "off";
   const showsDiStick = diMode === "stick";
   const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
-  const [showsDrift, toggleDrift] = useSavedToggle(SHOWS_DRIFT);
+  const [driftMode, turnDrift] = useDriftMode();
+  const showsDrift = driftMode !== "off";
+  const showsJumps = driftMode === "jumps";
   const [showsPlus, togglePlus] = useSavedToggle(SHOWS_PLUS);
   const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
   const [frameDataMode, setFrameDataMode] = useFrameDataMode();
@@ -311,6 +315,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   /** Stopped on a frame it's always there. While it plays it gives away what's next, so that's up to them. */
   const ahead = useMemo(() => (isStill || mark ? [] : isStopped ? aheadAt(scene, at) : showsDi ? sentAt(scene, at) : []), [scene, at, isStill, isStopped, showsDi, mark]);
   const drifts = useMemo(() => (isStill || mark || !showsDrift ? [] : driftsAt(scene, at)), [scene, at, isStill, showsDrift, mark]);
+  const rises = useMemo(() => (isStill || mark || !showsJumps ? [] : risesAt(scene, at)), [scene, at, isStill, showsJumps, mark]);
   const roomy = useMemo(() => (!isStill && showsDi && scene.states ? camerasWithRoom(camera, roomWhilePlaying(scene, showsDiStick), aspect) : null), [camera, scene, aspect, isStill, showsDi, showsDiStick]);
   const playing = useEasedCamera(camera[at], roomy && !mark ? roomy[at] : null);
   const wide = ahead.length && isStopped ? roomyCamera(playing, roomFor(ahead, showsDiStick)) : null;
@@ -382,7 +387,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(part && !trimming && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
-    ...(!isStill && states && { di: { down: turnDi }, drift: { down: toggleDrift } }),
+    ...(!isStill && states && { di: { down: turnDi }, drift: { down: turnDrift } }),
     ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
     ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData } }),
     ...(!isStill && states && !game && { frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
@@ -392,7 +397,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={
         <>
-          {!isStill && <FadingDrifts drifts={drifts} scale={scale} isPaused={isStopped} />}
+          {!isStill && <FadingDrifts drifts={drifts} rises={rises} scale={scale} isPaused={isStopped} />}
           {ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}
         </>
       }>
@@ -445,15 +450,15 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
             </StageButton>
             <StageButton
               label="Show drift"
-              does={!states ? "No drift without its replay" : showsDrift ? "Hide drift" : "Show drift"}
+              does={!states ? "No drift without its replay" : { off: "Show drift", on: "Add jumps", jumps: "Hide drift" }[driftMode]}
               hotkey="drift"
-              note={states ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45" : undefined}
+              note={states ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45. Jumps are in gray, up to the top of the next one" : undefined}
               track="Toggle drift"
               isOn={showsDrift && Boolean(states)}
               isUnavailable={!states}
-              onClick={toggleDrift}
+              onClick={turnDrift}
             >
-              <DriftIcon />
+              <DriftIcon hasJumps={showsJumps} />
             </StageButton>
             <StageButton
               label="Show DI while it plays"

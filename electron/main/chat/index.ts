@@ -65,7 +65,7 @@ async function recordingAt(gciPath: string) {
 const startOf = async (gciPath: string) => (await clipWith(clipIdOf(gciPath) ?? ''))?.trim?.from ?? 0
 
 /** What happened in one of the scenarios, by id. */
-export async function readScenario(id: string) {
+async function readScenario(id: string) {
   const found = (await readLibrary())?.recordings.find((r) => r.id === id)
   if (!found) throw new Error(`There's no scenario with id ${id}.`)
   return { name: found.name, scene: await readClip(found.path) }

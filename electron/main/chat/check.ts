@@ -5,7 +5,7 @@ const NUMBER = /\d+(?:\.\d+)?/g
 /** Small enough to be counting things: "two hits", "the 1st one". */
 const JUST_COUNTING = 3
 
-export const numbersIn = (text: string): number[] => (text.match(NUMBER) ?? []).map(Number)
+const numbersIn = (text: string): number[] => (text.match(NUMBER) ?? []).map(Number)
 
 /** Every number in what it was shown, plus the frames inside the parts it looked at. */
 export function knownNumbers(shown: string[], looked: [from: number, to: number][] = []): Set<number> {

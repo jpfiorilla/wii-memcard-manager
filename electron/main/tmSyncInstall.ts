@@ -10,7 +10,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { app } from 'electron'
 
-export type TmSyncCardResult =
+type TmSyncCardResult =
   | { action: 'installed' | 'updated'; version: string; from?: string }
   | { action: 'current'; version: string }
   | { action: 'skipped'; reason: string }
@@ -24,13 +24,13 @@ const exists = (p: string) =>
 const versionOf = (metaXml: string) => /<version>([^<]+)<\/version>/.exec(metaXml)?.[1]?.trim() ?? null
 
 /** Where the bundled TM Sync lives: Resources/tm-sync when packaged, build/tm-sync-bundle in dev. */
-export function bundledTmSyncDir(): string {
+function bundledTmSyncDir(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'tm-sync')
     : path.join(process.env.APP_ROOT ?? process.cwd(), 'build', 'tm-sync-bundle')
 }
 
-export async function bundledTmSyncVersion(): Promise<string | null> {
+async function bundledTmSyncVersion(): Promise<string | null> {
   try {
     return versionOf(await fs.readFile(path.join(bundledTmSyncDir(), 'meta.xml'), 'utf-8'))
   } catch {

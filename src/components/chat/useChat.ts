@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CardRecording, ChatSettings, ChatState } from "@/vite-env";
 
 /** A question that hasn't been answered yet. */
-export type Pending = { recordingId: string; question: string; looked: string | null };
+type Pending = { recordingId: string; question: string; looked: string | null };
 /** One sent while another was being answered. */
 export type Waiting = { key: number; recordingId: string; path: string; name: string; question: string; frame: number };
 

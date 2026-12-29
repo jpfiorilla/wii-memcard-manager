@@ -3,7 +3,7 @@ import type { FrameState, Scene } from "@/vite-env";
 import { stateAt } from "./frameCount";
 
 /** From 6 frames before landing to the frame you do. */
-export const WINDOW = 7;
+const WINDOW = 7;
 /** Further off than this, how far doesn't matter. */
 const FARTHEST = 9;
 
@@ -46,7 +46,7 @@ export function lCancelTags(scene: Scene, at: number, camera: string, scale: num
   });
 }
 
-export type WindowMark = { x: number; is: "window" | "between" | "pressed" };
+type WindowMark = { x: number; is: "window" | "between" | "pressed" };
 
 /** The frames they had, left to right, and the one they pressed on. Counted in frames from the middle. */
 export function windowMarks(off: number | null | undefined): WindowMark[] {

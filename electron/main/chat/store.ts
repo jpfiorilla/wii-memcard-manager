@@ -93,7 +93,7 @@ export const saveAskAgain = (q: AskAgain, scene: Scene) => writeJson(path.join(a
 export const removeAskAgain = (id: string) => fs.rm(path.join(askAgainDir(), `${id}.json`), { force: true })
 
 const notesFile = () => path.join(dir(), 'notes.json')
-export const MOST_NOTES = 100
+const MOST_NOTES = 100
 export const readNotes = () => read<Note[]>(notesFile(), [])
 export async function addNote(text: string, clips: string[], more: Pick<Note, 'about' | 'from'> = {}): Promise<Note> {
   const notes = await readNotes()

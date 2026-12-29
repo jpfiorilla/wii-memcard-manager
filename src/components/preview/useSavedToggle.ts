@@ -7,7 +7,6 @@ export const SHOWS_INPUTS = "preview.showInputs";
 export const SHOWS_PLUS = "preview.showPlusMinus";
 export const SHOWS_DRIFT = "preview.showDrift";
 export const SHOWS_FRAME_DATA = "preview.showFrameData";
-export const EXPORTS_WHAT_YOU_SEE = "export.matchesPreview";
 
 export const isSavedOn = (key: string) => (localStorage.getItem(key) ?? String(key === SHOWS_PLUS)) === "true";
 

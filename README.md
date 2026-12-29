@@ -52,7 +52,7 @@ with , and . and you also see the rest of the way they go, the first frame they 
 replay is still there and new enough to say (Slippi 3.18; Randall works with any).
 
 **Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the whole stock you just
-took, or are about to, shows up in the Clips tab (Command 2) by the day you played, and play like scenarios do. If nobody died around then, it's the last 20 seconds. Trim one with Command T. They never go on the memory card.
+took, or are about to, shows up in the Clips tab (Command 2) by the day you played, and play like scenarios do. If nobody died around then, it's the last 20 seconds. Too late for the last stock? Press it during the countdown of the next game. Trim one with Command T. They never go on the memory card.
 Pressed the wrong one? Convert to scenario or Convert to clip in the right-click menu makes it what the other button would have. Games already
 in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by
 your opponent.

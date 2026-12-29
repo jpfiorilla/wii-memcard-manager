@@ -43,6 +43,7 @@ import { missedIn } from "./punishes";
 import { StageText } from "./StageText";
 import { partBetween, type Part } from "./part";
 import type { PlayerState } from "@/lastState";
+import { useCopyFrame } from "./useCopyFrame";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
 import { useOverlays } from "./useOverlays";
@@ -121,13 +122,14 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
   const [isScrubbing, setIsScrubbing] = useState(false);
+  const { isCopying, copy } = useCopyFrame(ref);
   const overlays = useOverlays();
   const { showsHitboxes, showsDi, showsDiStick, showsInputs, showsDrift, showsJumps, showsPlus, showsFrameData, frameDataMode } = overlays;
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
   const [part, setPartOnly] = useState(trimming ?? resume?.part ?? null);
-  const [played, jump] = useLoop(scene.frames.length, isHeld || isScrubbing, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
+  const [played, jump] = useLoop(scene.frames.length, isHeld || isScrubbing || isCopying, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
   /** While you drag an end, the frame it's on, so you can see what you're cutting. */
   const [end, setEnd] = useState<{ frame: number; is: "start" | "end" } | null>(null);
   const at = end?.frame ?? played;
@@ -253,7 +255,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     }),
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(part && !trimming && { wholeClip: { down: () => setPart(null) } }),
-    ...(!isStill && { hitboxes: { down: overlays.toggleHitboxes } }),
+    ...(!isStill && { hitboxes: { down: overlays.toggleHitboxes }, copyFrame: { down: () => void copy() } }),
     ...(!isStill && states && { di: { down: overlays.turnDi }, drift: { down: overlays.turnDrift } }),
     ...(!isStill && hasInputs && { inputs: { down: overlays.toggleInputs } }),
     ...(!isStill && states && { plusMinus: { down: overlays.togglePlus }, frameData: { down: overlays.toggleFrameData } }),
@@ -374,6 +376,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
                           { label: "End here", hotkeys: ["endHere" as const] },
                         ]
                       : [part ? { label: `Loop the whole ${game ? "game" : "clip"}`, hotkeys: ["wholeClip" as const] } : { label: "Loop a part", hotkeys: ["selectPart" as const] }]),
+                    { label: "Copy this frame", hotkeys: ["copyFrame"] },
                   ]}
                 >
                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", pointerEvents: "auto" }}>

@@ -7,7 +7,7 @@ import { animationName, ArtStore } from '../electron/main/preview/art'
 import { hitboxesOf } from '../electron/main/preview/hitboxes'
 import { readInputs } from '../electron/main/preview/inputs'
 import { likelyReplays } from '../electron/main/preview/likelyReplays'
-import { motionFromFrames, type ReplayFrames } from '../electron/main/preview/motion'
+import { motionFromFrames, withFalls, type ReplayFrames } from '../electron/main/preview/motion'
 import { decompress, parseExportBuffer, readExportBuffer, readSavestate } from '../electron/main/preview/readSavestate'
 import { buildScene } from '../electron/main/preview/scene'
 import { GOLDEN_DK_HIGH_UPB_GCI_PATH, GOLDEN_DK_LOW_UPB_GCI_PATH } from './golden-dk-gci.test'
@@ -106,6 +106,15 @@ describe('motionFromFrames', () => {
     const m = motionFromFrames(replay(), save)!
     expect(m.frames.map((f) => f.hmn[0].x)).toEqual([-30, -29, -28])
     expect(m.frames.map((f) => f.cpu[0].x)).toEqual([30, 29, 28])
+  })
+
+  it("tells what someone threw from what lives on the stage, also in movement from before it did", () => {
+    const [laser, shyGuy] = [{ typeId: 55, positionX: 1, positionY: 9 }, { typeId: 210, positionX: 40, positionY: 60 }]
+    const frames = Object.fromEntries(Object.entries(replay()).map(([f, now]) => [f, { ...now, items: [laser, shyGuy] }])) as unknown as ReplayFrames
+    const m = motionFromFrames(frames, save)!
+    expect(m.frames[1].items).toEqual([{ x: 1, y: 9 }, { x: 40, y: 60, isStage: true }])
+    const before = { ...m, frames: m.frames.map((f) => ({ ...f, items: f.items!.map(({ x, y }) => ({ x, y })) })) }
+    expect(withFalls(before, 100, frames).frames).toEqual(m.frames)
   })
 
   it('refuses a replay where the players are somewhere else', () => {

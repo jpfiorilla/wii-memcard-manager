@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Box, Divider, ListSubheader, Menu, MenuItem, Tooltip } from "@mui/material";
+import { Box, Divider, ListSubheader, MenuItem, Tooltip } from "@mui/material";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import CheckIcon from "@mui/icons-material/Check";
@@ -15,6 +15,7 @@ import { Keycaps } from "@/components/controls/Tip";
 import { partLabel, type Part } from "@/components/preview/part";
 import { convertLabel, type ConvertTo } from "@/hooks/useConvert";
 import type { CardRecording, PlaylistSummary } from "@/vite-env";
+import { RightClickMenu } from "./RightClickMenu";
 
 export type MenuTarget = {
   recordings: CardRecording[];
@@ -128,18 +129,7 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onPutBack,
     </MenuItem>,
   ];
   return (
-    <Menu
-      open
-      onClose={onClose}
-      anchorReference="anchorPosition"
-      anchorPosition={{ left: target.x, top: target.y }}
-      transitionDuration={0}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 320 } }, list: { "aria-label": many ? `${many} ${playlists ? "scenarios" : "clips"}` : recordings[0].name } }}
-    >
+    <RightClickMenu at={target} label={many ? `${many} ${playlists ? "scenarios" : "clips"}` : recordings[0].name} width={{ minWidth: 200, maxWidth: 320 }} onClose={onClose}>
       {isTrash && (
         <MenuItem data-track="Right-click menu > Restore" onClick={pick(() => onPutBack(recordings))}>
           <UndoIcon sx={{ fontSize: 20 }} />
@@ -190,6 +180,6 @@ export function RecordingMenu({ target, playlists, onClose, onDelete, onPutBack,
           <Keycaps hotkeys={["delete"]} />
         </Box>
       </MenuItem>
-    </Menu>
+    </RightClickMenu>
   );
 }

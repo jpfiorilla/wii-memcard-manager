@@ -1,4 +1,4 @@
-import { Box, Divider, Menu, MenuItem } from "@mui/material";
+import { Box, Divider, MenuItem } from "@mui/material";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
@@ -8,6 +8,7 @@ import { Whistle } from "@/components/lessons/Whistle";
 import { Keycaps } from "@/components/controls/Tip";
 import type { CardRecording } from "@/vite-env";
 import type { MenuTarget } from "./RecordingMenu";
+import { RightClickMenu } from "./RightClickMenu";
 
 const FOLDER_APP = /mac/i.test(navigator.platform) ? "Finder" : "its folder";
 
@@ -32,18 +33,7 @@ export function GameMenu({ target, playing, hasPart, onClose, onAsk, onMake, onE
     action();
   };
   return (
-    <Menu
-      open
-      onClose={onClose}
-      anchorReference="anchorPosition"
-      anchorPosition={{ left: target.x, top: target.y }}
-      transitionDuration={0}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      slotProps={{ paper: { sx: { minWidth: 220 } }, list: { "aria-label": game.name } }}
-    >
+    <RightClickMenu at={target} label={game.name} width={{ minWidth: 220 }} onClose={onClose}>
       <MenuItem data-track="Game menu > Ask Claude" onClick={pick(() => onAsk(game))}>
         <ChatBubbleOutlineIcon sx={{ fontSize: 20 }} />
         Ask Claude about it
@@ -76,6 +66,6 @@ export function GameMenu({ target, playing, hasPart, onClose, onAsk, onMake, onE
         <FolderOutlinedIcon sx={{ fontSize: 20 }} />
         Show the replay in {FOLDER_APP}
       </MenuItem>
-    </Menu>
+    </RightClickMenu>
   );
 }

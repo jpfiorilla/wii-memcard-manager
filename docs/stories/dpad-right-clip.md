@@ -50,8 +50,9 @@ I pressed right during a set on someone else's setup, and I have the replays now
 **10b. It was the last stock.**
 The game ends on the frame they die, so there's no time to press anything.
 *Worked when:* I press right in the first few seconds of the next game, before anything has happened, and I get the end of the last one.
-*Not built. A replay stops on that frame (checked on 4 of yours), but it does have the buttons from the countdown of the next game. The last
-game of the night has no next one, so that would need the app to keep the last stock by itself.*
+*Built (1.35.4). A replay stops on that frame (all 105 that were checked), but it does have the buttons from the countdown of the next game. Press before
+"Go", and it shows up when that game ends. Only games within 10 minutes of each other count. If you'd pressed during the stock already, it isn't made twice. The last
+game of the night has no next one, so for that there's Clip in Games.*
 
 ### Clips in the app
 

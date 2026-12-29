@@ -10,6 +10,7 @@ import { CalendarPage, Count, HEADING, headingSx } from "./DateHeading";
 import { byDate, shortDate, withoutDate } from "./dateGroups";
 import type { ClickKeys } from "./selection";
 import type { CardView } from "./useCardView";
+import { useListMotion } from "@/hooks/useListMotion";
 import { useNow } from "@/hooks/useNow";
 
 /** Keeps a passing pointer from setting off every still it crosses. */
@@ -43,7 +44,7 @@ const Quiet = ({ children }: { children: string }) => (
 
 /** Clicking it selects everything under it. */
 const DateHeading = ({ title, day, items, onSelectAll }: { title: string; day?: number; items: CardRecording[]; onSelectAll: (paths: string[]) => void }) => (
-  <Box component="h2" sx={headingSx}>
+  <Box component="h2" data-item={title} sx={headingSx}>
     <ButtonBase
       data-track="Select everything under a date"
       aria-label={`Select all ${items.length} from ${title}`}
@@ -58,6 +59,8 @@ const DateHeading = ({ title, day, items, onSelectAll }: { title: string; day?: 
 
 type CardListProps = {
   card: CardRecording[];
+  /** The playlist it is, since picking another one isn't a change to this one. */
+  list: string;
   /** Under Today, Yesterday and so on, with the date off their names. In the Trash it's when they were deleted. */
   isByDate: boolean;
   onSelectAll: (paths: string[]) => void;
@@ -76,7 +79,7 @@ type CardListProps = {
 };
 
 /** Scenarios on the card, or clips, by name or by first moment. Pointing at a still plays it in place. */
-export function CardList({ card, isByDate, onSelectAll, cardView, selected, chosen, hoveredPath, onHover, onSelect, menuPaths, onMenu }: CardListProps) {
+export function CardList({ card, list, isByDate, onSelectAll, cardView, selected, chosen, hoveredPath, onHover, onSelect, menuPaths, onMenu }: CardListProps) {
   const selectedRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isGrid = cardView === "grid";
@@ -85,6 +88,9 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
   const isTrash = Boolean(card[0]?.trashed);
   const punishes = isTrash ? [] : card.filter((r) => r.punish);
   const groups = isByDate ? byDate(isTrash ? card : card.filter((r) => !r.punish), now, (r) => r.trashed?.at ?? r.mtimeMs) : [];
+
+  const box = useRef<HTMLDivElement>(null);
+  useListMotion(box, [...groups.map((g) => g.title), ...card.map((r) => r.path)], `${list} ${cardView}`);
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => void selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path, cardView]);
@@ -99,6 +105,7 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
     const isSelected = r.path === selected?.path;
     return {
       ref: isSelected ? selectedRef : undefined,
+      "data-item": r.path,
       "aria-current": isSelected,
       "aria-pressed": chosen.includes(r),
       "data-track": `Pick savestate from ${cardView}`,
@@ -202,8 +209,10 @@ export function CardList({ card, isByDate, onSelectAll, cardView, selected, chos
 
   return (
     <Box
+      ref={box}
       onMouseLeave={() => hover(null)}
       sx={{
+        position: "relative",
         flex: 1,
         minHeight: 0,
         overflowY: "auto",

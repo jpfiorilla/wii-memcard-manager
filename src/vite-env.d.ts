@@ -167,6 +167,7 @@ export type ClipsApi = {
   onChanged: (callback: () => void) => () => void
 }
 
+/** Your whole games (main process: electron/main/games). One has `game:` and its id where a scenario has its file. */
 export type GamesApi = {
   list: () => Promise<CardRecording[]>
   /** Keeps that part, or what the D-pad would have kept on that frame, both counted from 0. */

@@ -18,11 +18,14 @@ type Hotkey = {
   withShift?: boolean;
   /** Means something else in a text field. */
   notInText?: boolean;
+  /** Means something else when there's text selected. */
+  notWithSelection?: boolean;
 };
 
 export const HOTKEYS = {
   settings: { keys: [","], cap: isMac ? "⌘ ," : "Ctrl ,", withCommand: true },
   exportVideo: { keys: ["e"], cap: isMac ? "⌘ E" : "Ctrl E", withCommand: true },
+  copyFrame: { keys: ["c"], cap: isMac ? "⌘ C" : "Ctrl C", withCommand: true, notInText: true, notWithSelection: true },
   scenarios: { keys: ["1"], cap: isMac ? "⌘ 1" : "Ctrl 1", withCommand: true },
   clips: { keys: ["2"], cap: isMac ? "⌘ 2" : "Ctrl 2", withCommand: true },
   games: { keys: ["3"], cap: isMac ? "⌘ 3" : "Ctrl 3", withCommand: true },
@@ -98,9 +101,10 @@ window.addEventListener("focusin", () => (isTabbedTo = lastWasTab), true);
 const isText = (at: EventTarget | null) => at instanceof Element && at.closest('input:not([type="checkbox"]), textarea, [contenteditable="true"]') !== null;
 
 /** Typing, a dialog or an open menu comes first, and so does a control reached with Tab when it's Space or Enter. */
-function isTaken(e: KeyboardEvent, { withCommand, notInText }: Hotkey): boolean {
+function isTaken(e: KeyboardEvent, { withCommand, notInText, notWithSelection }: Hotkey): boolean {
   if (e.altKey) return true;
   if (document.querySelector('[role="dialog"], [role="menu"]')) return true;
+  if (notWithSelection && window.getSelection()?.toString()) return true;
   if (withCommand) return Boolean(notInText) && isText(e.target);
   if (e.metaKey || e.ctrlKey) return true;
   if (!(e.target instanceof Element)) return false;

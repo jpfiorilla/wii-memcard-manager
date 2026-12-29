@@ -64,6 +64,8 @@ While she's stuck:
 | --- | --- | --- | --- |
 | **D. Shrinking box** (pick) | Everywhere she can be until she can act again. It closes in on her as the time runs out | It's when to go and where, without a number | It's wide at first, since she's so quick |
 
+- **C is the yellow of a hitbox and D is the color of the player.** Yellow is where she can hit, and her own color is where she can be, like the box on the drift cone. Both were
+  in her color at first, and they mean opposite things: stay out, and go in. Peach's range should be yellow too.
 - C goes away when she starts an aerial, and D comes in when its hitboxes are done. So there's always one of them: stay out, or go.
 - It's part of the drift button.
 - D would work for anyone's aerials. Puff first, since she's in the air the most.

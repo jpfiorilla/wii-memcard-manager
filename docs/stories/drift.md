@@ -71,6 +71,22 @@ These are falls out of hitstun, over the stage, with no jump left. Half of them 
 - It's the same for you when you're the one falling, in pink.
 - 15 frames is the reaction time the app already uses.
 
+## Jumps
+
+A second press of the button adds the opposite cone over anyone who can jump, in gray that's hardly there, since it's on most of the time.
+
+9. They still have their jump, and I see how high and how far it could get them.
+10. I'm the one with a jump, and I see what it covers from here.
+
+- From the ground it's a full hop, after jumpsquat, from how fast they're going. In the air it's their next jump. That one doesn't care how they were drifting: the stick
+  sets it from nothing (`ftCo_JumpAerial_Enter_Basic`), so it opens the same both ways.
+- It's only the way up, to the top of that one jump. Double jumping out of a jump isn't in it.
+- It's gone when they can't jump right then: in a move until its IASA, in hitstun, in shieldstun, on the ledge, and for Peach in float.
+- Ness has it from the ground only. His double jump follows its animation, and he wasn't in any replay.
+
+Checked on every jump in about 125 games. Double jumps were at the right height on all but 123 of 100,575 frames, all of those Peach, and inside it sideways on 99.8% of them. Full hops from the ground were
+at the right height on 98.8% of 108,860 frames and inside on 95.6%. Most of the rest are jumps out of the first frames of a dash, before it has any speed.
+
 ## The moment in the designs
 
 Doc gets sent up three times in a row with no jump. The third time he drifts left and fastfalls. From then on he can't get back over to where he was for 36 frames,

@@ -48,6 +48,8 @@ export type FighterPose = {
   invul?: boolean
   /** Falling with no jump left: [drift, fall, and the two of being sent]. */
   fall?: [vx: number, vy: number, kx: number, ky: number]
+  /** In the air with jumps left: how many, and how fast they're still going from being hit. */
+  jumps?: [left: number, kx?: number, ky?: number]
   /** On the frame an aerial lands: whether it was L-canceled. */
   lCancel?: boolean
 }

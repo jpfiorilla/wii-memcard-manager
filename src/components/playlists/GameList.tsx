@@ -3,6 +3,7 @@ import { Box, ButtonBase, Typography } from "@mui/material";
 import { CharacterIcon, characterLabel } from "@/components/memcard/CharacterIcon";
 import { clock } from "@/components/preview/clock";
 import { THEM } from "@/components/preview/colors";
+import { useListMotion } from "@/hooks/useListMotion";
 import { useNow } from "@/hooks/useNow";
 import type { CardRecording, GameOf } from "@/vite-env";
 import { FOCUS_BLUE, PINK_TEXT, QUIET, RADIUS, SIZE, TEXT, picked } from "@/theme/tokens";
@@ -52,17 +53,19 @@ export function GameList({ games, selected, onSelect, menuPath, onMenu }: GameLi
   const now = useNow();
   useEffect(() => void selectedRef.current?.scrollIntoView({ block: "nearest" }), [selected?.path]);
   const days = useMemo(() => byDate(games, now, (r) => r.mtimeMs).map((day) => ({ ...day, sets: bySet(day.items) })), [games, now]);
+  const box = useRef<HTMLDivElement>(null);
+  useListMotion(box, days.flatMap(({ title, sets }) => [title, ...sets.flatMap(({ games: played }) => [`${title} ${played[played.length - 1].path}`, ...played.map((r) => r.path)])]), "");
   return (
-    <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", mx: "-5px", px: "5px", scrollPaddingTop: `${HEADING}px`, scrollPaddingBottom: "4px" }}>
+    <Box ref={box} sx={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", mx: "-5px", px: "5px", scrollPaddingTop: `${HEADING}px`, scrollPaddingBottom: "4px" }}>
       {days.map(({ title, day, items, sets }) => (
         <Fragment key={title}>
-          <Box component="h2" sx={{ ...headingSx, mx: "-5px", px: "5px", gap: "6px" }}>
+          <Box component="h2" data-item={title} sx={{ ...headingSx, mx: "-5px", px: "5px", gap: "6px" }}>
             <CalendarPage day={day} />
             {title} <Count of={items.length} />
           </Box>
           {sets.map(({ games: played, score }) => (
-            <Box key={played[0].path} component="section" sx={{ mb: "8px" }}>
-              <Box component="h3" sx={{ m: 0, height: 28, display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.body, fontWeight: 500, color: TEXT }}>
+            <Box key={played[played.length - 1].path} component="section" sx={{ mb: "8px" }}>
+              <Box component="h3" data-item={`${title} ${played[played.length - 1].path}`} sx={{ m: 0, height: 28, display: "flex", alignItems: "center", gap: "6px", fontSize: SIZE.body, fontWeight: 500, color: TEXT }}>
                 {played[0].opponent !== null && <CharacterIcon ckind={played[0].opponent} costume={played[0].opponentCostume} size={17} />}
                 <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {nameOf(played[0]) ?? characterLabel(played[0].opponent ?? 0)}
@@ -77,6 +80,7 @@ export function GameList({ games, selected, onSelect, menuPath, onMenu }: GameLi
                 return (
                   <ButtonBase
                     key={r.path}
+                    data-item={r.path}
                     ref={isSelected ? selectedRef : undefined}
                     aria-current={isSelected}
                     aria-label={`${r.name}, ${clock(game.length)}`}

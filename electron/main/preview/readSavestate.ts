@@ -48,6 +48,10 @@ export type FighterPose = {
   invul?: boolean
   /** Falling with no jump left: [drift, fall, and the two of being sent]. */
   fall?: [vx: number, vy: number, kx: number, ky: number]
+  /** In fall, and Peach still has float. */
+  hasFloat?: true
+  /** Peach is floating: how fast she's going, from drifting and from being hit, and which way she faces. */
+  float?: [vx: number, kx: number, ky: number, facing: number]
   /** In the air with jumps left: how many, and how fast they're still going from being hit. */
   jumps?: [left: number, kx?: number, ky?: number]
   /** On the frame an aerial lands: whether it was L-canceled. */

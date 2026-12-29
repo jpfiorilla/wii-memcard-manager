@@ -1,6 +1,6 @@
 # What everyone else would want
 
-December 28, 2026. **Status:** ideas. Nothing is built, and none of it has been checked against games yet.
+December 28, 2026. **Status:** ideas, nothing is built. The three that help Marth most were tried on 112 games ([below](#tried-on-real-games)).
 
 The app was made by a Marth, and it tells a game the way Marth wins it: neutral, one opening, a punish, a stock. The map, clips and plus/minus all follow from that.
 This is what someone who plays something else would ask of it. It's for John, so what counts is whether it helps Marth too.
@@ -69,14 +69,44 @@ It's the openings map with paths in it instead of dots.
 
 | | For Marth | How far off |
 | --- | --- | --- |
-| **Falco 3: every time I could have gotten out of shield** (first) | He's the one in that shield, against both spacies | Closest. The plus/minus is already there |
+| **Falco 3: every time I could have gotten out of shield** | He's the one in that shield, against both spacies | Hardly happens. Whiffed shield grabs do |
 | **Sheik 1 and 2: reacted or guessed** | His own tech chases | A way to tell what committed him |
 | **Falcon 1: escapes** | He gets comboed too | Telling escapes from drops |
 | Pikachu 1, turned around | Where they recover, when he's the one edgeguarding | A new kind of map |
 | Peach 1 | Some | Small |
 | Fox, Puff, Ice Climbers | Little for now | Far |
 
+## Tried on real games
+
+112 of John's games as Marth, about 5 hours. 47 of them are against Fox and Falco. One rough pass, and only a few of the cases were looked at one by one.
+
+### Shield: the gap isn't where it goes wrong, the grab is
+
+- **Gaps he sat through** when something out of shield would have hit, with 3 frames or more to do it: 12 in the 47 spacie games. Too few to build for. Lasers are left out.
+- **What does happen:** he grabs, and it whiffs. After a hit on shield he grabbed a spacie 122 times. 66 worked, 56 didn't, and 33 of those got him punished for 27% on average and 5 stocks.
+- Against Falco, 8 of the 27 that missed were at someone already in the air from a jump. None of the 25 that worked were.
+- He's not late: about 5 frames after he could, whether it worked or not. 9 of the 56 were at someone behind him, and only 1 of the 66 that worked was.
+
+### Tech chases: early swings are a third, late ones are over half
+
+571 techs he swung at, in place or rolling. Missed techs are left out.
+
+| His move started | Hit |
+| --- | --- |
+| Before he could have reacted (under 15 frames) | 52 of 164 (32%) |
+| 15 frames or more after the tech | 240 of 407 (59%) |
+
+- The early ones that were already going when they teched are nearly all misses: 1 of 62. Some of those were never meant as a tech chase.
+- The other early ones hit a tech in place 35 of 53 times, and a roll 16 of 49. That's what a guess at tech in place looks like.
+- **What this can't say:** whether moving toward them was a guess. Two ways of telling when he committed to a direction didn't agree. The swing can be told, the movement can't yet.
+
+### Escapes: there, but too blurry
+
+691 punishes of 2 hits or more that he lived through. In 243 they didn't try anything else, and in 71 they missed while he was still stuck, so neither is his doing. In 144 they missed once he was free, and in 66 he hit back first.
+But only about half of those 144 were from close enough to be a real escape. The rest are things like needles from across the stage. It needs a better rule before it's worth showing.
+
 ## Order
 
-1. Check the first one on real games: how many gaps he sat through, and whether it's few enough to be worth looking at.
-2. If it is, designs. Three first.
+1. Shield grabs that whiffed: designs, three first.
+2. Tech chases, only for when the swing came out.
+3. Escapes wait for a better rule.

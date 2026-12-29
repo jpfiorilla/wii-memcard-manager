@@ -157,24 +157,37 @@ describe('knowing they have no jump', () => {
     expect(fallIn({ actionStateId: 88 })).toBeUndefined()
     expect(fallIn({ selfInducedSpeeds: { airX: 0, y: 1, attackX: 0, attackY: 0 } })).toBeUndefined()
   })
-  it('waits for Peach to be out of float too, which only the ground gives back', () => {
-    const PEACH = 9
-    const fallAfter = (...before: object[]) => {
-      const frames = Object.fromEntries([...before, {}, {}].map((more, f) => [f, { players: { 0: post({ positionX: 9 }), 1: post({ internalCharacterId: PEACH, ...more }) } }])) as unknown as ReplayFrames
-      return motionBetween(frames, 0, 1, before.length, 2)!.frames[0].cpu[0].fall
-    }
+  const PEACH = 9
+  const peachAfter = (...before: object[]) => {
+    const frames = Object.fromEntries([...before, {}, {}].map((more, f) => [f, { players: { 0: post({ positionX: 9 }), 1: post({ internalCharacterId: PEACH, ...more }) } }])) as unknown as ReplayFrames
+    return motionBetween(frames, 0, 1, before.length, 2)!.frames[0].cpu[0]
+  }
+  it('says when Peach still has float, which only the ground gives back', () => {
     const [ground, float, hit] = [{ isAirborne: false, actionStateId: 14 }, { actionStateId: 341 }, { actionStateId: 88 }]
-    expect(fallAfter(ground, hit)).toBeUndefined()
-    expect(fallAfter(ground, float, hit)).toEqual([0.5, -1, 0, 0.25])
-    expect(fallAfter(float, ground, hit)).toBeUndefined()
+    expect(peachAfter(ground, hit)).toMatchObject({ fall: [0.5, -1, 0, 0.25], hasFloat: true })
+    expect(peachAfter(ground, float, hit)).toMatchObject({ fall: [0.5, -1, 0, 0.25] })
+    expect(peachAfter(ground, float, hit).hasFloat).toBeUndefined()
+    expect(peachAfter(float, ground, hit).hasFloat).toBe(true)
     // Coming back after losing a stock.
-    expect(fallAfter(float, { actionStateId: 4 })).toBeUndefined()
+    expect(peachAfter(float, { actionStateId: 4 }).hasFloat).toBe(true)
   })
-  it('takes it out of movement that was kept before Peach had float', () => {
-    const frames = replay({ internalCharacterId: 9 })
+  it('says when she is floating, also during an aerial until she lets go', () => {
+    const now = (actionStateId: number, y: number, more = {}) => motionBetween(replay({ internalCharacterId: PEACH, actionStateId, jumpsRemaining: 1, selfInducedSpeeds: { airX: -0.5, y, attackX: 0, attackY: 0 }, ...more }), 0, 1, 0, 3)!.frames[1].cpu[0]
+    expect(now(341, 0).float).toEqual([-0.5, 0, 0, 1])
+    expect(now(346, 0, { facingDirection: -1 }).float).toEqual([-0.5, 0, 0, -1])
+    expect(now(346, -0.08).float).toBeUndefined()
+    expect(now(346, -0.08, { jumpsRemaining: 0 }).fall).toEqual([-0.5, -0.08, 0, 0])
+    // Letting go without one goes by its animation.
+    expect(now(342, -0.3, { jumpsRemaining: 0 }).fall).toBeUndefined()
+    // Those numbers are other moves for anyone else.
+    expect(now(346, 0, { internalCharacterId: 18 })).not.toHaveProperty('float')
+  })
+  it('adds float to movement that was kept before', () => {
+    const frames = replay({ internalCharacterId: PEACH, actionStateId: 341 })
     const before = motionBetween(replay({}), 0, 1, 0, 3)!
-    expect(before.frames[1].cpu[0].fall).toBeDefined()
-    expect(withFalls(before, 0, frames).frames[1].cpu[0].fall).toBeUndefined()
+    const now = withFalls(before, 0, frames).frames[1].cpu[0]
+    expect(now.fall).toBeUndefined()
+    expect(now.float).toEqual([0.5, 0, 0.25, 1])
   })
   it('puts it in movement that was kept before', () => {
     const frames = replay({})

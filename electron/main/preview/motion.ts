@@ -22,7 +22,7 @@ export type Motion = {
   /** Missing in movement kept before it said what was L-canceled. */
   hasLCancels?: true
   /** Missing in movement kept before it said how fast someone without a jump is falling. */
-  hasFalls?: true
+  hasFalls?: typeof FALLS
 }
 
 /** Puts what the stage was doing in movement, which starts on that frame of the game. The same movement when it can't be told. */
@@ -33,6 +33,9 @@ export function withStage(motion: Motion, stage: number, start: number, frames: 
 
 /** Movement kept before stages moved doesn't have it. */
 export const lacksStage = (motion: Motion, stage: number) => hasMovingParts(stage) && !motion.frames[0].moved
+
+/** Goes up when who's falling is worked out differently, so what was kept gets read again. */
+export const FALLS = 2
 
 /** Longer than any move. */
 const MOST_AROUND = 240
@@ -62,17 +65,32 @@ type Post = {
 
 const round = (n: number) => Math.round(n * 100) / 100
 
+const PEACH = 9
+const FLOAT = 341
+/** Being out, and coming back. */
+const LAST_DEAD = 13
+
+/** Peach still has her float: only the ground gives it back, and floating at all uses it up (has_float in ftPeach). */
+function hasFloat(frames: ReplayFrames, port: number, frame: number): boolean {
+  for (let at = frame; ; at--) {
+    const p = frames[at]?.players?.[port]?.post as Post | undefined
+    if (p && p.internalCharacterId !== PEACH) return false
+    if (p?.actionStateId === FLOAT) return false
+    if (!p || !p.isAirborne || (p.actionStateId ?? 0) <= LAST_DEAD) return true
+  }
+}
+
 /** How fast they're going while all they can do is drift down: on their own, and from being hit. */
-function fallOf(p: Post): FighterPose['fall'] {
+function fallOf(p: Post, floats: () => boolean): FighterPose['fall'] {
   const v = p.selfInducedSpeeds
-  if (!p.isAirborne || p.jumpsRemaining !== 0 || p.actionStateId === null || !canDrift(p.actionStateId) || v?.airX == null || v.y == null || v.y > 0) return undefined
+  if (!p.isAirborne || p.jumpsRemaining !== 0 || p.actionStateId === null || !canDrift(p.actionStateId) || v?.airX == null || v.y == null || v.y > 0 || floats()) return undefined
   return [v.airX, v.y, v.attackX ?? 0, v.attackY ?? 0].map((n) => Math.round(n * 1000) / 1000) as FighterPose['fall']
 }
 
-function pose(p: Post, follower: boolean): FighterPose | null {
+function pose(p: Post, follower: boolean, floats = () => false): FighterPose | null {
   const ckind = CKIND_BY_INTERNAL[p.internalCharacterId ?? -1]
   if (ckind === undefined || p.positionX === null || p.positionY === null || p.actionStateId === null) return null
-  const fall = follower ? undefined : fallOf(p)
+  const fall = follower ? undefined : fallOf(p, floats)
   const isHit = p.actionStateId >= HITSTUN[0] && p.actionStateId <= HITSTUN[1]
   return {
     ckind,
@@ -121,11 +139,12 @@ export function withFalls(motion: Motion, start: number, frames: ReplayFrames): 
   const portOf = (side: Side) => ports.find((p) => isAt(postOf(start, p), motion.frames[0][side][0]))
   const [me, them] = [portOf('hmn'), portOf('cpu')]
   if (me === undefined || them === undefined || me === them) return motion
-  const add = (poses: FighterPose[], post: Post | undefined) => {
-    const fall = post && fallOf(post)
-    return fall ? poses.map((p, i) => (i ? p : { ...p, fall })) : poses
+  const add = ([{ fall: _, ...first }, ...others]: FighterPose[], port: number, frame: number): FighterPose[] => {
+    const post = postOf(frame, port)
+    const fall = post && fallOf(post, () => hasFloat(frames, port, frame))
+    return [fall ? { ...first, fall } : first, ...others]
   }
-  return { ...motion, frames: motion.frames.map((f, i) => ({ ...f, hmn: add(f.hmn, postOf(start + i, me)), cpu: add(f.cpu, postOf(start + i, them)) })), hasFalls: true }
+  return { ...motion, frames: motion.frames.map((f, i) => ({ ...f, hmn: add(f.hmn, me, start + i), cpu: add(f.cpu, them, start + i) })), hasFalls: FALLS }
 }
 
 /** The movement of the players in those ports, from a frame on. */
@@ -135,7 +154,7 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
     [
       [postOf(frame, port), false] as const,
       [frames[frame]?.followers?.[port]?.post as Post | undefined, true] as const,
-    ].flatMap(([p, follower]) => (p ? (pose(p, follower) ?? []) : []))
+    ].flatMap(([p, follower]) => (p ? (pose(p, follower, () => hasFloat(frames, port, frame)) ?? []) : []))
 
   const out: MotionFrame[] = []
   for (let i = start; i < start + length; i++) {
@@ -148,7 +167,7 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
     out.push(items.length ? { hmn, cpu, items } : { hmn, cpu })
   }
   if (out.length < 2) return null
-  if (postOf(start, me)?.hitlagRemaining == null) return { frames: out, around: null, hasLCancels: true, hasFalls: true }
+  if (postOf(start, me)?.hitlagRemaining == null) return { frames: out, around: null, hasLCancels: true, hasFalls: FALLS }
 
   const alone = (frame: number, port: number) => {
     const p = postOf(frame, port)
@@ -171,7 +190,7 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
     }
     return { lead, tail }
   }
-  return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true, hasFalls: true }
+  return { frames: out, around: { hmn: aroundOf(me), cpu: aroundOf(them) }, hasLCancels: true, hasFalls: FALLS }
 }
 
 /** Part of it. The state each of them starts and ends in still knows how much of it there was outside the part. */

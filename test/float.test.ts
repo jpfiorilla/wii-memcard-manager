@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { airOf } from '../electron/main/preview/engine'
-import { floatSwings } from '../electron/main/preview/hitboxes'
+import { swingsFor } from '../electron/main/preview/hitboxes'
 import { REACTION, driftsAt } from '../src/components/preview/drift'
 import { alongFloat, around, floatsAt, rangeOf } from '../src/components/preview/float'
 import type { Scene } from '../src/vite-env'
 
 const [PEACH, MARTH, DREAM_LAND] = [12, 9, 28]
 const air = airOf(PEACH)!
-const swings = floatSwings(PEACH)!
+const swings = swingsFor(PEACH)!
 const range = (vx = 0, facing = 1) => {
   const shape = rangeOf(swings, alongFloat({ x: 0, y: 0 }, [vx, 0, 0], air), facing)
   const [xs, ys] = [shape.map(([x]) => x), shape.map(([, y]) => y)]
@@ -32,7 +32,7 @@ describe("Peach's float", () => {
     expect(range(1.1).right).toBeGreaterThan(range().right + 7)
     expect(range(1.1).left).toBeGreaterThan(range().left + 7)
   })
-  it('is only for her', () => expect(floatSwings(MARTH)).toBeNull())
+  it('is only for her', () => expect(swingsFor(MARTH)).toBeNull())
   it('goes straight across dents', () => {
     expect(around([[0, 0], [4, 0], [4, 4], [2, 1], [0, 4], [2, 2]])).toHaveLength(4)
   })

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { say, sayProblem, sayWhenDone } from "@/components/messages/messages";
 import { exportVideo } from "@/components/preview/exportVideo";
-import { EXPORTS_WHAT_YOU_SEE, SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, isSavedOn, savedDiMode, savedDriftMode, savedFrameDataMode } from "@/components/preview/useSavedToggle";
+import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, isSavedOn, savedDiMode, savedDriftMode, savedFrameDataMode } from "@/components/preview/useSavedToggle";
 import { partLabel, type Part } from "@/components/preview/part";
 import type { CardRecording } from "@/vite-env";
 
@@ -10,7 +10,7 @@ const FOLDER_APP = /mac/i.test(navigator.platform) ? "Finder" : "folder";
 /** Saves a scenario, or part of it, as an MP4 in Downloads. One at a time. */
 export function useExportVideo() {
   const isBusy = useRef(false);
-  return async ({ path, name: scenario }: CardRecording, part: Part | null = null) => {
+  return async ({ path, name: scenario, game }: CardRecording, part: Part | null = null) => {
     const name = part ? `${scenario} ${partLabel(part)}` : scenario;
     if (isBusy.current) return;
     isBusy.current = true;
@@ -22,13 +22,13 @@ export function useExportVideo() {
         return;
       }
       await window.preview.beginExport();
-      const matches = isSavedOn(EXPORTS_WHAT_YOU_SEE);
+      // The same as in the player, by the buttons over it.
       const video = await exportVideo(loaded.scene, {
-        hitboxes: matches && isSavedOn(SHOWS_HITBOXES),
-        di: matches ? savedDiMode() : "off",
-        drift: matches ? savedDriftMode() : "off",
-        inputs: matches && isSavedOn(SHOWS_INPUTS),
-        frameData: matches && isSavedOn(SHOWS_FRAME_DATA) ? savedFrameDataMode() : null,
+        hitboxes: isSavedOn(SHOWS_HITBOXES),
+        di: savedDiMode(),
+        drift: savedDriftMode(),
+        inputs: isSavedOn(SHOWS_INPUTS),
+        frameData: isSavedOn(SHOWS_FRAME_DATA) ? (game ? "move" : savedFrameDataMode()) : null,
         plus: isSavedOn(SHOWS_PLUS),
         part,
       });

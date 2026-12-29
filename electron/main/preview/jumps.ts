@@ -23,7 +23,8 @@ const SIDEWAYS_OTHERS: Sideways = [0.8, 0.8, 1.4]
 const upTo = (first: number, gravity: number) => Array.from({ length: Math.ceil(first / gravity) }, (_, i) => first - gravity * i)
 
 type AirJumps = NonNullable<Jumps['air']>
-const AIR = data.airJumps as unknown as Record<string, [sideways: number, force: number]>
+/** ssbm_utils has 0.9 for Ganon. He goes 1 in replays. */
+const AIR: Record<string, number[]> = { ...data.airJumps, 25: [1, data.airJumps[25][1]] }
 /** Puff and Kirby, whose jumps get weaker: ftCo_800D74A4. Puff is measured, Kirby is from ssbm_utils. */
 const MANY: Record<number, { sideways: number; accel: number; forces: number[] }> = {
   4: { sideways: 0.532, accel: 0.06, forces: [2, 2, 1.73, 1.56, 1.33] },

@@ -9,7 +9,7 @@ import type { Who } from "./marks";
 type Point = [x: number, y: number];
 /** A move's hitboxes from its first active frame on, three numbers each: x, y and radius. */
 type Hits = [firstFrame: number, boxes: number[][]];
-/** On each frame from now on, the outline of everything a float aerial could be hitting by then, facing right and standing still. */
+/** On each frame from now on, the outline of everything an aerial could be hitting by then, facing right and standing still. */
 export type Swings = Point[][];
 export type Float = {
   who: Who;
@@ -37,8 +37,8 @@ export function around(points: Point[]): Point[] {
   return [...half(sorted), ...half(sorted.toReversed())];
 }
 
-/** She can let go of float during any of them, and falls with it still out. */
-export function swingsOf(moves: Hits[], { gravity, fall }: Air): Swings {
+/** With `letsGo`, she can also let go of float during any of them, and falls with it still out. */
+export function swingsOf(moves: Hits[], { gravity, fall }: Air, letsGo = false): Swings {
   const drops = [0];
   let vy = 0;
   for (let i = 1; i < REACTION; i++) drops.push(drops[i - 1] + (vy = Math.max(-fall, vy - gravity)));
@@ -47,7 +47,7 @@ export function swingsOf(moves: Hits[], { gravity, fall }: Air): Swings {
       moves.flatMap(([first, boxes]) =>
         boxes.slice(0, Math.max(0, by - first + 1)).flatMap((flat, i) =>
           Array.from({ length: flat.length / 3 }, (_, box) => flat.slice(box * 3, box * 3 + 3)).flatMap(([x, y, r]) =>
-            [0, drops[first + i - 1]].flatMap((drop) =>
+            (letsGo ? [0, drops[first + i - 1]] : [0]).flatMap((drop) =>
               Array.from({ length: CORNERS }, (_, c): Point => {
                 const turn = (c / CORNERS) * 2 * Math.PI;
                 return [x + r * Math.cos(turn), y + drop + r * Math.sin(turn)];
@@ -62,7 +62,7 @@ export function swingsOf(moves: Hits[], { gravity, fall }: Air): Swings {
 
 /** Everywhere she could hit within 15 frames, from where she is and how fast she's drifting. */
 export const rangeOf = (swings: Swings, reach: Reach[], facing: number): Point[] =>
-  around(swings.flatMap((shape, by) => shape.flatMap(([x, y]): Point[] => [reach[by].left, reach[by].right].map((from) => [from + x * facing, reach[by].high + y]))));
+  around(swings.flatMap((shape, by) => shape.flatMap(([x, y]) => [reach[by].left, reach[by].right].flatMap((from): Point[] => [reach[by].low, reach[by].high].map((feet) => [from + x * facing, feet + y])))));
 
 /** Drifting, without going down. */
 export const alongFloat = (s: { x: number; y: number }, [vx, kx, ky]: readonly number[], air: Air): Reach[] =>

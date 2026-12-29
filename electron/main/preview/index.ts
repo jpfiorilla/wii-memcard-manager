@@ -28,6 +28,7 @@ import { hasMovingParts } from './movingStages'
 import { readSavestate, type Savestate } from './readSavestate'
 import { likelyReplays } from './likelyReplays'
 import { buildScene, type Scene } from './scene'
+import { registerCopyFrameIpc } from './copyFrame'
 import { ghostOf, type Who } from './whatIf'
 import { isMove, type Ghost } from '../../../src/components/preview/tries'
 
@@ -196,6 +197,7 @@ async function whatIf(gciPath: string, who: Who, move: string, at: number): Prom
 }
 
 export function registerPreviewIpc() {
+  registerCopyFrameIpc()
   ipcMain.handle('preview:whatIf', (_e, gciPath: string, who: Who, move: string, at: number) => whatIf(gciPath, who, move, at))
   ipcMain.handle('preview:get', (_e, gciPath: string, still?: boolean, isWhole?: boolean) => preview(gciPath, still === true, isWhole === true))
 }

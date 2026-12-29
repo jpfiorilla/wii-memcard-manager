@@ -31,7 +31,7 @@ clip rules, padding). Saving the file applies it, waiting for any game in progre
 run the settings are carried over from `~/code/slp-autoclip/config.json` if it exists.
 
 **Hotkeys:** Space or `K` plays and pauses, `←` `→` go 2 seconds, `J` `L` go 4, `,` `.` go 1 frame, `H` shows hitboxes, `D` shows DI while it plays, then also the stick, `S` shows drift, `C` shows
-controller inputs, `↑` `↓` pick the previous or next scenario, `⌫` deletes, `⌘Z` takes back the last delete or convert, `⌘E` (`Ctrl+E`) puts a 480p MP4 of the one playing (73:60, like Melee) in Downloads, `⌘U` gets the newest version and restarts in it, and `⌘,` (`Ctrl+,`) opens settings. They're all defined in
+controller inputs, `↑` `↓` pick the previous or next scenario, `⌫` deletes, `⌘Z` takes back the last delete or convert, `⌘E` (`Ctrl+E`) puts a 480p MP4 of the one playing (73:60, like Melee) in Downloads, with whatever you have on in the player, `⌘U` gets the newest version and restarts in it, and `⌘,` (`Ctrl+,`) opens settings. They're all defined in
 `src/hotkeys.ts`; use `Tip` to show one in a tooltip.
 
 **Auto-Improover (scenarios on D-pad down):** press D-pad down during a game and, when it ends, the app writes a
@@ -52,7 +52,7 @@ with , and . and you also see the rest of the way they go, the first frame they 
 replay is still there and new enough to say (Slippi 3.18; Randall works with any).
 
 **Clips (D-pad right):** press D-pad right after something good and keep playing. When the game ends, the whole stock you just
-took, or are about to, shows up in the Clips tab (Command 2) by the day you played, and play like scenarios do. If nobody died around then, it's the last 20 seconds. Trim one with Command T. They never go on the memory card.
+took, or are about to, shows up in the Clips tab (Command 2) by the day you played, and play like scenarios do. If nobody died around then, it's the last 20 seconds. Too late for the last stock? Press it during the countdown of the next game. Trim one with Command T. They never go on the memory card.
 Pressed the wrong one? Convert to scenario or Convert to clip in the right-click menu makes it what the other button would have. Games already
 in your replays folder are looked through too. Pressing right by accident while pressing down doesn't count, and neither do presses by
 your opponent.

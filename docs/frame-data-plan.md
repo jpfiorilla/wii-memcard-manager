@@ -158,4 +158,4 @@ like "upB land". "Waveland" is only for airdodging into the ground.
   only show a count.
 - Peach's grab, getup and knockdown are listed a frame too long.
 - Nana isn't shown.
-- MP4s include it when "Show hitboxes, inputs and frame data" is on (Settings, MP4 export).
+- MP4s include it when it's on in the player.

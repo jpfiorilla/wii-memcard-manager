@@ -37,6 +37,7 @@ const THROW_LENGTHS: Record<number, Record<number, number>> = {
 
 /** Frames into the scenario, up to but not including the second one. */
 type Range = [from: number, to: number]
+/** What a character is doing for a stretch of frames. */
 export type FrameState = {
   from: number
   to: number

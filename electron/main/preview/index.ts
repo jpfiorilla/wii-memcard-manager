@@ -31,7 +31,7 @@ import { buildScene, type Scene } from './scene'
 import { ghostOf, type Who } from './whatIf'
 import { isMove, type Ghost } from '../../../src/components/preview/tries'
 
-export type PreviewResult = { ok: true; scene: Scene } | { ok: false; error: string }
+type PreviewResult = { ok: true; scene: Scene } | { ok: false; error: string }
 
 const motionDir = () => path.join(app.getPath('userData'), 'previews')
 const motionFile = (gci: Uint8Array) =>

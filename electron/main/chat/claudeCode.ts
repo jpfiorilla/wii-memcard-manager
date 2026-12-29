@@ -29,7 +29,7 @@ const EARLIER_TURNS = 8
 export type PlanStatus = 'missing' | 'signedOut' | 'ready'
 
 /** Signed out of the plan, so asking again won't help until that changes. */
-export class SignedOut extends Error {}
+class SignedOut extends Error {}
 
 /** Without API keys meant for other programs, which it would use and bill instead of his plan. */
 export function environment(bin: string): NodeJS.ProcessEnv {
@@ -81,7 +81,7 @@ type Line =
   | { type: 'system'; subtype: string; mcp_servers?: { name: string; status: string }[] }
   | { type: 'user' | 'stream_event' }
 
-export type Runner = { bin: string; /** Before its own, for tests. */ flags?: string[]; env: NodeJS.ProcessEnv; cwd: string; server: { command: string; args: string[]; env: Record<string, string> } }
+type Runner = { bin: string; /** Before its own, for tests. */ flags?: string[]; env: NodeJS.ProcessEnv; cwd: string; server: { command: string; args: string[]; env: Record<string, string> } }
 
 /** One run of it: everything it may use is given here, and nothing else of his is loaded. */
 function runOnce(r: Runner, token: string, system: string, tools: string[], prompt: string, signal?: AbortSignal): Promise<string> {

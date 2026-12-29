@@ -1,6 +1,6 @@
 # Puff in the air
 
-December 28, 2026. **Status:** designed, not built.
+December 28, 2026. **Status:** built: C and D. The looks are worth another round once they've been used for a while, together with [Peach's](float.md).
 
 The [drift cone](drift.md) waits until someone is out of jumps, and Puff has five. It wouldn't help much if it were there. This is about what there is to go by instead.
 
@@ -56,21 +56,25 @@ While she can act:
 | --- | --- | --- | --- |
 | A. Box | Where she can be in 15 frames | Same as on the drift cone | It doesn't say what's dangerous, and it's wide wherever she is |
 | B. Everything | Everywhere she can hit in 15 frames, with any aerial and a jump | All of it is true | Half the screen. It says to be somewhere else |
-| **C. bAir** (pick) | Only bAir, without a jump | One shape to stay out of, and it's what she does. It shows which way she's facing | She can still jump at him, or nAir |
+| **C. bAir** (built) | Only bAir, without a jump | One shape to stay out of, and it's what she does. It shows which way she's facing | She can still jump at him, or nAir |
 
 While she's stuck:
 
 | | What it is | Good | Bad |
 | --- | --- | --- | --- |
-| **D. Shrinking box** (pick) | Everywhere she can be until she can act again. It closes in on her as the time runs out | It's when to go and where, without a number | It's wide at first, since she's so quick |
+| **D. Shrinking box** (built) | Everywhere she can be until she can act again. It closes in on her as the time runs out | It's when to go and where, without a number | It's wide at first, since she's so quick |
 
 - **C is the yellow of a hitbox and D is the color of the player.** Yellow is where she can hit, and her own color is where she can be, like the box on the drift cone. Both were
-  in her color at first, and they mean opposite things: stay out, and go in. Peach's range should be yellow too.
+  in her color at first, and they mean opposite things: stay out, and go in. Peach's range is yellow too.
 - C goes away when she starts an aerial, and D comes in when its hitboxes are done. So there's always one of them: stay out, or go.
-- It's part of the drift button.
+- It's part of the drift button. With no jump left she has the drift cone instead of C.
+- D is there after any of her aerials, not only bAir, and not when it hit.
 - D would work for anyone's aerials. Puff first, since she's in the air the most.
 
 ## Not known yet
 
 - Kirby has the jumps without the drift. There's no game against him to check on.
-- Landing cuts bAir short, and then it's landing lag that she's stuck in. D has to know about that.
+- Landing cuts an aerial short, and then it's landing lag that she's stuck in. D goes away when she lands.
+- Jumping first isn't in C. About a quarter of the frames before a bAir hit had one, and he was mostly outside of it then.
+
+Checked on the same 16 games: while she was stuck she stayed in the box on 113,936 of 114,603 checks, and on the frames before a bAir hit without a jump he was inside C on 392 of 411.

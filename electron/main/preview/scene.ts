@@ -5,7 +5,7 @@ import { airOf, type Air } from './engine'
 import { jumpsOf } from './jumps'
 import { isDoubleJump, isSameState, statesOf, withConnections, type FrameState } from './frameStates'
 import type { Swings } from '../../../src/components/preview/float'
-import { PEACH, floatSwings, hitboxesOf, type Hitbox } from './hitboxes'
+import { hitboxesOf, swingsFor, type Hitbox } from './hitboxes'
 import type { ControllerInput, Inputs } from './inputs'
 import { withLMisses } from './lCancels'
 import type { Motion, MotionFrame, Projectile } from './motion'
@@ -38,6 +38,8 @@ export type SceneSprite = {
   hasFloat?: true
   /** Peach is floating: how fast she's going, from drifting and from being hit, and which way she faces. */
   float?: [vx: number, kx: number, ky: number, facing: number]
+  /** Puff in the air, and not in hitstun: how fast she's going, on her own and from being hit, and which way she faces. */
+  weave?: [vx: number, vy: number, kx: number, ky: number, facing: number]
   /** In the air with jumps left: how many, and how fast they're still going from being hit. */
   jumps?: [left: number, kx?: number, ky?: number]
   /** A fast fall during a double jump is gone when its animation ends: ftCo_Fall. */
@@ -62,7 +64,7 @@ export type Scene = {
   punishes?: Punish[]
   /** How each of them jumps. */
   jumps?: [hmn: Jumps | null, cpu: Jumps | null]
-  /** What Peach can hit with out of float. */
+  /** What Peach can hit with out of float, and Puff with bAir. */
   swings?: [hmn: Swings | null, cpu: Swings | null]
   /** How each of them moves in the air. */
   air?: [hmn: Air | null, cpu: Air | null]
@@ -169,6 +171,7 @@ export async function buildScene(
       if (p.fall) sprite.fall = p.fall
       if (p.hasFloat) sprite.hasFloat = true
       if (p.float) sprite.float = p.float
+      if (p.weave) sprite.weave = p.weave
       if (p.jumps) sprite.jumps = p.jumps
       if (p.fall && isDoubleJump(p)) sprite.losesFastFall = true
       if (p.action <= LAST_DEAD) sprite.isGone = true
@@ -204,7 +207,7 @@ export async function buildScene(
     return frame
   })
   const ruler = out.length > 1 ? await rulerFor(base.hmn, art) : null
-  const scene: Scene = { ...base, outlines, frames: out, air: [airOf(base.hmn), airOf(base.cpu)], jumps: [jumpsOf(base.hmn), jumpsOf(base.cpu)], ...((base.hmn === PEACH || base.cpu === PEACH) && { swings: [floatSwings(base.hmn), floatSwings(base.cpu)] as Scene['swings'] }), ...(ruler && { ruler }) }
+  const scene: Scene = { ...base, outlines, frames: out, air: [airOf(base.hmn), airOf(base.cpu)], jumps: [jumpsOf(base.hmn), jumpsOf(base.cpu)], swings: [swingsFor(base.hmn), swingsFor(base.cpu)], ...(ruler && { ruler }) }
   if (!around) return scene
   const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
     const poses = frames.map((f) => f[side][0])

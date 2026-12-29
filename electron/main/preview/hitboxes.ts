@@ -17,7 +17,14 @@ export function hitboxesOf(p: FighterPose, facing: number): Hitbox[] {
   return out
 }
 
-export const PEACH = 12
+const [PEACH, PUFF] = [12, 15]
 const FLOAT_AERIALS = [344, 345, 346, 347, 348]
-let ofPeach: Swings | undefined
-export const floatSwings = (ckind: number): Swings | null => (ckind === PEACH ? (ofPeach ??= swingsOf(FLOAT_AERIALS.map((action) => moves[PEACH][action]), airOf(PEACH)!)) : null)
+const BAIR = 67
+const known = new Map<number, Swings>()
+/** What there is to stay out of: anything Peach does out of float, and Puff's bAir. Null for everyone else. */
+export function swingsFor(ckind: number): Swings | null {
+  if (ckind !== PEACH && ckind !== PUFF) return null
+  const swings = known.get(ckind) ?? swingsOf((ckind === PEACH ? FLOAT_AERIALS : [BAIR]).map((action) => moves[ckind][action]), airOf(ckind)!, ckind === PEACH)
+  known.set(ckind, swings)
+  return swings
+}

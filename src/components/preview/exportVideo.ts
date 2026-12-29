@@ -12,6 +12,8 @@ import { roomWhilePlaying, sentAt } from "./hitstun";
 import { driftsAt, type Drift } from "./drift";
 import { DriftMarks } from "./DriftMarks";
 import { fade, type Faded } from "./driftFade";
+import { floatsAt, type Float } from "./float";
+import { FloatMarks } from "./FloatMarks";
 import { RiseMarks } from "./RiseMarks";
 import { risesAt, type Rise } from "./rises";
 import { DiStickMark } from "./DiStickMark";
@@ -149,12 +151,14 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
   try {
     await output.start();
     let drifts: Faded<Drift>[] = [];
+    let floats: Faded<Float>[] = [];
     let rises: Faded<Rise>[] = [];
     for (let at = from; at < to; at++) {
       const frame = scene.frames[at];
       const held = (inputs && frame.inputs) || [];
       const ahead = showsDi ? sentAt(scene, at) : [];
       if (drift !== "off") drifts = fade(drifts, driftsAt(scene, at), 1000 / FPS);
+      if (drift !== "off") floats = fade(floats, floatsAt(scene, at), 1000 / FPS);
       if (drift === "jumps") rises = fade(rises, risesAt(scene, at), 1000 / FPS);
       const scale = Math.max(1, Number(cameras[at].split(" ")[2]) / USUAL_WIDTH);
       const sticks = di !== "stick" ? [] : diSticks(scene, at, ahead, cameras[at], scale, plus ? plusTag(scene, at, cameras[at], scale) : null);
@@ -163,7 +167,7 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
           createElement(
             Fragment,
             null,
-            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT, behind: createElement(Fragment, null, rises.length > 0 && createElement(RiseMarks, { rises, scale }), drifts.length > 0 && createElement(DriftMarks, { drifts, scale, isPaused: false }), ahead.length > 0 && createElement(WhereTo, { scene, ahead, scale })) }, ...sticks.map((mark, key) => createElement(DiStickMark, { key, mark, scale }))),
+            createElement(ScenePicture, { scene, at, camera: cameras[at], showsHitboxes: hitboxes, width: WIDTH, height: HEIGHT, behind: createElement(Fragment, null, rises.length > 0 && createElement(RiseMarks, { rises, scale }), drifts.length > 0 && createElement(DriftMarks, { drifts, scale, isPaused: false }), floats.length > 0 && createElement(FloatMarks, { floats, scale }), ahead.length > 0 && createElement(WhereTo, { scene, ahead, scale })) }, ...sticks.map((mark, key) => createElement(DiStickMark, { key, mark, scale }))),
             ...held.map((input, i) => input && createElement(Controller, { key: i, input, label: i ? "them" : "you" })),
           ),
         ),

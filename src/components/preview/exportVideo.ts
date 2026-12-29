@@ -20,7 +20,7 @@ import { WhereTo } from "./HitstunMarks";
 import { ScenePicture } from "./ScenePicture";
 import type { Part } from "./part";
 import { LCANCEL_SIZE, lCancelTags } from "./lCancel";
-import { PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
+import { PLUS_SIZE, plusTag } from "./plusMinus";
 import { USUAL_WIDTH } from "./StageMarks";
 import { percentShake } from "./frameCount";
 import { FRAME_DATA_FONTS, LANES_HEIGHT, STRIP, drawLanes, drawStrip } from "./frameData";
@@ -113,7 +113,7 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   const colorOf = (who: "you" | "them") => (who === "you" ? PINK_TEXT : THEM);
   const plus = plusTag(scene, at, camera, scale);
   const tags = lCancelTags(scene, at, camera, scale, covered, plus).map(({ text, x, y, who }): Tag => ({ text, x, y, color: colorOf(who), size: LCANCEL_SIZE, opacity: 1 }));
-  if (plus) tags.push({ text: plus.text, x: plus.x, y: plus.y, color: colorOf(plus.who), size: PLUS_SIZE, opacity: plus.isTooLate ? TOO_LATE_OPACITY : 1 });
+  if (plus) tags.push({ text: plus.text, x: plus.x, y: plus.y, color: colorOf(plus.who), size: PLUS_SIZE, opacity: plus.opacity });
   drawTags(ctx, camera, scale, tags);
 }
 

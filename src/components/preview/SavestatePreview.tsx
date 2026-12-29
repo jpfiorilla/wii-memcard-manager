@@ -33,7 +33,7 @@ import { useAspect } from "./useAspect";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { lCancelTags } from "./lCancel";
 import { LCancelMark } from "./LCancelMark";
-import { MOVE_SIZE, PLUS_SIZE, TOO_LATE_OPACITY, plusTag } from "./plusMinus";
+import { MOVE_SIZE, PLUS_SIZE, plusTag } from "./plusMinus";
 import { PunishMarks } from "./PunishMarks";
 import { StockMarks, StocksNow, stocksAt } from "./StockMarks";
 import { clock } from "./clock";
@@ -405,7 +405,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
           <LCancelMark key={tag.who} tag={tag} scale={scale} isPaused={isHeld && !isScrubbing} />
         ))}
         {plus && (
-          <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.isTooLate && TOO_LATE_OPACITY} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
+          <StageText testId="plus" x={plus.x} y={plus.y} size={PLUS_SIZE} color={plus.who === "you" ? PINK_TEXT : THEM} scale={scale} opacity={plus.opacity} after={plus.move ? { text: plus.move, size: MOVE_SIZE } : undefined}>
             {plus.text}
           </StageText>
         )}

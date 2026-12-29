@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { ckindName, decodeTmceExportHeader, opponentOf } from './gcmemcard/tmceExportHeader'
+import { uniqueDest } from './uniqueDest'
 
 /**
  * Keep the GCI folder's root as the working set: the newest `keep` recordings stay at the root
@@ -9,9 +10,9 @@ import { ckindName, decodeTmceExportHeader, opponentOf } from './gcmemcard/tmceE
  * every move is appended to `.organize-log.jsonl` in the folder so it can be undone.
  */
 
-export type OrganizeMove = { from: string; to: string; opponent: string }
+type OrganizeMove = { from: string; to: string; opponent: string }
 
-export type RootGci = { absPath: string; mtimeMs: number }
+type RootGci = { absPath: string; mtimeMs: number }
 
 /** Pure planning step (unit-tested): which root files move where. */
 export function planOrganize(
@@ -29,19 +30,6 @@ export function planOrganize(
     plan.push({ absPath: g.absPath, folder: name })
   }
   return plan
-}
-
-async function uniqueDest(dir: string, base: string): Promise<string> {
-  const ext = path.extname(base)
-  const stem = base.slice(0, base.length - ext.length)
-  for (let i = 1; ; i++) {
-    const candidate = path.join(dir, i === 1 ? base : `${stem} (${i})${ext}`)
-    try {
-      await fs.access(candidate)
-    } catch {
-      return candidate
-    }
-  }
 }
 
 export async function organizeGciFolder(

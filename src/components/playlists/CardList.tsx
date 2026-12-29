@@ -5,7 +5,7 @@ import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import { signed } from "@/components/preview/plusMinus";
 import { StillPreview } from "@/components/preview/StillPreview";
 import type { CardRecording, MissedPunish } from "@/vite-env";
-import { FIELD, FOCUS_BLUE, HOVER, ON_STAGE_BACKGROUND, RADIUS, PINK, PINK_TEXT, QUIET, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
+import { FOCUS_BLUE, HOVER, ON_STAGE_BACKGROUND, RADIUS, PINK, PINK_TEXT, QUIET, SIZE, STAGE, TEXT, VOID, chosenOfMany, notChosen, picked } from "@/theme/tokens";
 import { CalendarPage, Count, HEADING, headingSx } from "./DateHeading";
 import { byDate, shortDate, withoutDate } from "./dateGroups";
 import type { ClickKeys } from "./selection";

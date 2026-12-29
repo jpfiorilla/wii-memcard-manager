@@ -35,7 +35,7 @@ function resultMessage(code: MemcardResultCode): string {
   }
 }
 
-export type ImportIntoRawOptions = {
+type ImportIntoRawOptions = {
   /** When GCI dentry m_time is 0, use this GC seconds-since-2000 (otherwise current time). */
   mTimeGcSeconds?: number
   /**

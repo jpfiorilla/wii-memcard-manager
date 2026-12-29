@@ -1,4 +1,24 @@
 /// <reference types='vite/client' />
+/** What the window gets from the main process. Types that the main process has too come from there, so they can't be different. */
+import type { PlanStatus } from '../electron/main/chat/claudeCode'
+import type { ChatState } from '../electron/main/chat'
+import type { ChatSettings } from '../electron/main/chat/store'
+import type { Level as ChatLevel, Note as ChatNote, Turn as ChatTurn } from '../electron/main/chat/types'
+import type { PlayerNames } from '../electron/main/clipper/whoPlayed'
+import type { Opening, Openings } from '../electron/main/games/openings'
+import type { GameStock } from '../electron/main/games/read'
+import type { PlaylistView as AnyPlaylistView } from '../electron/main/memcard/playlistActions'
+import type { CustomPlaylist, PlaylistOrder, PlaylistSummary } from '../electron/main/playlists'
+import type { FrameState } from '../electron/main/preview/frameStates'
+import type { ControllerInput } from '../electron/main/preview/inputs'
+import type { Scene, SceneFrame, SceneSprite } from '../electron/main/preview/scene'
+import type { UpdateState } from '../electron/main/updates'
+import type { MemcardUserSettings } from '../electron/main/userSettings'
+import type { WiiSyncStatus } from '../electron/main/wiiSync'
+import type { WiiSyncDelivery, WiiSyncRequestLog } from '../electron/main/wiiSyncServer'
+import type { BatchProgress as SavestateBatchProgress, BatchRequest as SavestateBatchRequest, BatchScan as SavestateBatchScan, BatchSetup as SavestateBatchSetup, BatchSetupWithTag as SavestateBatchSetupWithTag, FolderNode as SavestateFolderNode } from '../electron/main/clipper/batchSavestates'
+
+export type { ChatLevel, ChatNote, ChatSettings, ChatState, ChatTurn, ControllerInput, CustomPlaylist, FrameState, GameStock, MemcardUserSettings, Opening, Openings, PlanStatus, PlayerNames, PlaylistOrder, PlaylistSummary, SavestateBatchProgress, SavestateBatchRequest, SavestateBatchScan, SavestateBatchSetup, SavestateBatchSetupWithTag, SavestateFolderNode, Scene, SceneFrame, SceneSprite, UpdateState, WiiSyncDelivery, WiiSyncRequestLog, WiiSyncStatus }
 
 export type MemcardFolderEvent = {
   rootDir: string
@@ -6,62 +26,7 @@ export type MemcardFolderEvent = {
   filePath: string
 }
 
-export type MemcardUserSettings = {
-  gciFolder: string | null
-  folderWatchEnabled: boolean
-  stagingDir: string | null
-  gciBatchDebounceMs: number
-  nintendontSavesRelativePath: string
-  autoBuildRaw: boolean
-  autoCopyToSd: boolean
-  confirmBeforeSdCopy: boolean
-  gciFilenameSanitize: 'none' | 'ascii-title' | 'ascii-upper' | 'ascii-lower' | 'tmce-short'
-  notificationsEnabled: boolean
-  wiiSyncEnabled: boolean
-  wiiSyncPort: number
-  maxReplaysPerCard: number
-  autoOrganizeGcis: boolean
-  mainCharacter: number | null
-  mainCostume: number | null
-  activePlaylist: string
-  customPlaylists: CustomPlaylist[]
-  includeArchive: boolean
-  shuffleSeed: number
-}
-
-export type PlaylistOrder = 'newest' | 'shuffle'
-
-export type CustomPlaylist = {
-  id: string
-  name: string
-  /** Opponent character ids (Melee CKIND); empty = any matchup. */
-  matchups: number[]
-  order: PlaylistOrder
-  count: number
-  /** Hand-picked scenarios, instead of the rules above. */
-  scenarios?: string[]
-}
-
-export type PlaylistSummary = {
-  id: string
-  name: string
-  group: 'recent' | 'matchup' | 'yours'
-  description: string
-  opponent?: number
-  available: number
-  shuffles: boolean
-  /** Hand-picked playlists: ids of what's in it. */
-  scenarios?: string[]
-  /** When it was last changed or put on the card. */
-  usedAt?: number
-}
-
-/** `name` is the one TM:CE's list shows. */
-/** What's known about someone, from most to least identifying. */
-export type PlayerNames = { tag?: string; code?: string; nametag?: string; username?: string }
 export type CardRecording = { id: string; against?: PlayerNames; path: string; name: string; opponent: number | null; opponentCostume?: number; mtimeMs: number; punish?: MissedPunish; /** What's left of a clip, counted in all of it. */ trim?: { from: number; to: number }; trashed?: Trashed; game?: GameOf }
-/** One stock in a game, in the player's frames. `to` is the frame they died on, or the last one. */
-export type GameStock = { who: 'you' | 'them'; from: number; to: number; percent: number; isLost: boolean }
 /** How a whole game went. `left` is your stocks, then theirs. */
 export type GameOf = { stage: number; you: { ckind: number; costume: number }; length: number; stocks: GameStock[]; left: [number, number]; winner: 'you' | 'them' | null }
 /** When it was deleted, and where. */
@@ -69,45 +34,7 @@ export type Trashed = { at: number; from: 'scenarios' | 'clips' | 'wii' }
 /** What there was, how plus you were, and where in the clip. */
 export type MissedPunish = { move: string; plus: number; at: number }
 
-export type PlaylistView = {
-  folder: string | null
-  active: string
-  activeName: string
-  shuffles: boolean
-  playlists: PlaylistSummary[]
-  card: CardRecording[]
-  gameSaves: number
-  recordingCount: number
-  archiveCount: number
-  includeArchive: boolean
-  cap: number
-}
-
-export type WiiSyncRequestLog = {
-  at: number
-  remoteAddress: string | undefined
-  fileName: string
-  status: number
-}
-
-export type WiiSyncStatus = {
-  enabled: boolean
-  running: boolean
-  port: number | null
-  discovery: boolean
-  addresses: string[]
-  error: string | null
-  lastRequest: WiiSyncRequestLog | null
-}
-
-export type WiiSyncDelivery = {
-  fileName: string
-  localPath: string
-  etag: string
-  bytes: number
-  remoteAddress: string | undefined
-}
-
+export type PlaylistView = Omit<AnyPlaylistView, 'card'> & { card: CardRecording[] }
 
 export type MemcardApi = {
   getUserSettings: () => Promise<MemcardUserSettings>
@@ -148,24 +75,6 @@ export type ClipperApi = {
   onChanged: (callback: (state: ClipperState) => void) => () => void
 }
 
-/** Make savestates from a folder of old replays (main process: electron/main/clipper/batchSavestates.ts). */
-export type SavestateBatchSetup = { base: string; sub: string; includeSubfolders: boolean }
-export type SavestateBatchRequest = SavestateBatchSetup & { redo: boolean }
-export type SavestateBatchSetupWithTag = SavestateBatchSetup & { tag: string }
-export type SavestateFolderNode = { rel: string; name: string; depth: number; direct: number; total: number }
-export type SavestateBatchScan = { total: number; done: number; todo: number; blocker: string | null }
-export type SavestateBatchProgress = {
-  running: boolean
-  folder: string
-  games: number
-  processed: number
-  current: string | null
-  made: { name: string; game: string }[]
-  skipped: { game: string; frame?: number; error: string }[]
-  gamesWithPresses: number
-  notYours: { game: string; reason: string }[]
-  cancelled: boolean
-}
 export type SavestatesApi = {
   getSetup: () => Promise<SavestateBatchSetupWithTag>
   setBase: (base: string) => Promise<SavestateBatchSetupWithTag>
@@ -185,80 +94,6 @@ export type SavestatesApi = {
   onProgress: (callback: (progress: SavestateBatchProgress) => void) => () => void
 }
 
-/** What a savestate looks like (main process: electron/main/preview). */
-export type SceneSprite = {
-  o: number
-  t: string
-  you: boolean
-  x: number
-  y: number
-  follower?: boolean
-  invul?: true
-  /** Between losing a stock and coming back: not in the picture. */
-  isGone?: true
-  shield?: [number, number, number]
-  hitboxes?: [x: number, y: number, radius: number][]
-  /** How fast they're going while all they have left is drift: on their own, and from being hit. */
-  fall?: [vx: number, vy: number, kx: number, ky: number]
-  /** In fall, and Peach still has float. */
-  hasFloat?: true
-  /** Peach is floating: how fast she's going, from drifting and from being hit, and which way she faces. */
-  float?: [vx: number, kx: number, ky: number, facing: number]
-  /** In the air with jumps left: how many, and how fast they're still going from being hit. */
-  jumps?: [left: number, kx?: number, ky?: number]
-  /** A fast fall during a double jump is gone when its animation ends: ftCo_Fall. */
-  losesFastFall?: true
-}
-/** Button bits, stick x and y, C-stick x and y (each -80 to 80), and trigger (0 to 140). */
-export type ControllerInput = [buttons: number, x: number, y: number, cx: number, cy: number, trigger: number]
-export type SceneFrame = {
-  sprites: SceneSprite[]
-  percents: [number, number]
-  items?: { x: number; y: number; /** Part of the stage, like the Shy Guys on Yoshi's. */ isStage?: true }[]
-  rings?: { x: number; y: number; age: number }[]
-  /** [left, right, height]. Where platforms that move are, when the replay says. */
-  platforms?: [number, number, number][]
-  randall?: [number, number, number]
-  /** Which of Pokemon Stadium's transformations are up, and how far. */
-  stadium?: import('./components/preview/stadium').Standing[]
-  inputs?: [you: ControllerInput | null, them: ControllerInput | null]
-}
-/** What a character is doing for a stretch of frames (main process: electron/main/preview/frameStates.ts). */
-export type FrameState = {
-  from: number
-  to: number
-  name: string
-  kind: "move" | "hitstun" | "shieldstun" | "open"
-  counts: number[]
-  length?: number
-  iasa?: number
-  hits?: [number, number][]
-  invul?: [from: number, to: number][]
-  charging?: [from: number, to: number][]
-  connected?: [from: number, to: number][]
-  lCanceled?: boolean
-  lMissedBy?: number | null
-  ledge?: [from: number, to: number]
-  invulTo?: number
-}
-export type Scene = {
-  stage: number
-  hmn: number
-  cpu: number
-  hmnCostume: number
-  cpuCostume: number
-  outlines: string[]
-  frames: SceneFrame[]
-  states?: [you: FrameState[], them: FrameState[]]
-  ruler?: { name: string; outline: string; t: string; height: number }
-  punishes?: import("./components/preview/punishes").Punish[]
-  /** How each of them jumps. */
-  jumps?: [you: import("./components/preview/rises").Jumps | null, them: import("./components/preview/rises").Jumps | null]
-  /** What Peach can hit with out of float. */
-  swings?: [you: import("./components/preview/float").Swings | null, them: import("./components/preview/float").Swings | null]
-  /** How each of them moves in the air. */
-  air?: [you: import("./components/preview/drift").Air | null, them: import("./components/preview/drift").Air | null]
-}
 /** What the app is doing right now, in words; null when nothing (main process: electron/main/activity.ts). */
 export type ActivityApi = {
   get: () => Promise<string | null>
@@ -278,30 +113,6 @@ export type PreviewApi = {
   showExport: () => Promise<void>
 }
 
-/** What Claude can look at. Each one includes the ones before it (main process: electron/main/chat). */
-export type ChatLevel = "clip" | "notes" | "all"
-export type ChatTurn = {
-  id: string
-  question: string
-  /** The frame it was asked on, from 1. Not on ones from before 1.13.3. */
-  frame?: number
-  /** Frames are in brackets: [113], or [90-109] for a part. */
-  answer: string
-  looked: string[]
-  unchecked: number[]
-  /** US dollars. */
-  cost: number
-  isOnPlan?: boolean
-  notes: { id: string; text: string }[]
-  tried?: import("./components/preview/tries").Tries
-  offer?: { text: string; about: "game" | "play"; isCorrection: boolean; said?: "remember" | "no" }
-  wrong?: string
-}
-export type ChatNote = { id: string; text: string; date: string; clips: string[]; about?: "game" | "play"; from?: { clip: string; frame?: number } }
-/** Whether Claude Code is here and signed in, for answers on your plan. */
-export type PlanStatus = "missing" | "signedOut" | "ready"
-export type ChatState = { turns: ChatTurn[]; starters: string[]; hasClip: boolean; hasKey: boolean; plan: PlanStatus | null; level: ChatLevel; settings: ChatSettings }
-export type ChatSettings = { level: ChatLevel; answers: "plan" | "key" | "app"; canUsePlan: boolean; hasApp: boolean; appCanChange: boolean; appCanUseNotes: boolean }
 type Outcome = { ok: true } | { ok: false; error: string }
 export type ChatApi = {
   get: (gciPath: string) => Promise<ChatState>
@@ -332,14 +143,6 @@ export type ChatApi = {
   deleteNotes: (ids: string[]) => Promise<ChatNote[]>
 }
 
-/** A new version of the app (main process: electron/main/updates). */
-export type UpdateState = {
-  status: "latest" | "checking" | "downloading" | "ready" | "failed"
-  version?: string
-  notes?: string
-  error?: string
-  progress?: number
-}
 export type UpdatesApi = {
   get: () => Promise<UpdateState & { canUpdate: boolean }>
   check: () => Promise<void>
@@ -363,12 +166,6 @@ export type ClipsApi = {
   convert: (paths: string[], to: 'clips' | 'scenarios') => Promise<{ done: { path: string; name: string }[]; error?: string }>
   onChanged: (callback: () => void) => () => void
 }
-
-/** Your whole games (main process: electron/main/games). One has `game:` and its id where a scenario has its file. */
-/** `who` opened the other up, who was at `x`, `y`. Frames are counted from 0. */
-export type Opening = { frame: number; until: number; who: "you" | "them"; x: number; y: number; damage: number; isStock: boolean }
-/** Every opening out of neutral, and how many frames of neutral you spent on each part of the floor (main process: electron/main/games/openings.ts). */
-export type Openings = { openings: Opening[]; stood: [x: number, frames: number][] }
 
 export type GamesApi = {
   list: () => Promise<CardRecording[]>

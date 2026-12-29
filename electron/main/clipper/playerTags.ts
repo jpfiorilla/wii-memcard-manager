@@ -9,7 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-export type TagPlayer = { playerIndex: number; characterId?: number | null; displayName?: string | null; connectCode?: string | null }
+type TagPlayer = { playerIndex: number; characterId?: number | null; displayName?: string | null; connectCode?: string | null }
 /** Tag by playerIndex. */
 export type Tags = Record<number, string>
 

@@ -7,7 +7,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { decodeTmceExportHeader, renameTmceRecording, sanitizeTmceName } from './gcmemcard/tmceExportHeader'
 
-export type TrashedRecording = { data: Buffer; atime: Date; mtime: Date }
+type TrashedRecording = { data: Buffer; atime: Date; mtime: Date }
 
 const exists = (p: string) => fs.access(p).then(() => true, () => false)
 

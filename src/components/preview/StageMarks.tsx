@@ -15,7 +15,7 @@ export const USUAL_WIDTH = 190;
 
 type LabelProps = { at: Point; color: string; scale: number; anchor?: "start" | "middle" | "end"; children: string };
 
-export function Label({ at: [x, y], color, scale, anchor = "middle", children }: LabelProps) {
+function Label({ at: [x, y], color, scale, anchor = "middle", children }: LabelProps) {
   const width = children.length * 1.95 + 4;
   const left = anchor === "start" ? 0 : anchor === "end" ? -width : -width / 2;
   return (

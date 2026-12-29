@@ -1,25 +1,24 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PauseIcon from "@mui/icons-material/Pause";
-import SportsEsportsOutlinedIcon from "@mui/icons-material/SportsEsportsOutlined";
-import { CharacterIcon } from "@/components/memcard/CharacterIcon";
 import type { GameOf, Scene, SceneFrame } from "@/vite-env";
 import { PINK, PINK_TEXT, SIZE } from "@/theme/tokens";
 import { Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
 import { Controller } from "./Controller";
-import { HITBOX, HITSTUN, THEM } from "./colors";
+import { THEM } from "./colors";
 import { ScenePicture } from "./ScenePicture";
 import { cameraFor, camerasWithRoom, coveredBy } from "./camera";
 import { Marks, USUAL_WIDTH } from "./StageMarks";
 import { cameraWith, roomyCamera, drawingsFor, drawingsForGhost, type Mark } from "./marks";
 import type { Ghost } from "./tries";
-import { FrameDataButton } from "./FrameDataButton";
+import { OverlayButtons } from "./OverlayButtons";
 import { FrameLanes, FrameStrip } from "./FrameDataView";
 import { percentShake } from "./frameCount";
 import { ON_STAGE, StageButton } from "./StageButton";
+import { Progress, Scrubber } from "./Scrubber";
 import { STAGES } from "./stages";
 import { aheadAt, roomFor, roomWhilePlaying, sentAt } from "./hitstun";
 import { DiStickMark } from "./DiStickMark";
@@ -35,6 +34,7 @@ import { KEEPS_AWAKE, useAwake } from "./useAwake";
 import { lCancelTags } from "./lCancel";
 import { LCancelMark } from "./LCancelMark";
 import { MOVE_SIZE, PLUS_SIZE, plusTag } from "./plusMinus";
+import { Percent } from "./Percent";
 import { PunishMarks } from "./PunishMarks";
 import { StockMarks, StocksNow, stocksAt } from "./StockMarks";
 import { clock } from "./clock";
@@ -44,8 +44,7 @@ import { partBetween, type Part } from "./part";
 import type { PlayerState } from "@/lastState";
 import { useHoldToRepeat } from "./useHoldToRepeat";
 import { FPS, useLoop } from "./useLoop";
-import { useScrub, type ScrubProps } from "./useScrub";
-import { SHOWS_FRAME_DATA, SHOWS_HITBOXES, SHOWS_INPUTS, SHOWS_PLUS, useDiMode, useDriftMode, useFrameDataMode, useSavedToggle } from "./useSavedToggle";
+import { useOverlays } from "./useOverlays";
 
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
 const STILL_HOLD_START_MS = 100;
@@ -70,129 +69,6 @@ function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
 const SKIP_SECONDS = 2;
 const FAR_SKIP_SECONDS = 4;
 const everySkip = () => 500;
-
-/** How far through the clip it is. */
-function Progress({ done }: { done: number }) {
-  return (
-    <Box sx={{ width: "100%", height: 3, borderRadius: 2, overflow: "hidden", bgcolor: "rgba(255, 255, 255, 0.18)" }}>
-      <Box sx={{ height: "100%", borderRadius: 2, bgcolor: "text.secondary" }} style={{ width: `${done * 100}%` }} />
-    </Box>
-  );
-}
-
-/** What it goes by at the ends while trimming. */
-const GRIP = { content: '""', position: "absolute", top: "50%", width: 2, height: 10, mt: "-5px", borderRadius: 1, bgcolor: "#0b0716" };
-
-/** The timeline: click or drag to go anywhere in the clip. */
-function Scrubber({ at, count, part, ...on }: ScrubProps) {
-  const isTrimming = Boolean(on.onEnd);
-  const scrubProps = useScrub({ at, count, part, ...on }, "points");
-  const pct = (frame: number) => `${(frame / (count - 1)) * 100}%`;
-  return (
-    <Box
-      aria-label="Timeline"
-      data-track="Scrub preview"
-      {...scrubProps}
-      sx={{
-        position: "relative",
-        flex: 1,
-        minWidth: 0,
-        height: 40,
-        display: "flex",
-        alignItems: "center",
-        cursor: "pointer",
-        touchAction: "none",
-        "&:hover .knob, &:active .knob": { opacity: 1 },
-      }}
-    >
-      <Progress done={at / (count - 1)} />
-      {part && (
-        <Box
-          data-testid="part"
-          sx={
-            isTrimming
-              ? // Around the part, so what's kept is between the handles and none of it is under them.
-                { position: "absolute", top: 3, height: 28, mx: "-12px", boxSizing: "content-box", borderRadius: "7px", border: `solid ${PINK}`, borderWidth: "3px 12px", "&::before": { ...GRIP, left: -7 }, "&::after": { ...GRIP, right: -7 } }
-              : { position: "absolute", top: 9, height: 22, minWidth: 12, boxSizing: "border-box", borderRadius: "5px", border: `2px solid ${PINK}`, borderInlineWidth: 5, bgcolor: "rgba(255, 61, 154, 0.2)", cursor: "grab", "&:active": { cursor: "grabbing" } }
-          }
-          style={{ left: pct(part.from), width: `${((part.to - 1 - part.from) / (count - 1)) * 100}%` }}
-        />
-      )}
-      <Box
-        className="knob"
-        sx={{ position: "absolute", width: part ? 2 : 14, height: 14, ml: part ? "-1px" : "-7px", borderRadius: part ? 0 : "50%", bgcolor: "text.primary", opacity: part ? 1 : 0, pointerEvents: "none", transition: "opacity 120ms" }}
-        style={{ left: pct(at) }}
-      />
-    </Box>
-  );
-}
-
-/** A fighter's swing with its hitboxes on it. */
-function HitboxIcon() {
-  return (
-    <svg width={22} height={22} viewBox="0 0 22 22" aria-hidden>
-      {[
-        [6, 15, 3.6],
-        [11.2, 10.4, 4],
-        [16, 5.8, 3.4],
-      ].map(([cx, cy, r]) => (
-        <circle key={cx} cx={cx} cy={cy} r={r} fill={HITBOX} fillOpacity={0.35} stroke={HITBOX} strokeWidth={1.4} />
-      ))}
-    </svg>
-  );
-}
-
-/** Everywhere from one end of DI to the other. */
-/** With the stick on it when that's showing. */
-const DiIcon = ({ hasStick }: { hasStick: boolean }) => (
-  <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke={HITSTUN} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M4 19 5.5 3.5A15 15 0 0 1 19.5 17.5Z" fill={HITSTUN} fillOpacity={0.35} stroke="none" />
-    <path d="M5.5 3.5A15 15 0 0 1 19.5 17.5" strokeWidth={2} />
-    <path d="M4 19 13 9.5" strokeWidth={2.2} strokeDasharray="0 3.9" />
-    {hasStick && (
-      <g stroke="#fff" strokeWidth={1.3}>
-        <circle cx={16.5} cy={5.5} r={4.3} fill="#0b0716" />
-        <circle cx={17.8} cy={4.4} r={1.3} fill={HITSTUN} stroke="none" />
-      </g>
-    )}
-  </svg>
-);
-
-/** The cone under someone falling, and the box in it. With jumps, the one over them too. */
-const DriftIcon = ({ hasJumps }: { hasJumps: boolean }) => (
-  <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke={THEM} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M11 2.5 3 19.5H19Z" fill={THEM} fillOpacity={0.25} stroke="none" />
-    <path d="M11 2.5 3 19.5M11 2.5 19 19.5" strokeWidth={1.8} />
-    <rect x={6} y={9} width={10} height={5.5} rx={1.8} fill="#0b0716" strokeWidth={1.8} />
-    {hasJumps && <path d="M3.5 1.5 7.5 6M18.5 1.5 14.5 6" stroke="#c6c9d6" strokeWidth={1.8} />}
-  </svg>
-);
-
-/** A plus over a minus, corner to corner. */
-const PlusMinusIcon = () => (
-  <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
-    <path d="M6.5 2.5v8M2.5 6.5h8M11.5 16h8" />
-    <path d="M17.5 3 4.5 19" strokeWidth={1.3} opacity={0.6} />
-  </svg>
-);
-
-/** Room for three digits whatever it shows, so nothing beside it moves. With the button next to it, as wide as a Controller. */
-const PERCENT_WIDTH = 120;
-
-type PercentProps = { ckind: number; costume: number; value: number; color: string; shake: [x: number, y: number]; children?: ReactNode };
-
-function Percent({ ckind, costume, value, color, shake, children }: PercentProps) {
-  return (
-    <Box
-      data-testid="percent"
-      sx={{ ...ON_STAGE, position: "relative", flex: "none", width: PERCENT_WIDTH, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
-    >
-      <CharacterIcon ckind={ckind} costume={costume} size={26} />
-      <span style={{ transform: `translate(${shake[0]}px, ${shake[1]}px)` }}>{value}%</span>
-      {children}
-    </Box>
-  );
-}
 
 type SavestatePreviewProps = {
   scene: Scene;
@@ -244,17 +120,8 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
   const [isScrubbing, setIsScrubbing] = useState(false);
-  const [showsHitboxes, toggleHitboxes] = useSavedToggle(SHOWS_HITBOXES);
-  const [diMode, turnDi] = useDiMode();
-  const showsDi = diMode !== "off";
-  const showsDiStick = diMode === "stick";
-  const [showsInputs, toggleInputs] = useSavedToggle(SHOWS_INPUTS);
-  const [driftMode, turnDrift] = useDriftMode();
-  const showsDrift = driftMode !== "off";
-  const showsJumps = driftMode === "jumps";
-  const [showsPlus, togglePlus] = useSavedToggle(SHOWS_PLUS);
-  const [showsFrameData, toggleFrameData] = useSavedToggle(SHOWS_FRAME_DATA);
-  const [frameDataMode, setFrameDataMode] = useFrameDataMode();
+  const overlays = useOverlays();
+  const { showsHitboxes, showsDi, showsDiStick, showsInputs, showsDrift, showsJumps, showsPlus, showsFrameData, frameDataMode } = overlays;
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
@@ -342,7 +209,6 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     if (mark) jump(at + by, true);
     else seek(at + by);
   };
-  /** Stopped, so it says what there was. */
   /** Letting go of the start plays it from there. The end plays the last second up to it. Paused, it stays on the one you let go of. */
   const onEnd = (frame: number | null, is: "start" | "end" = "start") => {
     if (frame !== null) return setEnd({ frame, is });
@@ -371,10 +237,6 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const { start: startStepping, stop: stopStepping } = useHoldToRepeat(step);
   const skip = (seconds: number) => seek(at + seconds * FPS);
   const { start: startSkipping, stop: stopSkipping } = useHoldToRepeat(skip, everySkip);
-  const pickFrameData = (mode: typeof frameDataMode) => {
-    setFrameDataMode(mode);
-    if (!showsFrameData) toggleFrameData();
-  };
   const canPlay = !isStill && isLoop;
   useHotkeys({
     ...(canPlay && {
@@ -388,11 +250,11 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     }),
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
     ...(part && !trimming && { wholeClip: { down: () => setPart(null) } }),
-    ...(!isStill && { hitboxes: { down: toggleHitboxes } }),
-    ...(!isStill && states && { di: { down: turnDi }, drift: { down: turnDrift } }),
-    ...(!isStill && hasInputs && { inputs: { down: toggleInputs } }),
-    ...(!isStill && states && { plusMinus: { down: togglePlus }, frameData: { down: toggleFrameData } }),
-    ...(!isStill && states && !game && { frameDataMode: { down: () => pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
+    ...(!isStill && { hitboxes: { down: overlays.toggleHitboxes } }),
+    ...(!isStill && states && { di: { down: overlays.turnDi }, drift: { down: overlays.turnDrift } }),
+    ...(!isStill && hasInputs && { inputs: { down: overlays.toggleInputs } }),
+    ...(!isStill && states && { plusMinus: { down: overlays.togglePlus }, frameData: { down: overlays.toggleFrameData } }),
+    ...(!isStill && states && !game && { frameDataMode: { down: () => overlays.pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
 
   return (
@@ -431,49 +293,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
           sx={{ position: "absolute", left: 12, right: 12, top: 12, display: "flex", alignItems: "center", gap: "8px", pointerEvents: "none", "& button": { pointerEvents: "auto" }, ...FADES }}
         >
           <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
-            {/* From what changes the picture least while it plays to what changes it most: DI moves the camera. */}
-            <StageButton label="Show hitboxes" does={showsHitboxes ? "Hide hitboxes" : "Show hitboxes"} hotkey="hitboxes" note="Projectiles aren't included" track="Toggle hitboxes" isOn={showsHitboxes} onClick={toggleHitboxes}>
-              <HitboxIcon />
-            </StageButton>
-            <StageButton label="Show plus/minus" does={!states ? "No plus/minus without its replay" : showsPlus ? "Hide plus/minus" : "Show plus/minus"} hotkey="plusMinus" note={states ? "And missed L-cancels" : undefined} track="Toggle plus/minus" isOn={showsPlus && Boolean(states)} isUnavailable={!states} onClick={togglePlus}>
-              <PlusMinusIcon />
-            </StageButton>
-            <FrameDataButton mode={game ? "move" : frameDataMode} canPick={!game} isOn={showsFrameData} isUnavailable={!states} onToggle={toggleFrameData} onPick={pickFrameData} />
-            <StageButton
-              label="Show controller inputs"
-              does={!hasInputs ? "No controller inputs recorded in this one" : showsInputs ? "Hide controller inputs" : "Show controller inputs"}
-              hotkey="inputs"
-              track="Toggle controller inputs"
-              isOn={showsInputs && hasInputs}
-              isUnavailable={!hasInputs}
-              onClick={toggleInputs}
-            >
-              <SportsEsportsOutlinedIcon sx={{ fontSize: 24 }} />
-            </StageButton>
-            <StageButton
-              label="Show drift"
-              does={!states ? "No drift without its replay" : { off: "Show drift", on: "Add jumps", jumps: "Hide drift" }[driftMode]}
-              hotkey="drift"
-              note={states ? "Everywhere they can still go when they're falling without a jump. The box is 15 frames from now, and the lines are 30 and 45. When Peach floats, the outline is where she can hit in 15 frames, and the thick line is where she can be. Jumps are in gray, up to the top of the next one" : undefined}
-              track="Toggle drift"
-              isOn={showsDrift && Boolean(states)}
-              isUnavailable={!states}
-              onClick={turnDrift}
-            >
-              <DriftIcon hasJumps={showsJumps} />
-            </StageButton>
-            <StageButton
-              label="Show DI while it plays"
-              does={!states ? "No DI without its replay" : { off: "Show DI while it plays", on: "Add the stick they held", stick: "Only show DI when paused" }[diMode]}
-              hotkey="di"
-              note={states ? "Where a hit sends them, and could have" : undefined}
-              track="Toggle DI"
-              isOn={showsDi && Boolean(states)}
-              isUnavailable={!states}
-              onClick={turnDi}
-            >
-              <DiIcon hasStick={showsDiStick} />
-            </StageButton>
+            <OverlayButtons overlays={overlays} hasStates={Boolean(states)} hasInputs={hasInputs} isGame={Boolean(game)} />
           </Box>
           <Box sx={{ flex: 1 }} />
           {isLoop && (

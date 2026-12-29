@@ -200,6 +200,10 @@ export type SceneSprite = {
   hitboxes?: [x: number, y: number, radius: number][]
   /** How fast they're going while all they have left is drift: on their own, and from being hit. */
   fall?: [vx: number, vy: number, kx: number, ky: number]
+  /** In fall, and Peach still has float. */
+  hasFloat?: true
+  /** Peach is floating: how fast she's going, from drifting and from being hit, and which way she faces. */
+  float?: [vx: number, kx: number, ky: number, facing: number]
   /** In the air with jumps left: how many, and how fast they're still going from being hit. */
   jumps?: [left: number, kx?: number, ky?: number]
   /** A fast fall during a double jump is gone when its animation ends: ftCo_Fall. */
@@ -250,6 +254,8 @@ export type Scene = {
   punishes?: import("./components/preview/punishes").Punish[]
   /** How each of them jumps. */
   jumps?: [you: import("./components/preview/rises").Jumps | null, them: import("./components/preview/rises").Jumps | null]
+  /** What Peach can hit with out of float. */
+  swings?: [you: import("./components/preview/float").Swings | null, them: import("./components/preview/float").Swings | null]
   /** How each of them moves in the air. */
   air?: [you: import("./components/preview/drift").Air | null, them: import("./components/preview/drift").Air | null]
 }

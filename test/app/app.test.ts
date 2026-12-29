@@ -270,3 +270,19 @@ it('opens the way it was left', async () => {
   expect(await app.rows.nth(5).getAttribute('aria-current')).toBe('true')
   expect(await app.page.evaluate(() => innerWidth)).toBe(left)
 })
+
+it('Command C copies the frame, unless there is text selected', async () => {
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  await app.rows.first().click()
+  await app.page.getByTestId('savestate-preview-large').waitFor()
+  await app.page.keyboard.press(`${mod}+c`)
+  await app.page.getByText('Frame copied').waitFor()
+  expect(await app.page.evaluate(async () => (await navigator.clipboard.read()).flatMap((i) => i.types))).toContain('image/png')
+  // The buttons come back.
+  expect(await app.page.evaluate(() => 'copying' in document.documentElement.dataset)).toBe(false)
+  await app.page.evaluate(() => getSelection()!.selectAllChildren(document.querySelector('h1, header')!))
+  const selected = await app.page.evaluate(() => getSelection()!.toString())
+  expect(selected).not.toBe('')
+  await app.page.keyboard.press(`${mod}+c`)
+  await vi.waitFor(async () => expect((await app.page.evaluate(() => navigator.clipboard.readText())).trim()).toBe(selected.trim()))
+})

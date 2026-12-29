@@ -43,7 +43,7 @@ function getNumFiles(dirBlock: Buffer): number {
   return j
 }
 
-export type LoadRawResult =
+type LoadRawResult =
   | { ok: true; card: MemcardImage }
   | { ok: false; error: string }
 

@@ -182,7 +182,7 @@ function nameOf(p: FighterPose): string {
   return name === 'downB' ? 'Shine' : name === 'neutralB' ? 'Laser' : name
 }
 
-export type MoveData = { name: string; length: number; iasa?: number; hits: [number, number][] }
+type MoveData = { name: string; length: number; iasa?: number; hits: [number, number][] }
 
 const LUIGI = 7
 /** These count from 0 in the game, so they're a frame later than libmelee says. Compared with replays. */

@@ -14,12 +14,12 @@ import { isPathInsideRoot } from '../sdTransfer'
 import { readUserSettings } from '../userSettings'
 import { takingTurns, writeWhole } from '../wholeFile'
 
-export const KEPT_DAYS = 30
+const KEPT_DAYS = 30
 const DAY_MS = 86_400_000
 const PREFIX = 'trash:'
 const WII = 'wii/'
 
-export type Trashed = Pick<Recording, 'id' | 'name' | 'opponent' | 'opponentCostume' | 'mtimeMs'> & {
+type Trashed = Pick<Recording, 'id' | 'name' | 'opponent' | 'opponentCostume' | 'mtimeMs'> & {
   /** What the window calls it where a scenario has its file. */
   path: string
   /** Where it is now, and where it was. */

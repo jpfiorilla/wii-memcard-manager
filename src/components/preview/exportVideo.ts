@@ -11,6 +11,7 @@ import { THEM } from "./colors";
 import { roomWhilePlaying, sentAt } from "./hitstun";
 import { driftsAt } from "./drift";
 import { DriftMarks } from "./DriftMarks";
+import { fadeDrifts, type FadingDrift } from "./driftFade";
 import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
 import { WhereTo } from "./HitstunMarks";
@@ -145,11 +146,12 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
   const root = createRoot(holder);
   try {
     await output.start();
+    let drifts: FadingDrift[] = [];
     for (let at = from; at < to; at++) {
       const frame = scene.frames[at];
       const held = (inputs && frame.inputs) || [];
       const ahead = showsDi ? sentAt(scene, at) : [];
-      const drifts = drift ? driftsAt(scene, at) : [];
+      if (drift) drifts = fadeDrifts(drifts, driftsAt(scene, at), 1000 / FPS);
       const scale = Math.max(1, Number(cameras[at].split(" ")[2]) / USUAL_WIDTH);
       const sticks = di !== "stick" ? [] : diSticks(scene, at, ahead, cameras[at], scale, plus ? plusTag(scene, at, cameras[at], scale) : null);
       flushSync(() =>

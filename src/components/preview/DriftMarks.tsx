@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { PINK_TEXT } from "@/theme/tokens";
 import { THEM } from "./colors";
-import { HORIZON, REACTION, type Drift } from "./drift";
+import { HORIZON, REACTION } from "./drift";
+import type { FadingDrift } from "./driftFade";
 import { MIDDLE } from "./hitstun";
 
 /** About half as wide as someone, and as tall. */
@@ -23,9 +24,9 @@ const leftAt = (frame: number) => {
 const path = (points: [number, number][]) => points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L");
 
 /** Where someone without a jump can still go: all of it, where they are by the time you react, and where they can land. */
-export function DriftMarks({ drifts, scale, isPaused }: { drifts: Drift[]; scale: number; isPaused: boolean }) {
+export function DriftMarks({ drifts, scale, isPaused }: { drifts: FadingDrift[]; scale: number; isPaused: boolean }) {
   const id = useId();
-  return drifts.map(({ who, reach, landings, dodge, isAhead }) => {
+  return drifts.map(({ drift: { who, since, reach, landings, dodge, isAhead }, opacity, box }) => {
     const color = who === "you" ? PINK_TEXT : THEM;
     const [now, soon] = [reach[0], reach[REACTION]];
     const floor = landings.some((l) => l.y === 0) ? 0 : -Infinity;
@@ -36,14 +37,14 @@ export function DriftMarks({ drifts, scale, isPaused }: { drifts: Drift[]; scale
     const top = now.high + MIDDLE;
     const shown = landed < 0 ? reach.length : landed + 1;
     const sides = (["left", "right"] as const).map((side) => reach.slice(0, shown).map((r, i): [number, number] => [r[side], heights[i]]));
-    const fade = `${id}${who}`;
+    const fade = `${id}${who}${since}`;
     const low = Math.max(floor, soon.low);
     const high = Math.max(floor, soon.high);
-    const hasBox = !isAhead && soon.low > floor;
+    const hasBox = box > 0 && soon.low > floor;
     // The box is the first one. In hitstun there isn't one, so it's a line like the others.
     const steps = STEPS.filter((frame) => heights[frame] > floor + CLEAR && (frame > REACTION || isAhead));
     return (
-      <g key={who} data-testid="drift" data-who={who} opacity={isAhead ? 0.65 : 1}>
+      <g key={`${who}${since}`} data-testid="drift" data-who={who} opacity={opacity}>
         <linearGradient id={fade} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={top} y2={bottom}>
           {FADES.filter(([frame]) => landed < 0 || frame < landed).map(([frame, left]) => (
             <stop key={frame} offset={top > bottom ? (top - Math.min(top, heights[frame])) / (top - bottom) : 0} stopColor={color} stopOpacity={left} />
@@ -61,7 +62,7 @@ export function DriftMarks({ drifts, scale, isPaused }: { drifts: Drift[]; scale
           <path key={frame} data-testid="step" d={`M${reach[frame].left} ${heights[frame]}H${reach[frame].right}`} stroke={color} strokeWidth={0.8 * scale} opacity={0.25 + 0.75 * leftAt(frame)} />
         ))}
         {hasBox && (
-          <rect data-testid="soon" x={soon.left - BODY.half} width={soon.right - soon.left + BODY.half * 2} y={low} height={high - low + BODY.tall} rx={6} fill={color} fillOpacity={0.3} stroke={color} strokeWidth={0.9 * scale} />
+          <rect data-testid="soon" opacity={box} x={soon.left - BODY.half} width={soon.right - soon.left + BODY.half * 2} y={low} height={high - low + BODY.tall} rx={6} fill={color} fillOpacity={0.3} stroke={color} strokeWidth={0.9 * scale} />
         )}
         {isPaused && dodge && <circle data-testid="dodge" cx={dodge.x} cy={dodge.y + MIDDLE} r={dodge.r} fill="none" stroke="#fff" strokeWidth={0.9 * scale} strokeLinecap="round" strokeDasharray={`0 ${2.4 * scale}`} />}
       </g>

@@ -30,7 +30,7 @@ export function savesInCardDirectory(buf: Buffer): CardSave[] | null {
   return saves
 }
 
-export type DeletedOnWii = { deleted: CardSave[] } | { refused: string }
+type DeletedOnWii = { deleted: CardSave[] } | { refused: string }
 
 /**
  * Recordings that were on the card the Mac sent but aren't on the Wii's card now. Refuses when

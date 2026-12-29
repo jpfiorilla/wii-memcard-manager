@@ -39,7 +39,7 @@ function isPlaceholderSerial(h: Buffer): boolean {
 }
 
 /** A header worth copying: valid checksum and a console-made serial (not ours, not all zeros). */
-export function isRealCardHeader(raw: Buffer): boolean {
+function isRealCardHeader(raw: Buffer): boolean {
   if (raw.length < HEADER_BYTES) return false
   const h = raw.subarray(0, HEADER_BYTES)
   if (h.subarray(0, 12).every((x) => x === 0) || h.subarray(0, 12).every((x) => x === 0xff)) return false
@@ -59,7 +59,7 @@ export async function loadCardHeader(game: string): Promise<Buffer | null> {
  * Save `raw`'s header as the template for `game`. Replaces an existing template only when
  * `replace` is set (the caller found a newer real card). True if the stored header changed.
  */
-export async function rememberCardHeader(
+async function rememberCardHeader(
   game: string,
   raw: Buffer,
   source: string,

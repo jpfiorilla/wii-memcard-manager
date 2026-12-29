@@ -24,8 +24,8 @@ import dgram from 'node:dgram'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 
-export const TMSYNC_DEFAULT_HTTP_PORT = 8642
-export const TMSYNC_DISCOVERY_PORT = 8643
+const TMSYNC_DEFAULT_HTTP_PORT = 8642
+const TMSYNC_DISCOVERY_PORT = 8643
 const SAVE_ROUTE = /^\/tmsync\/v1\/saves\/([A-Za-z0-9]{4})\.raw$/
 /** Thirty seconds is about 220 KB. */
 const MOST_REP = 512 * 1024
@@ -50,7 +50,7 @@ export function crc32(buf: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0
 }
 
-export function crcHex(n: number): string {
+function crcHex(n: number): string {
   return n.toString(16).padStart(8, '0')
 }
 
@@ -85,7 +85,7 @@ export type WiiSyncRequestLog = {
   clientVersion?: string
 }
 
-export type WiiSyncServerOptions = {
+type WiiSyncServerOptions = {
   port?: number
   discoveryPort?: number
   /** Return an absolute path for e.g. `GTME.raw`, or null if there is nothing to serve. */

@@ -32,7 +32,7 @@ const FAR = 45
 type Bounds = [left: number, bottom: number, right: number, top: number]
 type Seen = { shape: ReturnType<typeof shapeOn>; bounds: Bounds }
 /** Every move is tried against the same few frames, so what's on them is only worked out once. */
-export type Looks = Map<number, Seen>
+type Looks = Map<number, Seen>
 function look(looks: Looks, scene: Scene, who: Who, at: number, them: SceneSprite): Seen {
   const known = looks.get(at)
   if (known) return known
@@ -102,7 +102,7 @@ export function plansOf(ckind: number, facing: number, towards: number): Plan[] 
 }
 
 /** Where they'd slide to from a frame they were still in shield on, n frames later. */
-export function slideFrom(scene: Scene, who: Who, at: number): Place | null {
+function slideFrom(scene: Scene, who: Who, at: number): Place | null {
   const [now, before] = [spriteOf(scene, who, at), spriteOf(scene, who, at - 1)]
   if (!now) return null
   const ckind = who === 'you' ? scene.hmn : scene.cpu
@@ -115,7 +115,7 @@ export function slideFrom(scene: Scene, who: Who, at: number): Place | null {
 }
 
 /** The frame it hits if they start it on `start`, or null when it's not before `until`. */
-export function hitsOn(scene: Scene, who: Who, { move, steps }: Plan, start: number, until: number, place: Place, looks: Looks = new Map()): number | null {
+function hitsOn(scene: Scene, who: Who, { move, steps }: Plan, start: number, until: number, place: Place, looks: Looks = new Map()): number | null {
   const them: Who = who === 'you' ? 'them' : 'you'
   // Getting grabbed only shows a frame after it connects, so they'd be out of there if they could act on that one.
   const late = move === 'grab' ? 1 : 0

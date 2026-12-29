@@ -12,7 +12,7 @@ const isPrivate = (ip: string) =>
   ip.startsWith('192.168.') || ip.startsWith('10.') || /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
 
 /** Best guess at the address the Wii can reach: a private IPv4, preferring Wi-Fi/Ethernet (en*). */
-export function preferredLanAddress(): string | null {
+function preferredLanAddress(): string | null {
   const candidates: { name: string; ip: string }[] = []
   for (const [name, list] of Object.entries(os.networkInterfaces())) {
     for (const a of list ?? []) {

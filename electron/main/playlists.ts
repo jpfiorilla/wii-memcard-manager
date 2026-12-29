@@ -64,7 +64,7 @@ export type PlaylistSummary = {
 export const LATEST = 'latest'
 export const LATEST_OF_EACH = 'latest-of-each'
 export const SHUFFLE = 'shuffle'
-export const LATEST_OF_EACH_PER_MATCHUP = 3
+const LATEST_OF_EACH_PER_MATCHUP = 3
 export const DEFAULT_PLAYLIST = LATEST
 
 const MATCHUP_PREFIX = 'matchup:'
@@ -77,12 +77,12 @@ function matchupOf(id: string): number | null {
   return Number.isInteger(n) && n >= 0 ? n : null
 }
 
-export function newestFirst(recs: Recording[]): Recording[] {
+function newestFirst(recs: Recording[]): Recording[] {
   return [...recs].sort((a, b) => b.mtimeMs - a.mtimeMs || a.path.localeCompare(b.path))
 }
 
 /** Deterministic shuffle (mulberry32), so the same seed always gives the same card. */
-export function seededShuffle<T>(list: T[], seed: number): T[] {
+function seededShuffle<T>(list: T[], seed: number): T[] {
   let t = seed >>> 0
   const rand = () => {
     t = (t + 0x6d2b79f5) >>> 0

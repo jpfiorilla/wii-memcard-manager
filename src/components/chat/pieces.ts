@@ -2,7 +2,7 @@ import { POINTED, markFrom, type Mark } from "../preview/marks";
 import type { Part } from "@/components/preview/part";
 
 /** Words that point at something on the stage. */
-export type Pointing = { words: string; mark: Mark };
+type Pointing = { words: string; mark: Mark };
 
 const PIECE = new RegExp(`${POINTED.source}|\\[(\\d+)(?:\\s*[-–]\\s*(\\d+))?\\]`, "g");
 

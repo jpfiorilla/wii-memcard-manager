@@ -26,7 +26,7 @@ import { DiStickMark } from "./DiStickMark";
 import { diSticks } from "./diStick";
 import { WhereTo } from "./HitstunMarks";
 import { driftsAt } from "./drift";
-import { DriftMarks } from "./DriftMarks";
+import { FadingDrifts } from "./FadingDrifts";
 import { useEasedCamera } from "./useEasedCamera";
 import { useAspect } from "./useAspect";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
@@ -424,7 +424,7 @@ export function SavestatePreview({ scene, game, size, id, goTo = null, mark = nu
     <Box ref={ref} data-testid={`savestate-preview-${size}`} data-frames={scene.frames.length} data-frame={at} {...(!isStill && awakeProps)} sx={{ position: "absolute", inset: 0, containerType: "inline-size", bgcolor: stage?.colors.sky }}>
       <ScenePicture scene={scene} at={at} camera={view} showsHitboxes={!isStill && (showsHitboxes || mark?.does === "move")} ghost={ghost} behind={
         <>
-          {drifts.length > 0 && <DriftMarks drifts={drifts} scale={scale} isPaused={isStopped} />}
+          {!isStill && <FadingDrifts drifts={drifts} scale={scale} isPaused={isStopped} />}
           {ahead.length > 0 && <WhereTo scene={scene} ahead={ahead} scale={scale} />}
         </>
       }>

@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { PINK_TEXT } from "@/theme/tokens";
 import { THEM } from "./colors";
-import { HORIZON, REACTION } from "./drift";
-import type { FadingDrift } from "./driftFade";
+import { HORIZON, REACTION, type Drift } from "./drift";
+import type { Faded } from "./driftFade";
 import { MIDDLE } from "./hitstun";
 
 /** About half as wide as someone, and as tall. */
@@ -24,9 +24,9 @@ const leftAt = (frame: number) => {
 const path = (points: [number, number][]) => points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L");
 
 /** Where someone without a jump can still go: all of it, where they are by the time you react, and where they can land. */
-export function DriftMarks({ drifts, scale, isPaused }: { drifts: FadingDrift[]; scale: number; isPaused: boolean }) {
+export function DriftMarks({ drifts, scale, isPaused }: { drifts: Faded<Drift>[]; scale: number; isPaused: boolean }) {
   const id = useId();
-  return drifts.map(({ drift: { who, since, reach, landings, dodge, isAhead }, opacity, box }) => {
+  return drifts.map(({ it: { who, since, reach, landings, dodge, isAhead }, opacity, box }) => {
     const color = who === "you" ? PINK_TEXT : THEM;
     const [now, soon] = [reach[0], reach[REACTION]];
     const floor = landings.some((l) => l.y === 0) ? 0 : -Infinity;

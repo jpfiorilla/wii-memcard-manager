@@ -78,12 +78,17 @@ describe('how it shows', () => {
   const scene = { ...shielded(12), punishes: [punish] } as Scene
   const tag = (at: number, isPaused = false) => plusTag(scene, at, '-100 -100 200 150', 1, isPaused)
   it('fades on the first frame it is too late', () => {
-    expect([14, 33, 34, 39].map((at) => tag(at)?.isTooLate)).toEqual([undefined, undefined, true, true])
+    expect([14, 33, 34, 39].map((at) => tag(at)!.opacity)).toEqual([1, expect.closeTo(0.4375), 0.35, 0.35])
   })
   it('names it only when paused, and not once it is too late', () => {
     expect([tag(20)?.move, tag(20, true)?.move, tag(34, true)?.move]).toEqual([undefined, 'grab', undefined])
   })
-  it('stays bright when there is nothing to go by', () => expect(plusTag({ ...scene, punishes: undefined }, 39, '-100 -100 200 150', 1)?.isTooLate).toBeUndefined())
+  it('is solid while it is whole, drops on the first tick, and fades from there', () => {
+    const shown = [13, 14, 15, 27, 39].map((at) => plusTag({ ...scene, punishes: undefined }, at, '-100 -100 200 150', 1)!.opacity)
+    expect(shown.slice(0, 3)).toEqual([1, 1, expect.closeTo(0.7)])
+    expect(shown[3]).toBeLessThan(0.7)
+    expect(shown[4]).toBeCloseTo(0.35)
+  })
   it("doesn't call one or two frames a miss", () => {
     expect(missedIn([{ ...punish, moves: [{ move: 'grab', last: 15 }] }])).toEqual([])
     expect(missedIn([{ ...punish, moves: [{ move: 'grab', last: 16 }] }])).toHaveLength(1)

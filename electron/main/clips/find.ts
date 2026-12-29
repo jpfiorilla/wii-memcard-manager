@@ -59,7 +59,7 @@ export type Stock = { who: 'you' | 'them'; from: number; to: number }
 /** What someone was doing on a frame, as the game numbers it. */
 type Doing = { frame: number; action: number }
 /** Every way to die comes first, and the platform after that. */
-const LAST_DEAD = 0x0a
+export const LAST_DEAD = 0x0a
 const ON_PLATFORM = [0x0b, 0x0c, 0x0d]
 
 /** Every stock they had. A game is over on the frame someone dies, so the last one goes up to there. */
@@ -97,9 +97,20 @@ export function spanAt(press: number, last: number, stocks: Stock[] = []): Span 
   return { from: Math.max(FIRST, press - BEFORE), to: Math.min(last, press + AFTER), press }
 }
 
+/** The first frame anyone can do anything. */
+const GO = 0
+/** You pressed before the game started, so it's about the one before. Its replay stops on the frame it ended, too soon to press anything. */
+export const isAboutTheLastGame = ({ right }: Presses, you: number) => right.some((p) => p.player === you && p.frame < GO)
+
+/** The stock a game ended on. The last 20 seconds when it ended without one, like when someone quits. */
+export function endOf(last: number, stocks: Stock[], isOut: (who: Stock['who']) => boolean): Span {
+  const stock = stocks.find((s) => s.to === last && isOut(s.who))
+  return { from: stock?.from ?? Math.max(FIRST, last - BEFORE), to: last, press: last }
+}
+
 /** What each of your presses keeps. Two in the same stock are one clip, and so are ones without a stock that would overlap. */
 export function spansOf({ right, down, last }: Presses, you: number, stocks: Stock[] = []): Span[] {
-  const yours = (list: Press[]) => list.filter((p) => p.player === you).map((p) => p.frame)
+  const yours = (list: Press[]) => list.filter((p) => p.player === you && p.frame >= GO).map((p) => p.frame)
   const downs = yours(down)
   const spans: (Span & { isStock: boolean })[] = []
   for (const press of yours(right)) {

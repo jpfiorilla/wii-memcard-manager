@@ -10,7 +10,7 @@ import type { ControllerInput } from './inputs'
 import { hasMovingParts, movedIn, type Moved } from './movingStages'
 import type { FighterPose, Savestate } from './readSavestate'
 
-export type Projectile = { x: number; y: number }
+export type Projectile = { x: number; y: number; /** Part of the stage, like the Shy Guys on Yoshi's: nobody threw it. */ isStage?: true }
 export type MotionFrame = { hmn: FighterPose[]; cpu: FighterPose[]; items?: Projectile[]; moved?: Moved }
 type Side = 'hmn' | 'cpu'
 /** The rest of what someone was already doing when it starts, and is still doing when it ends. */
@@ -34,8 +34,8 @@ export function withStage(motion: Motion, stage: number, start: number, frames: 
 /** Movement kept before stages moved doesn't have it. */
 export const lacksStage = (motion: Motion, stage: number) => hasMovingParts(stage) && !motion.frames[0].moved
 
-/** Goes up when who's falling is worked out differently, so what was kept gets read again. */
-export const FALLS = 2
+/** Goes up when who's falling or what an item is gets worked out differently, so what was kept gets read again. */
+export const FALLS = 3
 
 /** Longer than any move. */
 const MOST_AROUND = 240
@@ -132,7 +132,7 @@ export function motionFromFrames(frames: ReplayFrames, save: Savestate): Motion 
   return motion && withStage(motion, save.stage, save.frame, frames)
 }
 
-/** Puts how they were falling in movement from before that was kept. `start` is its first frame in the game. */
+/** Puts how they were falling, and whose the items were, in movement from before that was kept. `start` is its first frame in the game. */
 export function withFalls(motion: Motion, start: number, frames: ReplayFrames): Motion {
   const postOf = (frame: number, port: number) => frames[frame]?.players?.[port]?.post as Post | undefined
   const ports = Object.keys(frames[start]?.players ?? {}).map(Number)
@@ -144,8 +144,16 @@ export function withFalls(motion: Motion, start: number, frames: ReplayFrames): 
     const fall = post && fallOf(post, () => hasFloat(frames, port, frame))
     return [fall ? { ...first, fall } : first, ...others]
   }
-  return { ...motion, frames: motion.frames.map((f, i) => ({ ...f, hmn: add(f.hmn, me, start + i), cpu: add(f.cpu, them, start + i) })), hasFalls: FALLS }
+  return { ...motion, frames: motion.frames.map((f, i) => ({ ...f, ...(f.items && { items: itemsOn(frames, start + i) }), hmn: add(f.hmn, me, start + i), cpu: add(f.cpu, them, start + i) })), hasFalls: FALLS }
 }
+
+/** What the game counts anything that isn't a player's as (It_Kind_Old_Kuri). Of the legal stages only Yoshi's has any: 210, the Shy Guys. */
+const NOT_PLAYERS = 208
+
+const itemsOn = (frames: ReplayFrames, frame: number): Projectile[] =>
+  (frames[frame]?.items ?? []).flatMap((it) =>
+    it.positionX == null || it.positionY == null ? [] : [{ x: round(it.positionX), y: round(it.positionY), ...((it.typeId ?? 0) >= NOT_PLAYERS && { isStage: true as const }) }],
+  )
 
 /** The movement of the players in those ports, from a frame on. */
 export function motionBetween(frames: ReplayFrames, me: number, them: number, start: number, length: number): Motion | null {
@@ -161,9 +169,7 @@ export function motionBetween(frames: ReplayFrames, me: number, them: number, st
     const hmn = poses(i, me)
     const cpu = poses(i, them)
     if (!hmn.length || !cpu.length) break
-    const items = (frames[i].items ?? []).flatMap((it) =>
-      it.positionX == null || it.positionY == null ? [] : [{ x: round(it.positionX), y: round(it.positionY) }],
-    )
+    const items = itemsOn(frames, i)
     out.push(items.length ? { hmn, cpu, items } : { hmn, cpu })
   }
   if (out.length < 2) return null

@@ -8,7 +8,6 @@ import { VersionRow } from "./VersionRow";
 import { WiiSyncSection } from "./WiiSyncSection";
 import { AiAppSettings } from "./AiAppSettings";
 import { AutoImprooverSettings } from "./AutoImprooverSettings";
-import { Mp4ExportSettings } from "./Mp4ExportSettings";
 
 type PipelineSettingsDialogProps = {
   open: boolean;
@@ -52,8 +51,6 @@ export function PipelineSettingsDialog({
           >
             <Switch checked={pipeline.autoOrganizeGcis} onChange={(_, v) => void updatePipeline({ autoOrganizeGcis: v })} />
           </SettingRow>
-          <Divider sx={{ my: "4px" }} />
-          <Mp4ExportSettings />
           <Divider sx={{ my: "4px" }} />
           <AutoImprooverSettings />
           <Divider sx={{ my: "4px" }} />

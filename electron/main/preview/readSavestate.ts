@@ -26,7 +26,7 @@ const EVENT_SAVESTATE_V2 = 3
 const EVENT_SLOT_V1 = 4
 const EVENT_SLOT_V2 = 5
 
-export const CKIND_ICE_CLIMBERS = 14
+const CKIND_ICE_CLIMBERS = 14
 
 export type FighterPose = {
   ckind: number

@@ -4,7 +4,7 @@
  */
 const files = import.meta.glob<string>('./*.md', { query: '?raw', import: 'default', eager: true })
 
-export type Skill = { name: string; title: string; useFor: string; text: string }
+type Skill = { name: string; title: string; useFor: string; text: string }
 
 export const SKILLS: Skill[] = Object.entries(files).map(([file, raw]) => {
   // Git on Windows can check them out with its own line endings.

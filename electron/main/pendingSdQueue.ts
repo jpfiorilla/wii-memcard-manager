@@ -5,7 +5,7 @@ import { takingTurns, writeWhole } from './wholeFile'
 
 const FILE_NAME = 'pending-sd-queue.json'
 
-export type PendingSdItem = {
+type PendingSdItem = {
   localPath: string
   /** Basename on SD, e.g. GTME.raw */
   fileName: string

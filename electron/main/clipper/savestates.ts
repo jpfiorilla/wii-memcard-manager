@@ -21,11 +21,11 @@ import { readTags, tagsWithYou } from './playerTags'
 import { rememberPlayers } from './scenarioPlayers'
 import { whoPlayed, type PlayerNames, type WhoPlayed } from './whoPlayed'
 
-export type SavestateResult = { frame: number; file?: string; name?: string; error?: string }
+type SavestateResult = { frame: number; file?: string; name?: string; error?: string }
 
 const exeName = process.platform === 'win32' ? 'slp-savestates.exe' : 'slp-savestates'
 
-export function savestateHelperPath(): string {
+function savestateHelperPath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'slp-savestates', exeName)
     : path.join(process.env.APP_ROOT ?? '', 'build', 'slp-savestates', exeName)
@@ -116,7 +116,7 @@ export async function findMe(replay: string, button: Config['savestates']['butto
   return { ...me, startAt, whoPlayed: who, against: who?.opponent }
 }
 
-export type SavestateOutcome = {
+type SavestateOutcome = {
   results: SavestateResult[]
   /** Why the game had nothing to save for you (not your game, no presses); undefined when it did. */
   skipped?: string

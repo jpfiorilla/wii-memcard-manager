@@ -7,7 +7,7 @@ const VOLUMES = '/Volumes'
 /** Do not skip user-labeled volumes like "Data" — those are common on removable drives. */
 const SKIP_VOLUME_NAMES = new Set(['Macintosh HD', 'Preboot', 'Recovery', 'VM', 'Update'])
 
-export type VolumeMountInfo = {
+type VolumeMountInfo = {
   mountPath: string
   savesDir: string
 }

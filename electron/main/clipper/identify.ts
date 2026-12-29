@@ -24,7 +24,7 @@ export type ReplayPlayer = {
   presses: number
 }
 
-export type Identified = { playerIndex: number } | { error: string }
+type Identified = { playerIndex: number } | { error: string }
 
 const lower = (s: string) => s.trim().toLowerCase()
 

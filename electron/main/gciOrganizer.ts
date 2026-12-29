@@ -9,9 +9,9 @@ import { ckindName, decodeTmceExportHeader, opponentOf } from './gcmemcard/tmceE
  * every move is appended to `.organize-log.jsonl` in the folder so it can be undone.
  */
 
-export type OrganizeMove = { from: string; to: string; opponent: string }
+type OrganizeMove = { from: string; to: string; opponent: string }
 
-export type RootGci = { absPath: string; mtimeMs: number }
+type RootGci = { absPath: string; mtimeMs: number }
 
 /** Pure planning step (unit-tested): which root files move where. */
 export function planOrganize(

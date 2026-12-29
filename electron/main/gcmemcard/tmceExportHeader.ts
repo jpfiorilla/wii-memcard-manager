@@ -81,7 +81,7 @@ export function decodeMeleeSaveBlock(block: Uint8Array): boolean {
 }
 
 /** Melee external character IDs (CKIND_* in MexTK fighter.h). */
-export const CKIND_NAMES = [
+const CKIND_NAMES = [
   'Captain Falcon', 'DK', 'Fox', 'Game & Watch', 'Kirby', 'Bowser', 'Link', 'Luigi', 'Mario',
   'Marth', 'Mewtwo', 'Ness', 'Peach', 'Pikachu', 'Ice Climbers', 'Jigglypuff', 'Samus', 'Yoshi',
   'Zelda', 'Sheik', 'Falco', 'Young Link', 'Dr. Mario', 'Roy', 'Pichu', 'Ganondorf',
@@ -115,7 +115,7 @@ export function ckindFromName(raw: string): number | null {
   return at < 0 ? null : at
 }
 
-export type TmceExportHeader = {
+type TmceExportHeader = {
   version: number
   hmn: number
   hmnCostume: number
@@ -162,7 +162,7 @@ export function decodeTmceExportHeader(gci: Uint8Array): TmceExportHeader | null
   }
 }
 
-export const TMCE_NAME_MAX = NAME_SIZE - 1
+const TMCE_NAME_MAX = NAME_SIZE - 1
 
 /** What TM:CE's on-screen keyboard can type: letters, digits, spaces and - , . ! % ^ ( ). Null if nothing is left. */
 export function sanitizeTmceName(raw: string): string | null {

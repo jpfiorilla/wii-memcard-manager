@@ -15,9 +15,9 @@ import path from 'node:path'
 export type LedgerEntry = { size: number; made: number; at: string }
 export type Ledger = Record<string, LedgerEntry>
 
-export type ReplayFile = { path: string; size: number }
+type ReplayFile = { path: string; size: number }
 
-export type BatchPlan = {
+type BatchPlan = {
   total: number
   done: number
   todo: string[]

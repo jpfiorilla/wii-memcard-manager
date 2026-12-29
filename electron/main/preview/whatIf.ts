@@ -94,7 +94,7 @@ function hasUsedSideB(scene: Scene, who: Who, at: number): boolean {
   return since.some((s) => s.name === 'sideB')
 }
 
-export const specialHere = (scene: Scene, who: Who, move: Move, at: number) => {
+const specialHere = (scene: Scene, who: Who, move: Move, at: number) => {
   const where = isAirborne(scene, who, at) ? 'air' : 'ground'
   return specialsOf(ckindOf(scene, who)).find((s) => s.name === move && s.where === where)
 }

@@ -63,7 +63,7 @@ async function uniqueDest(dir: string, base: string): Promise<string> {
   }
 }
 
-export type WiiCardCheck = { moved: string[] } | { skipped: string }
+type WiiCardCheck = { moved: string[] } | { skipped: string }
 
 /**
  * Compares the Wii's card directory with the card it was sent under `etag`, and moves recordings

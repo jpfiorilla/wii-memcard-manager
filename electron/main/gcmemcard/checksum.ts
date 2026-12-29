@@ -2,7 +2,7 @@
  * Additive checksums used by GC memory card header, directory, and BAT.
  * Matches Dolphin `calc_checksumsBE` (big-endian 16-bit words).
  */
-export function calcChecksumsBE(buf: Buffer, wordOffset: number, wordCount: number): { csum: number; invCsum: number } {
+function calcChecksumsBE(buf: Buffer, wordOffset: number, wordCount: number): { csum: number; invCsum: number } {
   let csum = 0
   let invCsum = 0
   const off = wordOffset * 2

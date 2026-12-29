@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { PINK_TEXT } from "@/theme/tokens";
-import { THEM } from "./colors";
+import { HITBOX, THEM } from "./colors";
 import { BODY, FADES } from "./DriftMarks";
 import { HORIZON, REACTION, type Reach } from "./drift";
 import type { Faded } from "./driftFade";
@@ -36,7 +36,7 @@ export function FloatMarks({ floats, scale }: { floats: Faded<Float>[]; scale: n
     const color = who === "you" ? PINK_TEXT : THEM;
     return (
       <g key={`${who}${since}`} data-testid="float" data-who={who} opacity={opacity}>
-        {box > 0 && <path data-testid="float-range" opacity={box} d={`M${range.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z`} fill={color} fillOpacity={0.17} stroke={color} strokeWidth={0.9 * scale} strokeLinejoin="round" />}
+        {box > 0 && <path data-testid="float-range" opacity={box} d={`M${range.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z`} fill={HITBOX} fillOpacity={0.15} stroke={HITBOX} strokeWidth={0.9 * scale} strokeLinejoin="round" />}
         <FloatLine reach={reach} color={color} scale={scale} />
       </g>
     );

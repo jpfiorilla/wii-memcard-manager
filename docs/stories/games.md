@@ -21,7 +21,7 @@ is a barcode.
 5. I open the game I just played without looking for a file.
 6. I see how it went before I open it: who was ahead, when, and how it ended.
 7. I jump from stock to stock.
-8. Everything the player does with a clip works here: hitboxes, plus/minus, frame data, inputs, DI, stepping by frame, exporting a part.
+8. Everything the player does with a clip works here: hitboxes, plus/minus, frame data, inputs, DI, stepping by frame, exporting. ⌘E is the whole game, or the part you picked.
 
 **Using it**
 

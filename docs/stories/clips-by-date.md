@@ -59,3 +59,7 @@ once it's another year. Under anything longer than a day, each clip shows its ow
 ## To decide
 
 - **Scenarios too?** Latest is by date as well, but it's never more than 25 and it's what's on the card, so for now only clips.
+
+## Later
+
+- The headings in Clips fold up like an accordion, so older days can be out of the way.

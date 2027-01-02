@@ -81,6 +81,16 @@ const FULL_SHIELD = 60
 const RING_FRAMES = 18
 const RANDALL_WIDTH = 11.9
 
+/** DownWaitU: on their back, after a missed tech. */
+const LYING = 184
+/** DownBoundU to PassiveStandB: a missed tech, or one on the floor. Walls and ceilings come after. */
+const isOnTheFloor = (action: number) => action >= 183 && action <= 201
+/** They can be out of hitstun this many frames before the floor and still have done nothing about it. */
+const TOO_LATE = 5
+
+/** Outlines are drawn in a box of 1000, with their feet in the middle of it. */
+const sized = (scale: number, facing: number) => `scale(${scale * facing} ${scale}) scale(.1 -.1) translate(-500 -500)`
+
 const followsFacing = (anim: string) => anim.includes('Jump') || anim === 'SpecialHi' || anim === 'SpecialAirHi'
 
 type Track = { you: boolean; key: string; poseAt: (f: MotionFrame) => FighterPose | undefined }
@@ -117,7 +127,7 @@ export async function buildScene(
   const needed = new Map<number, Set<string>>()
   for (const f of frames)
     for (const p of [...f.hmn, ...f.cpu]) {
-      const names = needed.get(p.ckind) ?? new Set<string>()
+      const names = needed.get(p.ckind) ?? new Set([animationName(p.ckind, LYING)])
       names.add(animationName(p.ckind, p.action))
       needed.set(p.ckind, names)
     }
@@ -161,7 +171,7 @@ export async function buildScene(
         t:
           `translate(${p.x} ${p.y})` +
           (turn ? ` rotate(${turn.toFixed(1)} 0 8)` : '') +
-          ` scale(${c.scale * facing} ${c.scale}) scale(.1 -.1) translate(-500 -500)`,
+          ` ${sized(c.scale, facing)}`,
         you: track.you,
         x: p.x,
         y: p.y,
@@ -209,9 +219,17 @@ export async function buildScene(
   const ruler = out.length > 1 ? await rulerFor(base.hmn, art) : null
   const scene: Scene = { ...base, outlines, frames: out, air: [airOf(base.hmn), airOf(base.cpu)], jumps: [jumpsOf(base.hmn), jumpsOf(base.cpu)], swings: [swingsFor(base.hmn), swingsFor(base.cpu)], ...(ruler && { ruler }) }
   if (!around) return scene
+  // Only what happened. That close to the floor, about as many of them jump first as don't.
+  const withDown = (states: FrameState[], poses: FighterPose[]) =>
+    states.map((s, i): FrameState => {
+      const next = s.kind === 'hitstun' ? states.slice(i + 1).find((n) => n.name !== 'Tumble') : undefined
+      const p = next && next.from <= s.to + TOO_LATE ? poses[next.from] : undefined
+      const d = p && isOnTheFloor(p.action) && loaded.get(p.ckind)?.get(animationName(p.ckind, LYING))?.[0]
+      return p && d ? { ...s, down: { at: next!.from, o: outlineIndex(d), t: sized(characters[p.ckind].scale, p.facing) } } : s
+    })
   const [hmn, cpu] = (['hmn', 'cpu'] as const).map((side) => {
     const poses = frames.map((f) => f[side][0])
-    const states = statesOf(poses, around[side].lead, around[side].tail)
+    const states = withDown(statesOf(poses, around[side].lead, around[side].tail), poses)
     return { poses, states: inputs?.[side].length ? withLMisses(states, out.map((f) => f.inputs![side === 'hmn' ? 0 : 1]), (at) => Boolean(poses[at]?.lag)) : states }
   })
   const known: Scene = { ...scene, states: [withConnections(hmn.states, cpu.states, hmn.poses), withConnections(cpu.states, hmn.states, cpu.poses)] }

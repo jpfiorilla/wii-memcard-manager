@@ -4,7 +4,7 @@ import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { BusySpinner } from "./BusySpinner";
 import { UpdateButton } from "./UpdateButton";
 import { MessagePill } from "@/components/messages/MessagePill";
-import { useUpdating } from "@/components/messages/messages";
+import { useExporting, useUpdating } from "@/components/messages/messages";
 import { Tip } from "@/components/controls/Tip";
 import { DpadDown } from "@/components/controls/Dpad";
 import { CONTROL, FOCUS, HOVER, RADIUS, SIZE } from "@/theme/tokens";
@@ -42,15 +42,16 @@ type AppHeaderProps = {
 
 export function AppHeader({ savestates, onSavestatesChange, onOpenSettings, onFromReplays, batchLabel }: AppHeaderProps) {
   const updating = useUpdating();
+  const isExporting = useExporting() !== null;
   return (
     <Box component="header" sx={{ flex: "none", height: 56, display: "flex", alignItems: "center", gap: "4px" }}>
       <Box sx={{ flex: 1, minWidth: 0, mr: "12px", display: "flex", alignItems: "center" }}>
         <Typography component="h1" sx={{ fontSize: SIZE.title, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
           Wii Memcard Manager
         </Typography>
-        {/* Always this wide, so a message stays where it is when it's done. An update has a bar of its own. */}
+        {/* Always this wide, so a message stays where it is when it's done. Updating and exporting have a bar of their own. */}
         <Box sx={{ flex: "none", width: CONTROL }}>
-          {!updating && <BusySpinner />}
+          {!updating && !isExporting && <BusySpinner />}
         </Box>
         <MessagePill />
       </Box>

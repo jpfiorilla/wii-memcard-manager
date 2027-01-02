@@ -55,6 +55,19 @@ describe('where they go from here', () => {
     grounded.frames.forEach((f) => Object.assign(f.sprites[0], { y: 0 }))
     expect(aheadAt(grounded, HIT + 1)).toEqual([])
   })
+  it('shows them lying where they hit the floor, or in the air when they did something first', () => {
+    const scene = clip()
+    const [stun] = scene.states![1]
+    expect(aheadAt(scene, START)[0].isDown).toBe(false)
+    // Two frames after it.
+    scene.states![1][0] = { ...stun, down: { at: stun.to + 2, o: 7, t: 'scale(1 1)' } }
+    const [{ then, isDown, path, tens }] = aheadAt(scene, START)
+    const there = scene.frames[stun.to + 2].sprites[0]
+    expect(isDown).toBe(true)
+    expect(then).toEqual({ o: 7, t: `translate(${there.x} ${there.y}) scale(1 1)`, x: there.x, y: there.y })
+    expect(path).toHaveLength(42)
+    expect(tens).toHaveLength(3)
+  })
   it('stops where it really stopped', () => expect(aheadAt(clip({ counted: 25 }), START)[0].path).toHaveLength(25))
 })
 

@@ -271,6 +271,26 @@ it('opens the way it was left', async () => {
   expect(await app.page.evaluate(() => innerWidth)).toBe(left)
 })
 
+it('scenarios can be taken to a lesson, and the transcript added after', async () => {
+  await app.rows.nth(1).click()
+  await app.rows.nth(2).click({ modifiers: ['Shift'] })
+  await app.rows.nth(2).click({ button: 'right' })
+  await app.page.getByText('Take 2 to a lesson').click()
+  await app.page.getByRole('button', { name: 'Add the transcript' }).click()
+  await app.page.getByPlaceholder('Paste the transcript').fill('Kay: you roll a lot\nJon: I panic\nKay: shield instead\nJon: okay')
+  await app.page.getByRole('button', { name: 'Add', exact: true }).click()
+  // Nobody has let the app talk to Claude here, so it only keeps it.
+  await app.page.getByText('Everything that was said').click()
+  await app.page.getByText('shield instead').waitFor()
+  expect(await app.pageScrolls()).toBe(false)
+
+  await app.page.getByRole('tab', { name: /^Scenarios/ }).click()
+  app = await app.reopen()
+  await app.page.getByRole('tab', { name: /^Games/ }).click()
+  await app.page.locator('[data-track="Open a lesson"]').click()
+  expect(await app.page.locator('[data-track="Lesson: play one"]').count()).toBe(2)
+})
+
 it('Command C copies the frame, unless there is text selected', async () => {
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
   await app.rows.first().click()

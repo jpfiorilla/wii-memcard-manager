@@ -14,7 +14,7 @@ import { isPathInsideRoot } from '../sdTransfer'
 import { readUserSettings } from '../userSettings'
 import { takingTurns, writeWhole } from '../wholeFile'
 
-const KEPT_DAYS = 30
+export const KEPT_DAYS = 30
 const DAY_MS = 86_400_000
 const PREFIX = 'trash:'
 const WII = 'wii/'

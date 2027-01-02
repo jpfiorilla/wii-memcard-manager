@@ -5,6 +5,11 @@ import { useChat } from "@/components/chat/useChat";
 import { momentOf, type Mark } from "@/components/preview/marks";
 import type { Part } from "@/components/preview/part";
 import { partOfTry } from "@/components/preview/tries";
+import { AddLessonDialog, type NewLesson } from "@/components/lessons/AddLessonDialog";
+import { LessonView } from "@/components/lessons/LessonView";
+import { partAround, placesIn } from "@/components/lessons/places";
+import { useLessons } from "@/hooks/useLessons";
+import type { LessonPlace } from "@/vite-env";
 import { CardList } from "./CardList";
 import { Player } from "./Player";
 import { OpponentDialog } from "./OpponentDialog";
@@ -23,7 +28,7 @@ import { say, sayProblem, sayWhenDone, setGoTo, goTo, type Place } from "@/compo
 import { sayWithUndo, undoLast } from "@/undo";
 import { DeleteForeverDialog } from "./DeleteForeverDialog";
 import { EmptyTrash } from "./EmptyTrash";
-import { GameList, NoGames } from "./GameList";
+import { GameList } from "./GameList";
 import { GameMenu } from "./GameMenu";
 import { NoClips } from "./NoClips";
 import { SidePanel, type SideTab, type Source } from "./SidePanel";
@@ -79,6 +84,12 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const mine = useClips();
   const { games, isLoaded: hasReadGames, make } = useGames();
   const toCard = useToCard();
+  const lessons = useLessons();
+  /** The one that's open over the list of games. */
+  const [lessonId, setLessonId] = useState<string | null>(null);
+  const [adding, setAdding] = useState<NewLesson | null>(null);
+  const [goneTo, setGoneTo] = useState<LessonPlace | null>(null);
+  const lesson = lessons.find((l) => l.id === lessonId) ?? null;
   /** Goes to them, wherever they are now. */
   const showThem = async (to: "scenarios" | "clips" | "games", [first, ...others]: string[]) => {
     if (!first) return;
@@ -93,11 +104,11 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   // Without any clips the scenario stays in the player, and with nothing in the Trash it's still on what you were on.
   const hasClips = !mine.isLoaded || mine.clips.length > 0;
   const under = source === "trash" ? tab : source;
-  const list: Source = source === "trash" && trash.items.length ? "trash" : under === "clips" && hasClips ? "clips" : under === "games" && (!hasReadGames || games.length) ? "games" : "scenarios";
+  const list: Source = source === "trash" && trash.items.length ? "trash" : under === "clips" && hasClips ? "clips" : under === "games" && (!hasReadGames || games.length || lesson) ? "games" : "scenarios";
   const isClips = list === "clips";
   const isGames = list === "games";
   const isTrash = list === "trash";
-  const card = isTrash ? trash.items : isClips ? mine.clips : isGames ? games : view.card;
+  const card = isTrash ? trash.items : isClips ? mine.clips : isGames ? (lesson && lesson.games.length + lesson.scenarios.length ? [...lesson.games, ...lesson.scenarios] : games) : view.card;
   const setPicked = (next: Selection | ((now: Selection) => Selection)) => setPickedIn((now) => ({ ...now, [list]: typeof next === "function" ? next(now[list]) : next }));
   const paths = card.map((r) => r.path);
   const selection = onCard(pickedIn[list], paths);
@@ -135,6 +146,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   const leave = useCallback(() => {
     sending.current++;
     setSent(null);
+    setGoneTo(null);
   }, []);
   const stateNow = (): LastState => {
     // Nothing to say about a clip that isn't there yet.
@@ -266,9 +278,28 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   useEffect(() => setGoTo((place) => goRef.current(place)), []);
 
   const exportOf = (recording: CardRecording) => void exportVideo(recording, partOf(recording));
-  const showsMap = isMap && isGames && selected !== null;
+  const openLesson = (id: string | null) => {
+    leave();
+    setLessonId(id);
+    // Start on the one they talked about.
+    const first = lessons.find((l) => l.id === id)?.takeaways.flatMap((t) => t.places)[0];
+    if (first) select(first.in);
+  };
+  const goToPlace = (place: LessonPlace) => {
+    select(place.in);
+    setGoneTo(place);
+    void sendTo(place.in, partAround(place));
+  };
+  const takeToLesson = async (recordings: CardRecording[]) => {
+    const { activeName, card: all } = view;
+    const r = await window.lessons.add({ scenarios: recordings.map((x) => x.id), title: recordings.length === all.length && recordings.length > 1 ? activeName : recordings.length === 1 ? recordings[0].name : "" });
+    if (!r.ok) return sayProblem("Could not start a lesson", r.error);
+    openTab("games");
+    openLesson(r.id);
+  };
+  const showsMap = isMap && isGames && Boolean(selected?.game);
   const turnMap = () => {
-    if (!isGames || !selected) return;
+    if (!isGames || !selected?.game) return;
     // It carries on from where it was.
     if (!showsMap) setResume({ path: selected.path, frame: frameRef.current, isHeld: heldRef.current, part });
     setIsMap(!showsMap);
@@ -302,7 +333,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
     <Box component="main" data-track-view="Playlists" sx={{ flex: 1, minHeight: 0, display: "flex", gap: "24px" }}>
       <Player
         recording={selected}
-        link={{ goTo: sentTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume: trimming ? { frame: trimming.frame, isHeld: true, part: null } : resume, onPart: setPart, trimming: trimming?.from, map: showsMap ? { onGoTo: goToOpening, onClose: turnMap } : null }}
+        link={{ lesson: lesson && isGames && selected ? placesIn(lesson, selected.path) : undefined, goTo: sentTo, mark, ghost, onLeave: leave, frameRef, heldRef, resume: trimming ? { frame: trimming.frame, isHeld: true, part: null } : resume, onPart: setPart, trimming: trimming?.from, map: showsMap ? { onGoTo: goToOpening, onClose: turnMap } : null }}
         onTrim={isClips && selected && chosen.length === 1 ? () => void trim(selected) : null}
         trimming={
           trimming && {
@@ -315,12 +346,12 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
         }
         onPutBack={isTrash ? () => void putBack(chosen) : null}
         isClip={isClips}
-        onRename={(name) => void rename(name)}
+        onRename={isGames ? null : (name) => void rename(name)}
         deletes={chosen.length}
-        onDelete={() => remove(chosen)}
+        onDelete={isGames ? null : () => remove(chosen)}
         onToCard={!isTrash && chosen.length && chosen.every((r) => r.punish) ? () => void toCard(chosen) : null}
         onMenu={openMenu}
-        onMake={isGames && selected ? (to) => makeFrom(to, selected) : null}
+        onMake={isGames && selected?.game ? (to) => makeFrom(to, selected) : null}
         hasPart={part !== null}
         onMap={turnMap}
       />
@@ -330,9 +361,27 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
         ) : source !== "trash" && tab === "clips" && mine.isLoaded && !mine.clips.length ? (
           <NoClips />
         ) : source !== "trash" && tab === "games" ? (
-          games.length ? (
+          lesson ? (
+            <LessonView
+              key={lesson.id}
+              lesson={lesson}
+              selected={isGames ? selected : null}
+              goneTo={goneTo}
+              onGoTo={goToPlace}
+              onSelect={(path) => {
+                leave();
+                select(path);
+              }}
+              onBack={() => openLesson(null)}
+              onAdd={() => setAdding({ to: lesson })}
+              onShow={(made) => void showThem("scenarios", made)}
+            />
+          ) : games.length || hasReadGames ? (
             <GameList
               games={games}
+              lessons={lessons}
+              onLesson={openLesson}
+              onAddLesson={(files) => setAdding({ files })}
               selected={isGames ? selected : null}
               onSelect={(path) => {
                 leave();
@@ -341,9 +390,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
               menuPath={menu?.recordings[0].path ?? null}
               onMenu={openMenu}
             />
-          ) : (
-            hasReadGames && <NoGames />
-          )
+          ) : null
         ) : tab !== "chat" ? (
           <CardList
             key={source === "trash" ? "trash" : tab}
@@ -383,9 +430,12 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
         }}
         onMake={makeFrom}
         onExport={exportOf}
+        onLesson={(game) => setAdding({ games: [game] })}
       />
+      {adding && <AddLessonDialog start={adding} onClose={() => setAdding(null)} onAdded={openLesson} />}
       <RecordingMenu
-        target={menu?.recordings[0].game ? null : menu}
+        onLesson={(recordings) => void takeToLesson(recordings)}
+        target={isGames ? null : menu}
         playlists={isClips ? null : view.playlists}
         onClose={() => setMenu(null)}
         onDelete={remove}

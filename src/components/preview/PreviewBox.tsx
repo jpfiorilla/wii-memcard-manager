@@ -6,7 +6,7 @@ import { SavestatePreview } from "./SavestatePreview";
 import { useScene } from "./useScene";
 
 /** How something outside the player sends it to a frame, and knows which one is on screen. */
-export type PlayerLink = Pick<ComponentProps<typeof SavestatePreview>, "goTo" | "mark" | "ghost" | "onLeave" | "frameRef" | "heldRef" | "resume" | "onPart" | "trimming"> & {
+export type PlayerLink = Pick<ComponentProps<typeof SavestatePreview>, "lesson" | "goTo" | "mark" | "ghost" | "onLeave" | "frameRef" | "heldRef" | "resume" | "onPart" | "trimming"> & {
   /** Shows the map of a game in its place. */
   map?: Pick<ComponentProps<typeof OpeningsMap>, "onGoTo" | "onClose"> | null;
 };

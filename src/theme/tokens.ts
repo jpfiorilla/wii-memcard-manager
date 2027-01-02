@@ -18,6 +18,8 @@ export const QUIET = "#c8b8e8";
 export const PINK = "#ff3d9a";
 /** Pink that's readable as text. */
 export const PINK_TEXT = "#ff6eb5";
+/** What a coach said. Nothing else is yellow except a frame with a hitbox out. */
+export const LESSON = "#ffd84d";
 export const FOCUS_BLUE = "#7dd3fc";
 /** Sits over any stage, whatever color it is there. */
 export const ON_STAGE_BACKGROUND = "rgba(13, 2, 33, 0.72)";

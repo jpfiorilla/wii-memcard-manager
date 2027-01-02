@@ -1,4 +1,4 @@
-import { ipcRenderer, contextBridge } from 'electron'
+import { ipcRenderer, contextBridge, webUtils } from 'electron'
 
 /** Counting what gets used. The only things the window says without asking for anything. */
 contextBridge.exposeInMainWorld('usage', {
@@ -111,6 +111,26 @@ contextBridge.exposeInMainWorld('games', {
     const listener = () => callback()
     ipcRenderer.on('games:changed', listener)
     return () => ipcRenderer.removeListener('games:changed', listener)
+  },
+})
+
+contextBridge.exposeInMainWorld('lessons', {
+  list: () => ipcRenderer.invoke('lessons:list'),
+  transcript: (id: string) => ipcRenderer.invoke('lessons:transcript', id),
+  add: (source: unknown) => ipcRenderer.invoke('lessons:add', source),
+  addTo: (id: string, source: unknown) => ipcRenderer.invoke('lessons:addTo', id, source),
+  read: (id: string, you?: string) => ipcRenderer.invoke('lessons:read', id, you),
+  stop: (id: string) => ipcRenderer.invoke('lessons:stop', id),
+  rename: (id: string, title: string) => ipcRenderer.invoke('lessons:rename', id, title),
+  setTakeaways: (id: string, takeaways: unknown) => ipcRenderer.invoke('lessons:setTakeaways', id, takeaways),
+  setDeleted: (id: string, isDeleted: boolean) => ipcRenderer.invoke('lessons:delete', id, isDeleted),
+  makeScenarios: (id: string) => ipcRenderer.invoke('lessons:makeScenarios', id),
+  /** Where a file that was dropped here is. */
+  pathOf: (file: File) => webUtils.getPathForFile(file),
+  onChanged: (callback: () => void) => {
+    const listener = () => callback()
+    ipcRenderer.on('lessons:changed', listener)
+    return () => ipcRenderer.removeListener('lessons:changed', listener)
   },
 })
 

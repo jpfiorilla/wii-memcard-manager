@@ -3,7 +3,7 @@ import { Box, ButtonBase } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import PauseIcon from "@mui/icons-material/Pause";
-import type { GameOf, Scene, SceneFrame } from "@/vite-env";
+import type { GameOf, LessonPlace, Scene, SceneFrame } from "@/vite-env";
 import { PINK, PINK_TEXT, SIZE } from "@/theme/tokens";
 import { Tip } from "@/components/controls/Tip";
 import { useHotkeys } from "@/hotkeys";
@@ -37,6 +37,7 @@ import { LCancelMark } from "./LCancelMark";
 import { MOVE_SIZE, PLUS_SIZE, plusTag } from "./plusMinus";
 import { Percent } from "./Percent";
 import { PunishMarks } from "./PunishMarks";
+import { LessonCaption, LessonMarks } from "@/components/lessons/LessonMarks";
 import { StockMarks, StocksNow, stocksAt } from "./StockMarks";
 import { clock } from "./clock";
 import { missedIn } from "./punishes";
@@ -72,10 +73,15 @@ const SKIP_SECONDS = 2;
 const FAR_SKIP_SECONDS = 4;
 const everySkip = () => 500;
 
+/** Enough to see what they were talking about coming. */
+const LESSON_LEAD = 90;
+
 type SavestatePreviewProps = {
   scene: Scene;
   /** How it went, when it's a whole game. */
   game?: GameOf;
+  /** What a coach said about it, and where. */
+  lesson?: LessonPlace[];
   /** "still" is a list thumbnail: no percents, and nothing to click. */
   size: "still" | "large";
   /** Somewhere to go from outside: one frame waits there, a part goes round until they do something else. */
@@ -117,7 +123,7 @@ const FADES = {
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, game, size, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, trimming = null, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, game, lesson, size, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, trimming = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
@@ -327,6 +333,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
           )}
         </Box>
       )}
+      {!isStill && lesson && <LessonCaption places={lesson} at={at} />}
       {!isStill && (
         <Box sx={{ position: "absolute", left: 12, right: 12, bottom: game ? 80 : 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
           {showsInputs && frame.inputs && (
@@ -384,6 +391,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
                   </Box>
                 </Tip>
                 {game ? <StockMarks game={game} scene={scene} onGoTo={playFrom} /> : <PunishMarks missed={missed} count={scene.frames.length} onGoTo={goToMissed} />}
+                {lesson && <LessonMarks places={lesson} at={at} count={scene.frames.length} isGame={Boolean(game)} onGoTo={(to) => playFrom(Math.max(0, to - LESSON_LEAD))} />}
               </Box>
             </Box>
           )}

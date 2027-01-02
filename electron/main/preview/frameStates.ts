@@ -53,6 +53,8 @@ export type FrameState = {
   /** The first and last count of each hit. */
   hits?: [number, number][]
   invul?: Range[]
+  /** For hitstun that ended on the floor, teched or not: the frame they hit it, and them lying there. `o` is an index into Scene.outlines, and `t` goes after moving it to where they are. */
+  down?: { at: number; o: number; t: string }
   /** Holding a smash. */
   charging?: Range[]
   /** From a hit connecting until its hitboxes are gone. */

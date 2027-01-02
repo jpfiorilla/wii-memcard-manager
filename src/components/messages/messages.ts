@@ -54,6 +54,18 @@ export const useUpdating = () =>
     () => updating,
   );
 
+/** How much of a video is done, from 0 to 1. Whole games take minutes. */
+let exporting: number | null = null;
+export const setExporting = (next: number | null) => {
+  exporting = next;
+  listeners.forEach((l) => l());
+};
+export const useExporting = () =>
+  useSyncExternalStore(
+    (l) => (listeners.add(l), () => void listeners.delete(l)),
+    () => exporting,
+  );
+
 const clicks = new Map<number, () => void>();
 
 /** For something that took a while: a Mac notification when you've gone to do something else, or here when you haven't. */

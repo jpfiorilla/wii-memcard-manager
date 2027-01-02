@@ -35,6 +35,11 @@ const THROW_LENGTHS: Record<number, Record<number, number>> = {
   23: { 219: 31, 222: 42 }, // Roy
 }
 
+const AIRDODGE = 236
+/** libmelee doesn't have it. By CKIND where it isn't 49: Luigi, Mario, Mewtwo, Ness, Ice Climbers and Doc. From SmashWiki, and the same in replays of 9 characters. */
+const AIRDODGE_LENGTHS: Record<number, number> = { 7: 48, 8: 48, 10: 39, 11: 48, 14: 48, 22: 48 }
+const movesOf = (ckind: number): Record<string, Move> => ({ ...moves[CKIND_BY_INTERNAL.indexOf(ckind)], [AIRDODGE]: [AIRDODGE_LENGTHS[ckind] ?? 49, 0] })
+
 /** Frames into the scenario, up to but not including the second one. */
 type Range = [from: number, to: number]
 /** What a character is doing for a stretch of frames. */
@@ -196,7 +201,7 @@ const countsFrom0 = (ckind: number, name: string) => name === 'Grab' || name ===
  * of these in a row.
  */
 export function moveData(ckind: number): { jumpsquat: number; moves: MoveData[] } {
-  const all = Object.entries(moves[CKIND_BY_INTERNAL.indexOf(ckind)] ?? {}).filter(([action]) => Number(action) < COMMON)
+  const all = Object.entries(movesOf(ckind)).filter(([action]) => Number(action) < COMMON)
   return {
     jumpsquat: JUMPSQUATS[ckind],
     moves: all.map(([action, [length, iasa, ...hits]]) => {
@@ -273,7 +278,7 @@ function timingOf(run: FighterPose[]): Timing {
   // Throws are slower on heavier characters, and the counter's speed says by how much.
   if (throwLength && speed) return { name, kind: 'move', counts: countFrames(run), length: Math.ceil((throwLength + 1) / speed - SLACK) - 1 }
 
-  const move = moves[CKIND_BY_INTERNAL.indexOf(ckind)]?.[action]
+  const move = movesOf(ckind)[action]
   if (!move) return { name, kind: 'open', counts: countFrames(run) }
   const [length, listed, ...hits] = move
   const iasa = action >= COMMON && HAS_CHAIN.includes(ckind) && name === 'sideB' ? 0 : listed

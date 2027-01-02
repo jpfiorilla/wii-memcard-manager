@@ -26,6 +26,8 @@ type GameMenuProps = {
 export function GameMenu({ target, playing, hasPart, onClose, onAsk, onMake, onExport }: GameMenuProps) {
   if (!target) return null;
   const [game] = target.recordings;
+  const isPlaying = game.path === playing?.path;
+  const isPart = isPlaying && hasPart;
   const pick = (action: () => void) => () => {
     onClose();
     action();
@@ -36,25 +38,23 @@ export function GameMenu({ target, playing, hasPart, onClose, onAsk, onMake, onE
         <ChatBubbleOutlineIcon sx={{ fontSize: 20 }} />
         Ask Claude about it
       </MenuItem>
-      {game.path === playing?.path && [
+      {isPlaying && [
         <MenuItem key="scenario" data-track="Game menu > Scenario" onClick={pick(() => onMake("scenarios", game))}>
           <SdCardOutlinedIcon sx={{ fontSize: 20 }} />
-          Make a scenario {hasPart && "of this part"}
+          Make a scenario {isPart && "of this part"}
         </MenuItem>,
         <MenuItem key="clip" data-track="Game menu > Clip" onClick={pick(() => onMake("clips", game))}>
           <MovieOutlinedIcon sx={{ fontSize: 20 }} />
-          Clip {hasPart ? "this part" : "this stock"}
+          Clip {isPart ? "this part" : "this stock"}
         </MenuItem>,
-        hasPart && (
-          <MenuItem key="export" data-track="Game menu > Export MP4" onClick={pick(() => onExport(game))}>
-            <FileUploadOutlinedIcon sx={{ fontSize: 20 }} />
-            Export this part as MP4
-            <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
-              <Keycaps hotkeys={["exportVideo"]} />
-            </Box>
-          </MenuItem>
-        ),
       ]}
+      <MenuItem data-track="Game menu > Export MP4" onClick={pick(() => onExport(game))}>
+        <FileUploadOutlinedIcon sx={{ fontSize: 20 }} />
+        Export {isPart ? "this part as MP4" : "MP4"}
+        <Box component="span" sx={{ ml: "auto", pl: "24px", display: "flex" }}>
+          <Keycaps hotkeys={["exportVideo"]} />
+        </Box>
+      </MenuItem>
       <Divider />
       <MenuItem data-track="Game menu > Show replay" onClick={pick(() => void window.games.showReplay(game.path))}>
         <FolderOutlinedIcon sx={{ fontSize: 20 }} />

@@ -58,9 +58,11 @@ async function loadIcon(ckind: number, costume: number): Promise<Icon> {
   return null;
 }
 
-async function toImage(svg: Element) {
-  const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+/** The same few pictures for the whole video, and only read again when they changed: a controller often hasn't. */
+async function toImage(image: HTMLImageElement, svg: Element) {
+  const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+  if (image.src === src) return image;
+  image.src = src;
   await image.decode();
   return image;
 }
@@ -121,10 +123,10 @@ function drawPlus(ctx: CanvasRenderingContext2D, scene: Scene, at: number, camer
   drawTags(ctx, camera, scale, tags);
 }
 
-type Extras = { hitboxes: boolean; di?: DiMode; drift?: DriftMode; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null };
+type Extras = { hitboxes: boolean; di?: DiMode; drift?: DriftMode; inputs: boolean; frameData: FrameDataMode | null; plus?: boolean; part?: Part | null; /** From 0 to 1, every so often. */ onProgress?: (done: number) => void };
 
 /** The clip, or part of it, as a 480p MP4: the stage, the characters and their percents, and only the extras you ask for. */
-export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = "off", inputs, frameData, plus = true, part }: Extras): Promise<Uint8Array> {
+export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = "off", inputs, frameData, plus = true, part, onProgress }: Extras): Promise<Uint8Array> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -144,11 +146,13 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
 
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
-  const bitrate = Math.min(BITRATE, (MAX_BYTES * 8 * FPS) / (to - from));
+  // It has to be a whole number.
+  const bitrate = Math.min(BITRATE, Math.floor((MAX_BYTES * 8 * FPS) / (to - from)));
   const video = new CanvasSource(canvas, { codec: "avc", bitrate });
   output.addVideoTrack(video, { frameRate: FPS });
 
   const holder = document.createElement("div");
+  const images: HTMLImageElement[] = [];
   const root = createRoot(holder);
   try {
     await output.start();
@@ -180,7 +184,7 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
           ),
         ),
       );
-      const [picture, ...controllers] = await Promise.all([...holder.children].map(toImage));
+      const [picture, ...controllers] = await Promise.all([...holder.children].map((svg, i) => toImage((images[i] ??= new Image()), svg)));
       ctx.fillStyle = STAGES[scene.stage]?.colors.sky ?? "#000";
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(picture, 0, 0);
@@ -201,6 +205,7 @@ export async function exportVideo(scene: Scene, { hitboxes, di = "off", drift = 
       drawPercent(ctx, PERCENT.margin, you, frame.percents[0], PINK_TEXT, percentShake(scene.frames, at, 0));
       drawPercent(ctx, WIDTH - PERCENT.margin - PERCENT.width, them, frame.percents[1], THEM, percentShake(scene.frames, at, 1));
       await video.add((at - from) / FPS, 1 / FPS);
+      if ((at - from) % 30 === 0) onProgress?.((at - from) / (to - from));
     }
     await output.finalize();
   } catch (e) {

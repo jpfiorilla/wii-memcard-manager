@@ -29,11 +29,12 @@ const Everywhere = memo(({ range }: { range: DiRange }) => (
 ));
 Everywhere.displayName = "Everywhere";
 
-/** Where they're going: the way they went, them on the first frame they can act, and everywhere DI could have sent them. */
+/** Where they're going: the way they went, them on the first frame they can act or lying on the floor if they have to tech, and everywhere DI could have sent them. */
 export function WhereTo({ scene, ahead, scale }: { scene: Scene; ahead: Ahead[]; scale: number }) {
-  return ahead.map(({ launch, path, tens, then, range }, i) => {
+  return ahead.map(({ launch, path, tens, then, isDown, range }, i) => {
     const stunned = launch.stun === "shieldstun" ? SHIELDSTUN : HITSTUN;
-    const color = launch.who === "you" ? PINK_TEXT : THEM;
+    // Lying down and still stuck, or up in their own color.
+    const color = isDown ? HITSTUN : launch.who === "you" ? PINK_TEXT : THEM;
     return (
       <g key={i} data-testid="where-to">
         {range && (
@@ -46,7 +47,7 @@ export function WhereTo({ scene, ahead, scale }: { scene: Scene; ahead: Ahead[];
         {tens.map(([x, y], k) => (
           <circle key={k} cx={x} cy={y} r={1.5 * scale} fill={stunned} />
         ))}
-        {then && then.o >= 0 && <path d={scene.outlines[then.o]} transform={then.t} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={5} />}
+        {then && then.o >= 0 && <path data-testid={isDown ? "then-down" : "then"} d={scene.outlines[then.o]} transform={then.t} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={5} />}
       </g>
     );
   });

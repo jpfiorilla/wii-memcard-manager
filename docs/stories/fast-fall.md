@@ -1,0 +1,51 @@
+# Fast fall or not
+
+January 1, 2027. **Status:** designed, not built.
+
+The drift cone is for falling slowly. A fastfall is only in it as how tall the box is, so how much sooner they land, and how much drift they give up for it, isn't
+anywhere. This is about seeing both at once.
+
+## Stories
+
+1. They're falling with no jump left, and I see how long I'd have to cover both.
+2. I see where they can land if they fastfall. It's a lot less of the stage than if they don't.
+3. I wait for the slow one, and I see where they are at the moment the fast one would have landed. If I'm swinging at one, I know if it gets the other.
+4. They fastfall, and the rest is gone. Now there's one thing to cover.
+5. Some characters barely have a difference, and I can see that it isn't worth waiting for.
+6. I'm the one falling. I see what a fastfall gets me from here, and what it costs.
+
+## What's true
+
+Falling 40 units from a standstill, holding one way the whole time:
+
+| | Slow | Fast | Sooner | Drift, slow and fast |
+| --- | --- | --- | --- | --- |
+| Fox | 20 frames | 12 | 8 | 13 and 6 |
+| Falco | 22 | 12 | 10 | 14 and 5 |
+| Falcon | 25 | 12 | 13 | 18 and 5 |
+| Sheik | 28 | 14 | 14 | 17 and 6 |
+| Marth | 31 | 16 | 15 | 20 and 7 |
+| Peach | 36 | 20 | 16 | 32 and 14 |
+| Puff | 41 | 25 | 16 | 53 and 31 |
+| Samus | 39 | 18 | 21 | 23 and 6 |
+
+- **It's mostly not the fall speed.** Marth only goes from 2.2 to 2.5. But a fastfall is at full speed on its first frame, and falling slowly takes him 26 to get there.
+- **For most of them it's about as long as you need to react** (15 frames). So it's close: waiting to see it can be just enough, or not.
+- **They give up half their drift or more for it.** So the fast one is easy to find, and the slow one is the one that gets away.
+- In 155 replay files there were 4,030 falls like this (no jump left, and long enough to have a cone). They fastfell in 1,289 of them, about one in three.
+
+## Looks
+
+| | What it is | Good | Bad |
+| --- | --- | --- | --- |
+| A. Cone in the cone | The fastfall has its own, inside | It shows the way down | Two cones, a box and lines. It says where and not when |
+| **B. Same moment** (pick) | Two bars. One on the floor: where a fastfall lands. One up on the cone: where they still are then if they don't | Both in one: the space between the bars is the time, and how short the bottom one is against the landing is the drift. It takes the place of the lines on the cone, so there's no more on screen than now | You have to know they're the same moment. The tooltip says it |
+| C. Both | The two of them | The bottom bar has somewhere to come from | The most there is to look at |
+| D. Boxes | Their size at that same moment: one on the floor, one dotted in the air | It's shown as a body, like the box | It piles up with the box |
+
+- The bars close in on each other on the way down, since there's less and less to gain from it.
+- Once they fastfall, the cone is already only the fast one. Both bars go, and the landing is what's left.
+- It's for the floor, unless a platform is under everywhere a fastfall could go. Then it's for the platform.
+- When the fast one would land off the stage, there aren't any.
+- In hitstun it's from the first frame they can act, like the cone. There's no fastfall on the way up, so it's from the top of it.
+- It's the same button, and the same for you in pink.

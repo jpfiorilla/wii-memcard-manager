@@ -277,11 +277,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
   });
   useEffect(() => setGoTo((place) => goRef.current(place)), []);
 
-  const exportOf = (recording: CardRecording) => {
-    const picked = partOf(recording);
-    if (recording.game && !picked) return say({ title: "Pick a part to export first", body: "Shift drag on the timeline" });
-    void exportVideo(recording, picked);
-  };
+  const exportOf = (recording: CardRecording) => void exportVideo(recording, partOf(recording));
   const openLesson = (id: string | null) => {
     leave();
     setLessonId(id);
@@ -451,7 +447,7 @@ export function CardScreen({ view, trash, onRename, onDelete, onSetInPlaylist, o
         onToCard={(recordings) => void toCard(recordings)}
         partOf={partOf}
         onConvert={(recordings, to) => void convert(recordings, to)}
-        onExport={(recording) => void exportVideo(recording, partOf(recording))}
+        onExport={exportOf}
       />
       {deletingForever && (
         <DeleteForeverDialog

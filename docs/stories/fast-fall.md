@@ -49,3 +49,24 @@ Falling 40 units from a standstill, holding one way the whole time:
 - When the fast one would land off the stage, there aren't any.
 - In hitstun it's from the first frame they can act, like the cone. There's no fastfall on the way up, so it's from the top of it.
 - It's the same button, and the same for you in pink.
+
+## What a fastfall looks like
+
+Melee doesn't show one. The engine plays a sound, sets the speed, and that's all (`ftCommon_CheckFallFast`), so it's easy to miss, and it's one of the most important
+mixups there is. The thing everyone knows about it is the input: Down. So that's what it looks like here, in both places: where they'd land if they do it, and on them
+when they did.
+
+7. They fastfall, and I see it the moment it happens, even though the game doesn't show me.
+8. After a while I know the shape. I see it on the cone and I know which one is the fastfall without reading anything.
+
+| | What it is | Good | Bad |
+| --- | --- | --- | --- |
+| 1. Stick | The stick held down | It's exactly what they did | It's how DI is shown, and that's always something they really pressed. On the cone nobody has pressed it yet |
+| 2. Two chevrons | Like fast forward, pointing down | Down and fast at once | One more thing beside the bar |
+| 3. Arrow | An arrow down | The plainest Down | It takes the most room, and it runs into the box |
+| **4. The bar** (pick) | The fastfall bar is bent, so it points down. The slow one stays flat | Nothing is added, and the two bars can't be mixed up anymore | It's the quietest of them |
+
+- On them it's the same shape in their color, above them where they pressed it. It stays there and fades in about 10 frames, like the double jump ring does underneath.
+- Every fastfall gets it while the drift button is on, with a jump left or not. That's 38 a minute between both players in the last 60 replays, and a bit under half
+  are in an aerial. If that turns out to be too much, only the ones without a jump left.
+- Streaks and a star were tried too. Streaks run into the lines of the cone, and the star is from other Smash games.

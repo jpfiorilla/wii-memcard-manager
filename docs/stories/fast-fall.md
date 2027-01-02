@@ -70,3 +70,24 @@ when they did.
 - Every fastfall gets it while the drift button is on, with a jump left or not. That's 38 a minute between both players in the last 60 replays, and a bit under half
   are in an aerial. If that turns out to be too much, only the ones without a jump left.
 - Streaks and a star were tried too. Streaks run into the lines of the cone, and the star is from other Smash games.
+
+## The difference, over time
+
+None of the looks above show what matters. They could fastfall here or not, and what you need to understand is how different those two get, and when. So the two bars
+and the bent one are out, and this is instead.
+
+9. They're falling, and I see what the other choice would have looked like, next to what they did.
+10. I see the two come apart. Right away it's nothing, and it's the most at the moment the fastfall lands.
+11. I got hit by it. I see that if they hadn't fastfallen they'd still be way above me, so that's what I was ready for.
+12. I pause before they've chosen, and I see both from here.
+
+| | What it is | Good | Bad |
+| --- | --- | --- | --- |
+| **The other one** (pick) | A ghost of the choice they didn't make, falling next to them, with the space between filled in. Paused, both of them play out from there, over and over | It's the difference itself, as it happens, and it's them and not a symbol | One more body on the screen |
+| Steps | Only paused: a bar for every 5 frames from here, from where a fastfall is to where a slow fall is | All of it at once, in a still, and in a copied frame | It's a chart, and it goes sideways while they don't. It's easy to take for where they can go |
+
+- Until they fastfall, the ghost is the one who did it as soon as it was possible. Once they do, it's the one who never did, and the space starts again from nothing.
+- The ghost drifts like they did. So the only difference between them is the fastfall.
+- It stays until it lands too, even when they've already hit you or got hit.
+- Only for falls that have a cone, with no jump left. It's the same button.
+- In the fall that's drawn here, a fastfall lands in 21 frames and a slow one in 38. When the first one lands, the other is still 32 units up.

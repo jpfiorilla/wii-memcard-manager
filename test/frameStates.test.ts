@@ -142,11 +142,22 @@ describe('statesOf', () => {
     expect(land()).toBe('Landing lag')
   })
 
-  it('knows how long an airdodge is', () => {
-    const MEWTWO = 10
-    const last = (ckind: number) => statesOf(run(236, 1, 24).map((p) => ({ ...p, ckind })))[0]
-    expect(last(MARTH)).toMatchObject({ name: 'Airdodge', kind: 'move', length: 49 })
-    expect(last(MEWTWO).length).toBe(39)
+  it('knows how long the moves without a hitbox are', () => {
+    const [PEACH, PUFF, DOC, MEWTWO] = [12, 15, 22, 10]
+    const length = (ckind: number, action: number, first = 1) => statesOf(run(action, first, 9).map((p) => ({ ...p, ckind })))[0].length
+    const [AIRDODGE, SHIELD_DROP, PUMMEL, SPOTDODGE, TECH] = [236, 180, 217, 235, 199]
+    expect([MARTH, DOC, MEWTWO].map((c) => length(c, AIRDODGE))).toEqual([49, 48, 39])
+    expect([MARTH, PEACH].map((c) => length(c, SHIELD_DROP, 0))).toEqual([16, 14])
+    expect([MARTH, PUFF].map((c) => length(c, PUMMEL, 0))).toEqual([24, 30])
+    expect(length(DOC, SPOTDODGE)).toBe(22)
+    expect([MARTH, PEACH].map((c) => length(c, TECH, 0))).toEqual([26, 26])
+  })
+
+  it('gets to the end of a throw that hits before it lets go', () => {
+    const FOX = 2
+    const thrown = [...run(F_THROW, 1, 11), ...[3, 2, 1].map((lag) => pose(F_THROW, 11, { lag })), ...run(F_THROW, 12, 22)].map((p) => ({ ...p, ckind: FOX }))
+    const [s] = statesOf(thrown)
+    expect([s.counts.at(-1), s.length]).toEqual([33, 33])
   })
 
   it('knows how far in it already was when the scenario starts', () => {

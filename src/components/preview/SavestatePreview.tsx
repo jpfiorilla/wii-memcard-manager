@@ -32,6 +32,7 @@ import { FadingDrifts } from "./FadingDrifts";
 import { useEasedCamera } from "./useEasedCamera";
 import { useAspect } from "./useAspect";
 import { KEEPS_AWAKE, useAwake } from "./useAwake";
+import { RHYTHM_HEIGHT, RhythmRows } from "./RhythmRows";
 import { lCancelTags } from "./lCancel";
 import { LCancelMark } from "./LCancelMark";
 import { MOVE_SIZE, PLUS_SIZE, plusTag } from "./plusMinus";
@@ -45,7 +46,10 @@ import { partBetween, type Part } from "./part";
 import type { PlayerState } from "@/lastState";
 import { useCopyFrame } from "./useCopyFrame";
 import { useHoldToRepeat } from "./useHoldToRepeat";
+import { useInputSounds } from "./useInputSounds";
 import { FPS, useLoop } from "./useLoop";
+import { savedPart, useRhythm } from "./useRhythm";
+import { useSavedToggle } from "./useSavedToggle";
 import { useOverlays } from "./useOverlays";
 
 /** A still starts moving as soon as you point at it; its first moment was already on screen. */
@@ -54,6 +58,9 @@ const STILL_HOLD_START_MS = 100;
 const POINTING = { speed: 0.5, gapMs: 1500 };
 /** Frames a still takes to ease from its own framing into the clip's, so it doesn't jump. */
 const STILL_EASE = 20;
+
+/** How much of the picture's height the rhythm rows cover, on top of the controllers. */
+const RHYTHM_COVER = 0.24;
 
 /** The clip's cameras, starting from how the still was framed. */
 function easedFromStill(frames: SceneFrame[], aspect: number): string[] {
@@ -72,12 +79,22 @@ const SKIP_SECONDS = 2;
 const FAR_SKIP_SECONDS = 4;
 const everySkip = () => 500;
 
+function MetronomeIcon() {
+  return (
+    <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M9 3h6l4 18H5zM7.2 14h9.600M12 14l5.500-8" />
+    </svg>
+  );
+}
+
 type SavestatePreviewProps = {
   scene: Scene;
   /** How it went, when it's a whole game. */
   game?: GameOf;
   /** "still" is a list thumbnail: no percents, and nothing to click. */
   size: "still" | "large";
+  /** The save's own id, to keep its rhythm. */
+  id?: string;
   /** Somewhere to go from outside: one frame waits there, a part goes round until they do something else. */
   goTo?: Part | null;
   /** What an answer is pointing at there. */
@@ -113,11 +130,14 @@ const FADES = {
   "&:not(.awake):not(:has(:focus-visible, [aria-expanded=true])) .controls": { opacity: 0 },
 };
 
+/** How much of the picture's height the rhythm rows take, with the gap above them. */
+const RHYTHM_COVERS = RHYTHM_HEIGHT + 8;
+
 /**
  * The savestate's stage and characters, filling its container: a loop when its movement is known,
  * otherwise its first moment. Give it a `key` per savestate so each one starts from the beginning.
  */
-export function SavestatePreview({ scene, game, size, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, trimming = null, onPart }: SavestatePreviewProps) {
+export function SavestatePreview({ scene, game, size, id, goTo = null, mark = null, ghost = null, onLeave, frameRef, heldRef, resume = null, trimming = null, onPart }: SavestatePreviewProps) {
   const isStill = size === "still";
   const [ref, aspect] = useAspect();
   const [isHeld, setIsHeld] = useState(resume?.isHeld ?? false);
@@ -128,8 +148,11 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const { isAwake, awakeProps } = useAwake();
   const hasInputs = Boolean(scene.frames[0].inputs);
   const { states } = scene;
-  const [part, setPartOnly] = useState(trimming ?? resume?.part ?? null);
-  const [played, jump] = useLoop(scene.frames.length, isHeld || isScrubbing || isCopying, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
+  const [isRhythmOn, toggleRhythm] = useSavedToggle("preview.rhythm");
+  const hasRhythm = !isStill && !game && isRhythmOn && hasInputs && !trimming;
+  const [part, setPartOnly] = useState<Part | null>(() => trimming ?? (resume ? resume.part : hasRhythm ? savedPart(id) : null));
+  const isWaiting = isHeld || isScrubbing || isCopying;
+  const [played, jump, loopClock] = useLoop(scene.frames.length, isWaiting, part, isStill ? { holdStartMs: STILL_HOLD_START_MS } : mark ? POINTING : undefined, resume?.frame);
   /** While you drag an end, the frame it's on, so you can see what you're cutting. */
   const [end, setEnd] = useState<{ frame: number; is: "start" | "end" } | null>(null);
   const at = end?.frame ?? played;
@@ -144,7 +167,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
     if (trimming) return jump(to, true);
     if (!goTo) return jump(to);
     setPart(null);
-    jump(to, true);
+    return jump(to, true);
   };
   useEffect(() => {
     if (frameRef) frameRef.current = at;
@@ -174,10 +197,16 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   useEffect(() => {
     if (goTo && goTo !== resumed.current && goTo.to - goTo.from === 1) jumpRef.current(goTo.from, true);
   }, [goTo]);
+  const rhythm = useRhythm(isStill ? undefined : id, scene);
+  // The stick is half of all inputs and drowns out the presses, so it's silent until it's wanted.
+  const [hearsStick, toggleStick] = useSavedToggle("rhythm.hearsStick");
+  const [mutesPresses, togglePresses] = useSavedToggle("rhythm.mutesPresses");
+  const isMuted = { stick: !hearsStick, press: mutesPresses };
+  const playFrame = useInputSounds(rhythm.notes.filter((n) => !isMuted[n.row]), loopClock, hasRhythm && !isWaiting);
   const frame = scene.frames[at];
   // All of a game at once is too fine to read.
   const frameData = !isStill && showsFrameData && states ? (game ? "move" : frameDataMode) : null;
-  const clear = coveredBy(showsInputs && hasInputs, frameData);
+  const clear = Math.min(0.55, coveredBy(showsInputs && hasInputs, frameData) + (hasRhythm ? RHYTHM_COVER : 0));
   const camera = useMemo(() => (isStill ? easedFromStill(scene.frames, aspect) : cameraFor(scene.frames, aspect, clear)), [scene, aspect, isStill, clear]);
   const drawings = useMemo(() => (ghost ? drawingsForGhost(scene, ghost, at) : mark ? drawingsFor(scene, mark, at) : []), [scene, mark, ghost, at]);
   /** Makes room for all of it from the start, so the camera doesn't chase it. */
@@ -203,6 +232,9 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   // Whenever they're finding or talking about a frame. Otherwise the picture stays clean.
   const showsFrame = isHeld || isScrubbing || isAwake || part !== null;
 
+  // Above would cover the rhythm rows.
+  const tipSide = hasRhythm ? "bottom" : "top";
+
   const playPause = () => {
     // Carrying on from the frame they were sent to is leaving it; stopping partway through a part isn't.
     if (!part) onLeave?.();
@@ -211,8 +243,8 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
   const step = (by: 1 | -1) => {
     setIsHeld(true);
     // What's drawn stays, so they can watch themselves come up to it.
-    if (mark) jump(at + by, true);
-    else seek(at + by);
+    const next = mark ? jump(at + by, true) : seek(at + by);
+    if (hasRhythm && next !== at) playFrame(next);
   };
   /** Letting go of the start plays it from there. The end plays the last second up to it. Paused, it stays on the one you let go of. */
   const onEnd = (frame: number | null, is: "start" | "end" = "start") => {
@@ -254,10 +286,11 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
       skipFarForward: { down: () => startSkipping(FAR_SKIP_SECONDS), up: stopSkipping },
     }),
     ...(trimming && { startHere: { down: () => endAt("start") }, endHere: { down: () => endAt("end") } }),
-    ...(part && !trimming && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && { hitboxes: { down: overlays.toggleHitboxes }, copyFrame: { down: () => void copy() } }),
     ...(!isStill && states && { di: { down: overlays.turnDi }, drift: { down: overlays.turnDrift } }),
     ...(!isStill && hasInputs && { inputs: { down: overlays.toggleInputs } }),
+    ...(!isStill && hasInputs && !game && { rhythm: { down: toggleRhythm } }),
+    ...(!hasRhythm && part && !trimming && { wholeClip: { down: () => setPart(null) } }),
     ...(!isStill && states && { plusMinus: { down: overlays.togglePlus }, frameData: { down: overlays.toggleFrameData } }),
     ...(!isStill && states && !game && { frameDataMode: { down: () => overlays.pickFrameData(frameDataMode === "move" ? "clip" : "move") } }),
   });
@@ -299,6 +332,18 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
         >
           <Box className="controls" sx={{ display: "flex", gap: "8px" }}>
             <OverlayButtons overlays={overlays} hasStates={Boolean(states)} hasInputs={hasInputs} isGame={Boolean(game)} />
+            <StageButton
+              label="Rhythm"
+              does={!hasInputs ? "No controller inputs recorded in this one" : game ? "Only for scenarios and clips" : isRhythmOn ? "Stop the rhythm" : "Hear your inputs as a rhythm"}
+              hotkey="rhythm"
+              note={hasInputs && !game ? "Moving inputs changes the rhythm, not the scenario" : undefined}
+              track="Toggle rhythm"
+              isOn={hasRhythm}
+              isUnavailable={!hasInputs || Boolean(game)}
+              onClick={toggleRhythm}
+            >
+              <MetronomeIcon />
+            </StageButton>
           </Box>
           <Box sx={{ flex: 1 }} />
           {isLoop && (
@@ -328,7 +373,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
         </Box>
       )}
       {!isStill && (
-        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: game ? 80 : 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: hasRhythm ? 60 + RHYTHM_COVERS : game ? 80 : 60, display: "flex", flexDirection: "column", gap: "8px", pointerEvents: "none" }}>
           {showsInputs && frame.inputs && (
             <Box sx={{ display: "flex", justifyContent: "space-between" }}>
               {frame.inputs.map((input, i) => (
@@ -351,6 +396,22 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
           )}
         </Box>
       )}
+      {hasRhythm && (
+        <Box sx={{ position: "absolute", left: 12, right: 12, bottom: 60 }}>
+          <RhythmRows
+            notes={rhythm.notes}
+            edits={rhythm.edits}
+            onChange={(edits) => rhythm.change(edits, part)}
+            at={at}
+            count={scene.frames.length}
+            part={part}
+            onPart={setPart}
+            isMuted={isMuted}
+            onMute={(row) => (row === "stick" ? toggleStick() : togglePresses())}
+            onShow={(frame) => isWaiting && seek(frame)}
+          />
+        </Box>
+      )}
       {!isStill && (
         <Box
           {...KEEPS_AWAKE}
@@ -364,7 +425,7 @@ export function SavestatePreview({ scene, game, size, goTo = null, mark = null, 
             <Box sx={{ flex: 1, minWidth: 0, display: "flex", px: trimming ? "20px" : "8px" }}>
               <Box sx={{ position: "relative", flex: 1, minWidth: 0, display: "flex" }}>
                 <Tip
-                  placement="top"
+                  placement={tipSide}
                   isHidden={isScrubbing}
                   lines={[
                     { label: isHeld ? "Play" : "Pause", hotkeys: ["playPause"] },

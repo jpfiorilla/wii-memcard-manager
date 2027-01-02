@@ -16,7 +16,7 @@ export function PreviewBox({ recording, link: { map, ...link } = {} }: { recordi
   const result = useScene(recording, false, Boolean(link.trimming));
   if (result && "scene" in result) {
     if (map) return <OpeningsMap key={recording.path} scene={result.scene} recording={recording} {...map} />;
-    return <SavestatePreview key={`${recording.path} ${link.trimming ? "trimming" : recording.trim ? `${recording.trim.from}-${recording.trim.to}` : ""}`} scene={result.scene} game={recording.game} size="large" {...link} />;
+    return <SavestatePreview key={`${recording.path} ${link.trimming ? "trimming" : recording.trim ? `${recording.trim.from}-${recording.trim.to}` : ""}`} scene={result.scene} game={recording.game} size="large" id={recording.trim ? `${recording.id} ${recording.trim.from}-${recording.trim.to}` : recording.id} {...link} />;
   }
   return (
     <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>

@@ -13,7 +13,7 @@ export function Percent({ ckind, costume, value, color, shake, children }: Perce
   return (
     <Box
       data-testid="percent"
-      sx={{ ...ON_STAGE, position: "relative", flex: "none", width: PERCENT_WIDTH, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
+      sx={{ ...ON_STAGE, position: "relative", flex: "none", width: PERCENT_WIDTH, "@container (max-width: 640px)": { width: 92 }, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color, fontSize: SIZE.big, lineHeight: 1, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
     >
       <CharacterIcon ckind={ckind} costume={costume} size={26} />
       <span style={{ transform: `translate(${shake[0]}px, ${shake[1]}px)` }}>{value}%</span>

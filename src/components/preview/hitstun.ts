@@ -193,8 +193,10 @@ export type Ahead = {
   path: Point[];
   /** Every tenth frame before they can act, counting back. */
   tens: Point[];
-  /** Them on the first frame after. */
-  then: SceneSprite | null;
+  /** Them on the first frame after, or lying where they hit the floor. */
+  then: Pick<SceneSprite, "o" | "t" | "x" | "y"> | null;
+  /** They hit the floor before they did anything, so it's a tech or a missed one. */
+  isDown: boolean;
   range: DiRange | null;
   /** What they held for DI, and the way it'd have gone without any, in degrees. Holding straight across that is the most DI. */
   held: { stick: Point; plain: number | null } | null;
@@ -210,8 +212,12 @@ export function aheadAt(scene: Scene, at: number): Ahead[] {
     const state = states.find((s) => s.to === to && s.kind === launch.stun)!;
     if (at < state.from || at >= to || to - go < 3) return [];
     const from = Math.max(at, go);
-    const spots = Array.from({ length: to - from + 1 }, (_, i) => spriteOf(scene, who, from + i));
+    // The floor can be a few frames further on than their hitstun.
+    const { down } = state;
+    const spots = Array.from({ length: (down?.at ?? to) - from + 1 }, (_, i) => spriteOf(scene, who, from + i));
     const path = spots.flatMap((s) => (s ? [middle(s)] : []));
+    const last = spots.at(-1) ?? null;
+    const then = down && last ? { o: down.o, t: `translate(${last.x} ${last.y}) ${down.t}`, x: last.x, y: last.y } : last;
     const tens: Point[] = [];
     for (let k = to - 10; k > from + 4; k -= 10) {
       const s = spots[k - from];
@@ -220,7 +226,7 @@ export function aheadAt(scene: Scene, at: number): Ahead[] {
     if (!ranges.has(launch)) ranges.set(launch, diRange(scene, launch));
     const di = ranges.get(launch) ?? null;
     const stick = launch.stun === "hitstun" ? heldAt(scene, launch) : null;
-    return [{ launch, path, tens, then: spots.at(-1) ?? null, range: di?.range ?? null, held: stick && { stick, plain: di?.plain ?? null } }];
+    return [{ launch, path, tens, then, isDown: Boolean(down), range: di?.range ?? null, held: stick && { stick, plain: di?.plain ?? null } }];
   });
 }
 

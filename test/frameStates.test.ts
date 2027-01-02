@@ -142,6 +142,13 @@ describe('statesOf', () => {
     expect(land()).toBe('Landing lag')
   })
 
+  it('knows how long an airdodge is', () => {
+    const MEWTWO = 10
+    const last = (ckind: number) => statesOf(run(236, 1, 24).map((p) => ({ ...p, ckind })))[0]
+    expect(last(MARTH)).toMatchObject({ name: 'Airdodge', kind: 'move', length: 49 })
+    expect(last(MEWTWO).length).toBe(39)
+  })
+
   it('knows how far in it already was when the scenario starts', () => {
     const landing = run(LANDING_UP_AIR, 0, 15, 2)
     const [s] = statesOf(landing.slice(6, 10), landing.slice(0, 6), landing.slice(10))
